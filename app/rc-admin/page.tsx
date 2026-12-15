@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   ShieldAlert,
@@ -98,19 +98,20 @@ export default function RcAdminPage() {
     ? `${window.location.origin}/register?role=ceo`
     : "https://flowdeck.vercel.app/register?role=ceo";
 
+  const passkeyRef = useRef(passkey);
+  passkeyRef.current = passkey;
+
   const loadAdminData = useCallback(async (customKey?: string) => {
     setLoading(true);
     setError("");
     try {
-      const activeKey = customKey !== undefined ? customKey : passkey;
+      const activeKey = customKey !== undefined ? customKey : passkeyRef.current;
       const res = await fetch("/api/v1/admin", {
-        headers: {
-          "x-rc-admin-key": activeKey,
-        },
+        headers: activeKey ? { "x-rc-admin-key": activeKey } : {},
       });
 
       if (!res.ok) {
-        if (res.status === 403) {
+        if (res.status === 403 || res.status === 401) {
           setIsUnlocked(false);
           setError("کلید امنیتی نامعتبر است یا دسترسی سوپرادمین ندارید.");
         } else {
@@ -133,9 +134,9 @@ export default function RcAdminPage() {
     } finally {
       setLoading(false);
     }
-  }, [passkey]);
+  }, []);
 
-  // Initial load
+  // Initial load (runs once on mount so typing in passkey input never resets or re-triggers fetch)
   useEffect(() => {
     let initialKey = DEFAULT_MASTER_KEY;
     if (typeof window !== "undefined") {
@@ -147,7 +148,8 @@ export default function RcAdminPage() {
       }
     }
     loadAdminData(initialKey);
-  }, [loadAdminData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Handle CEO Verification Toggle
   const handleVerifyCeo = async (userId: string, status: "verified" | "rejected") => {
@@ -164,6 +166,9 @@ export default function RcAdminPage() {
         setSuccessMsg(`وضعیت احراز هویت با موفقیت به «${status === "verified" ? "تایید شده" : "رد شده"}» تغییر یافت.`);
         setTimeout(() => setSuccessMsg(""), 3000);
         loadAdminData();
+      } else {
+        const json = await res.json().catch(() => ({}));
+        setError(json.error || "خطا در ثبت وضعیت احراز هویت.");
       }
     } catch {
       setError("خطا در ثبت وضعیت احراز هویت.");
@@ -184,6 +189,9 @@ export default function RcAdminPage() {
       if (res.ok) {
         setSuccessMsg("حافظه کش سرور و سینک پروژه‌ها با موفقیت پاکسازی شد.");
         setTimeout(() => setSuccessMsg(""), 3000);
+      } else {
+        const json = await res.json().catch(() => ({}));
+        setError(json.error || "خطا در پاکسازی کش.");
       }
     } catch {
       setError("خطا در پاکسازی کش.");
@@ -205,16 +213,23 @@ export default function RcAdminPage() {
         setSuccessMsg(archive ? "پروژه بایگانی شد." : "پروژه بازیابی و فعال شد.");
         setTimeout(() => setSuccessMsg(""), 3000);
         loadAdminData();
+      } else {
+        const json = await res.json().catch(() => ({}));
+        setError(json.error || "خطا در تغییر وضعیت پروژه.");
       }
     } catch {
       setError("خطا در تغییر وضعیت پروژه.");
     }
   };
 
-  const copyCeoLink = () => {
-    navigator.clipboard.writeText(ceoRegisterUrl);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
+  const copyCeoLink = async () => {
+    try {
+      await navigator.clipboard.writeText(ceoRegisterUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setError("امکان کپی در کلیپ‌بورد وجود ندارد.");
+    }
   };
 
   const handleTestNationalId = (e: React.FormEvent) => {
@@ -585,12 +600,12 @@ export default function RcAdminPage() {
                                 {faDate(p.createdAt)}
                               </td>
                               <td className="py-3 text-center space-x-1.5 space-x-reverse">
-                                <Link href={`/projects/${p.key}`}>
-                                  <Button size="sm" variant="outline" className="h-7 px-2.5 border-slate-700 text-slate-300 hover:text-white text-[11px] gap-1">
+                                <Button size="sm" variant="outline" className="h-7 px-2.5 border-slate-700 text-slate-300 hover:text-white text-[11px] gap-1" asChild>
+                                  <Link href={`/projects/${p.key}`}>
                                     <ExternalLink size={11} />
                                     مشاهده در اپ
-                                  </Button>
-                                </Link>
+                                  </Link>
+                                </Button>
                                 {p.archivedAt ? (
                                   <Button
                                     size="sm"

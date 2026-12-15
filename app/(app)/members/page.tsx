@@ -183,19 +183,20 @@ export default function OrganizationMembersPage() {
     return () => clearInterval(interval);
   }, []);
 
-  // 10-minute code rotation ticker
+  // 10-minute code rotation ticker (side effects kept outside state updater)
   useEffect(() => {
     const timer = setInterval(() => {
-      setRemainingCodeSec((prev) => {
-        if (prev <= 1) {
-          fetchMembers();
-          return 600;
-        }
-        return prev - 1;
-      });
+      setRemainingCodeSec((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (remainingCodeSec === 0) {
+      fetchMembers();
+      setRemainingCodeSec(600);
+    }
+  }, [remainingCodeSec]);
 
   const handleGenerateNewCode = async () => {
     setGeneratingCode(true);
@@ -221,16 +222,24 @@ export default function OrganizationMembersPage() {
     }
   };
 
-  const handleCopyCode = () => {
-    navigator.clipboard.writeText(activeInviteCode);
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2000);
+  const handleCopyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(activeInviteCode);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      // ignore clipboard denial
+    }
   };
 
-  const handleCopyInvite = () => {
-    navigator.clipboard.writeText(inviteLink);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
+  const handleCopyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // ignore clipboard denial
+    }
   };
 
   const handleOpenAdd = () => {
@@ -257,81 +266,76 @@ export default function OrganizationMembersPage() {
     e.preventDefault();
     if (!name.trim() || !email.trim()) return;
 
-    if (editingMember) {
-      const updated = members.map((m) =>
-        m.id === editingMember.id
-          ? {
-              ...m,
-              displayName: name.trim(),
-              email: email.trim(),
-              githubLogin: github.trim() || null,
-              role,
-            }
-          : m
-      );
-      saveMembers(updated);
-      setSuccessMsg(`مشخصات «${name}» با موفقیت ویرایش شد.`);
+    const payload = {
+      id: editingMember ? editingMember.id : undefined,
+      displayName: name.trim(),
+      email: email.trim(),
+      githubLogin: github.trim() || null,
+      role,
+    };
 
-      try {
-        await fetch("/api/v1/members", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            id: editingMember.id,
-            displayName: name.trim(),
-            email: email.trim(),
-            githubLogin: github.trim() || null,
-          }),
-        });
-      } catch {
-        // ignore
-      }
-    } else {
-      const newMember: Member = {
-        id: `org-mem-${Date.now()}`,
-        displayName: name.trim(),
-        email: email.trim(),
-        githubLogin: github.trim() || null,
-        role,
-        status: "active",
-        joinedAt: "امروز",
-      };
-      const updated = [newMember, ...members];
-      saveMembers(updated);
-      setSuccessMsg(`عضو جدید «${name}» به دایرکتوری سازمان افزوده شد.`);
+    try {
+      const res = await fetch("/api/v1/members", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
 
-      try {
-        await fetch("/api/v1/members", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            id: newMember.id,
-            displayName: name.trim(),
-            email: email.trim(),
-            githubLogin: github.trim() || null,
-          }),
-        });
-      } catch {
-        // ignore
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        setSuccessMsg(json.error || "خطا در ذخیره اطلاعات عضو.");
+        return;
       }
+
+      if (editingMember) {
+        const updated = members.map((m) =>
+          m.id === editingMember.id
+            ? {
+                ...m,
+                displayName: name.trim(),
+                email: email.trim(),
+                githubLogin: github.trim() || null,
+                role,
+              }
+            : m
+        );
+        saveMembers(updated);
+        setSuccessMsg(`مشخصات «${name}» با موفقیت ویرایش شد.`);
+      } else {
+        await fetchMembers();
+        setSuccessMsg(`عضو «${name}» با موفقیت به دایرکتوری سازمان افزوده شد.`);
+      }
+
+      setTimeout(() => {
+        setSuccessMsg("");
+        setModalOpen(false);
+      }, 1200);
+    } catch {
+      setSuccessMsg("خطای ارتباط با سرور.");
     }
-
-    setTimeout(() => {
-      setSuccessMsg("");
-      setModalOpen(false);
-    }, 1200);
   };
 
   const handleDelete = async (id: string) => {
+    if (typeof window !== "undefined" && !window.confirm("آیا از حذف این عضو از سازمان اطمینان دارید؟")) {
+      return;
+    }
+    const previous = members;
     const updated = members.filter((m) => m.id !== id);
     saveMembers(updated);
 
     try {
-      await removeOrgMemberAction(id);
-      await fetch(`/api/v1/members?id=${id}`, { method: "DELETE" });
+      const [orgRes, apiRes] = await Promise.all([
+        removeOrgMemberAction(id),
+        fetch(`/api/v1/members?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
+      ]);
+      if (!orgRes.ok && !apiRes.ok) {
+        saveMembers(previous);
+        return;
+      }
       await deleteUserAccountAction(id);
     } catch (err) {
       console.warn("[Members] user delete notice:", err);
+      saveMembers(previous);
     }
   };
 

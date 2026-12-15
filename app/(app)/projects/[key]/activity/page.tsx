@@ -125,10 +125,10 @@ export default function ProjectActivityPage({
               </p>
             </div>
           ) : (
-            <ol className="relative space-y-[20px] border-r border-[var(--border)] pr-[20px] me-2">
+            <ol className="relative space-y-[20px] border-s border-[var(--border)] ps-[20px] me-2">
               {filtered.map((a) => (
                 <li key={a.id} className="relative">
-                  <span className="absolute -right-[33px] top-[2px] flex size-7 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-raised)] shadow-xs">
+                  <span className="absolute -start-[33px] top-[2px] flex size-7 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-raised)] shadow-xs">
                     {VERB_ICON[a.verb] ?? <CircleDot className="size-4" />}
                   </span>
                   <div className="flex flex-wrap items-center gap-[8px]">

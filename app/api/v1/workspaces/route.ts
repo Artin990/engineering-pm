@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { requireWorkspaceRole } from "@/lib/auth/rbac";
+import { requireWorkspaceRole, getWorkspaceRole } from "@/lib/auth/rbac";
 import { AuthError } from "@/lib/auth/session";
 import {
   listWorkspaceMembers,
@@ -13,6 +13,9 @@ import { createWorkspaceSchema, inviteWorkspaceMemberSchema } from "@/lib/valida
 function errJson(err: unknown) {
   if (err instanceof AuthError) {
     return NextResponse.json({ error: err.message }, { status: err.status });
+  }
+  if (err instanceof SyntaxError) {
+    return NextResponse.json({ error: "فرمت JSON نامعتبر است" }, { status: 400 });
   }
   if (err instanceof z.ZodError) {
     return NextResponse.json(
@@ -58,6 +61,10 @@ export async function POST(request: NextRequest) {
     }
 
     await requireWorkspaceRole(parsed.workspaceId, "admin");
+    const targetRole = await getWorkspaceRole(parsed.userId, parsed.workspaceId);
+    if (parsed.role === "owner" || targetRole === "owner") {
+      await requireWorkspaceRole(parsed.workspaceId, "owner");
+    }
     const member = await upsertWorkspaceMember(parsed);
     return NextResponse.json({ data: member }, { status: 201 });
   } catch (err) {

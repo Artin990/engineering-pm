@@ -3,7 +3,7 @@
  * Follows the official mathematical checksum algorithm.
  */
 export function isValidIranianNationalId(code: string | null | undefined): boolean {
-  if (!code) return false;
+  if (!code || typeof code !== "string") return false;
 
   // Clean string and convert Persian/Arabic digits to English digits
   const persianDigits = "۰۱۲۳۴۵۶۷۸۹";

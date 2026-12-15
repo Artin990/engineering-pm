@@ -48,13 +48,13 @@ export async function listProjectIssues(projectId: string) {
 /** تولید کلید ایشوی بعدی مثل PM-143 */
 export async function nextIssueKey(projectId: string, projectKey: string): Promise<string> {
   const [row] = await db
-    .select({ maxKey: sql<string>`max(key)` })
+    .select({
+      maxNum: sql<number>`coalesce(max(cast(nullif(split_part(${issues.key}, '-', 2), '') as integer)), 0)`,
+    })
     .from(issues)
     .where(eq(issues.projectId, projectId));
 
-  const maxNum = row?.maxKey
-    ? Number.parseInt(row.maxKey.split("-")[1] ?? "0", 10)
-    : 0;
+  const maxNum = Number(row?.maxNum ?? 0);
   return `${projectKey}-${maxNum + 1}`;
 }
 
@@ -67,31 +67,37 @@ export async function createIssue(
   const key = input.key ?? (await nextIssueKey(projectId, projectKey));
   const id = input.id ?? randomUUID();
 
-  const [issue] = await db
-    .insert(issues)
-    .values({
-      id,
-      projectId,
-      key: typeof key === "string" ? key : key,
-      title: input.title,
-      description: input.description ?? null,
-      status: input.status ?? "backlog",
-      priority: input.priority ?? "none",
-      type: input.type ?? "task",
-      estimate: input.estimate ?? 1,
-      dueDate: input.dueDate ?? null,
-      milestoneId: input.milestoneId ?? null,
-      moduleId: input.moduleId ?? null,
-      cycleId: input.cycleId ?? null,
-      createdBy,
-    })
-    .returning();
+  return db.transaction(async (tx) => {
+    const [issue] = await tx
+      .insert(issues)
+      .values({
+        id,
+        projectId,
+        key,
+        title: input.title,
+        description: input.description ?? null,
+        status: input.status ?? "backlog",
+        priority: input.priority ?? "none",
+        type: input.type ?? "task",
+        estimate: input.estimate ?? 1,
+        dueDate: input.dueDate ?? null,
+        milestoneId: input.milestoneId ?? null,
+        moduleId: input.moduleId ?? null,
+        cycleId: input.cycleId ?? null,
+        assigneeId: input.assigneeId ?? null,
+        createdBy,
+      })
+      .returning();
 
-  if (input.assigneeId) {
-    await db.insert(issueAssignees).values({ issueId: id, userId: input.assigneeId });
-  }
+    if (input.assigneeId) {
+      await tx
+        .insert(issueAssignees)
+        .values({ issueId: id, userId: input.assigneeId })
+        .onConflictDoNothing();
+    }
 
-  return issue;
+    return issue;
+  });
 }
 
 export async function updateIssue(issueId: string, input: UpdateIssueInput) {
@@ -100,7 +106,7 @@ export async function updateIssue(issueId: string, input: UpdateIssueInput) {
   if (input.description !== undefined) values.description = input.description;
   if (input.status !== undefined) {
     values.status = input.status;
-    if (input.status === "done") values.closedAt = new Date();
+    if (input.status === "done" || input.status === "cancelled") values.closedAt = new Date();
     else values.closedAt = null;
   }
   if (input.priority !== undefined) values.priority = input.priority;
@@ -115,12 +121,25 @@ export async function updateIssue(issueId: string, input: UpdateIssueInput) {
 
   if (Object.keys(values).length === 0) return await getIssueById(issueId);
 
-  const [updated] = await db
-    .update(issues)
-    .set(values)
-    .where(and(eq(issues.id, issueId), isNull(issues.deletedAt)))
-    .returning();
-  return updated ?? null;
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(issues)
+      .set(values)
+      .where(and(eq(issues.id, issueId), isNull(issues.deletedAt)))
+      .returning();
+
+    if (updated && input.assigneeId !== undefined) {
+      await tx.delete(issueAssignees).where(eq(issueAssignees.issueId, issueId));
+      if (input.assigneeId) {
+        await tx
+          .insert(issueAssignees)
+          .values({ issueId, userId: input.assigneeId })
+          .onConflictDoNothing();
+      }
+    }
+
+    return updated ?? null;
+  });
 }
 
 export async function archiveIssue(issueId: string) {
@@ -225,11 +244,16 @@ export async function createLabel(projectId: string, name: string, color: string
 }
 
 export async function setIssueLabels(issueId: string, labelIds: string[]) {
-  // حذف همه لیبل‌های قبلی و جایگزینی
-  await db.delete(issueLabels).where(eq(issueLabels.issueId, issueId));
-  if (labelIds.length > 0) {
-    await db.insert(issueLabels).values(labelIds.map((lid) => ({ issueId, labelId: lid })));
-  }
+  const uniqueLabelIds = Array.from(new Set(labelIds));
+  await db.transaction(async (tx) => {
+    // حذف همه لیبل‌های قبلی و جایگزینی اتمیک
+    await tx.delete(issueLabels).where(eq(issueLabels.issueId, issueId));
+    if (uniqueLabelIds.length > 0) {
+      await tx
+        .insert(issueLabels)
+        .values(uniqueLabelIds.map((lid) => ({ issueId, labelId: lid })));
+    }
+  });
 }
 
 export async function listIssueLabelIds(issueId: string) {

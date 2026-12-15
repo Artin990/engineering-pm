@@ -1,10 +1,8 @@
 import { z } from "zod";
 import { projectStatusEnum, projectHealthEnum } from "@/lib/db/schema";
 
-/** تاریخ به فرمت ISO (yyyy-MM-dd) — تبدیل نهایی در لایه کوئری انجام می‌شود. */
-export const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "تاریخ باید به فرمت YYYY-MM-DD باشد");
+/** تاریخ به فرمت ISO (yyyy-MM-dd) — اعتبارسنجی دقیق تقویمی. */
+export const isoDate = z.iso.date("تاریخ باید به فرمت معتبر YYYY-MM-DD باشد");
 
 export const createProjectSchema = z.object({
   /** کلاینت تولید می‌کند (uuid) — idempotency برای عملیات حساس (قانون سند). */

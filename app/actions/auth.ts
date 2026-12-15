@@ -32,16 +32,85 @@ function generateRandomInviteCode(): string {
  */
 export async function syncUserProfile(input: SyncUserProfileInput) {
   try {
-    const displayName = input.name?.trim() || input.email.split("@")[0] || "کاربر FlowDeck";
-    const isAdmin = isUserAdminEmail(input.email);
+    const supabase = await createClient();
+    const {
+      data: { user: authUser },
+      error: authErr,
+    } = await supabase.auth.getUser();
+
+    if (authErr || !authUser || !authUser.email) {
+      return { ok: false, error: "کاربر احراز هویت نشده است." };
+    }
+
+    const verifiedId = authUser.id;
+    const verifiedEmail = authUser.email;
+    const displayName = input.name?.trim() || verifiedEmail.split("@")[0] || "کاربر FlowDeck";
+    const isAdmin = isUserAdminEmail(verifiedEmail);
     const verificationStatus = isAdmin ? "verified" : (input.isCeo ? "pending" : "verified");
+
+    const claimPendingInvitations = async () => {
+      try {
+        const cleanEmail = verifiedEmail.trim().toLowerCase();
+        const pendingInvites = await db
+          .select({
+            id: projectInvitations.id,
+            projectId: projectInvitations.projectId,
+            role: projectInvitations.role,
+          })
+          .from(projectInvitations)
+          .where(
+            and(
+              ilike(projectInvitations.email, cleanEmail),
+              isNull(projectInvitations.acceptedAt)
+            )
+          );
+
+        for (const inv of pendingInvites) {
+          const [proj] = await db
+            .select({ workspaceId: projects.workspaceId })
+            .from(projects)
+            .where(eq(projects.id, inv.projectId))
+            .limit(1);
+
+          if (proj) {
+            await db
+              .insert(projectMembers)
+              .values({
+                projectId: inv.projectId,
+                userId: verifiedId,
+                role: inv.role,
+              })
+              .onConflictDoUpdate({
+                target: [projectMembers.projectId, projectMembers.userId],
+                set: { role: inv.role, updatedAt: new Date() },
+              });
+
+            await db
+              .insert(workspaceMembers)
+              .values({
+                workspaceId: proj.workspaceId,
+                userId: verifiedId,
+                role: "member",
+              })
+              .onConflictDoNothing();
+
+            await db
+              .update(projectInvitations)
+              .set({ acceptedAt: new Date(), status: "accepted" })
+              .where(eq(projectInvitations.id, inv.id));
+          }
+        }
+      } catch (claimErr) {
+        console.warn("[auto-claim-pending-invitations-warn]", claimErr);
+      }
+    };
 
     // ۱. ذخیره/بروزرسانی پروفایل در جدول profiles
     await db
       .insert(profiles)
       .values({
-        id: input.id,
-        email: input.email,
+        id: verifiedId,
+        email: verifiedEmail,
         displayName: displayName,
         avatarUrl: input.avatarUrl ?? null,
         githubLogin: input.githubLogin ?? null,
@@ -51,7 +120,7 @@ export async function syncUserProfile(input: SyncUserProfileInput) {
       .onConflictDoUpdate({
         target: profiles.id,
         set: {
-          email: input.email,
+          email: verifiedEmail,
           displayName: displayName,
           avatarUrl: input.avatarUrl ?? null,
           githubLogin: input.githubLogin ?? null,
@@ -68,7 +137,7 @@ export async function syncUserProfile(input: SyncUserProfileInput) {
         .from(workspaces)
         .where(
           or(
-            eq(workspaces.ownerId, input.id),
+            eq(workspaces.ownerId, verifiedId),
             ilike(workspaces.name, "%FlowDeck%")
           )
         )
@@ -80,8 +149,8 @@ export async function syncUserProfile(input: SyncUserProfileInput) {
           .insert(workspaces)
           .values({
             name: "سازمان مهندسی FlowDeck",
-            slug: `flowdeck-org-${input.id.slice(0, 6)}`,
-            ownerId: input.id,
+            slug: `flowdeck-org-${verifiedId.slice(0, 6)}`,
+            ownerId: verifiedId,
             inviteCode: freshCode,
           })
           .returning();
@@ -99,7 +168,7 @@ export async function syncUserProfile(input: SyncUserProfileInput) {
           .insert(workspaceMembers)
           .values({
             workspaceId: adminWs.id,
-            userId: input.id,
+            userId: verifiedId,
             role: "owner",
           })
           .onConflictDoUpdate({
@@ -107,6 +176,7 @@ export async function syncUserProfile(input: SyncUserProfileInput) {
             set: { role: "owner", updatedAt: new Date() },
           });
       }
+      await claimPendingInvitations();
       return { ok: true, error: null };
     }
 
@@ -135,7 +205,7 @@ export async function syncUserProfile(input: SyncUserProfileInput) {
             .insert(workspaceMembers)
             .values({
               workspaceId: targetWs.id,
-              userId: input.id,
+              userId: verifiedId,
               role: "member",
             })
             .onConflictDoUpdate({
@@ -143,6 +213,7 @@ export async function syncUserProfile(input: SyncUserProfileInput) {
               set: { role: "member", updatedAt: new Date() },
             });
 
+          await claimPendingInvitations();
           return { ok: true, error: null };
         } else {
           // کد بیش از ۱۰ دقیقه گذشته و منقضی شده است
@@ -163,85 +234,31 @@ export async function syncUserProfile(input: SyncUserProfileInput) {
     const [existingMember] = await db
       .select({ id: workspaceMembers.id })
       .from(workspaceMembers)
-      .where(eq(workspaceMembers.userId, input.id))
+      .where(eq(workspaceMembers.userId, verifiedId))
       .limit(1);
 
     if (!existingMember) {
-      const cleanSlug = `ws-${input.id.slice(0, 8)}-${Date.now().toString().slice(-4)}`;
+      const cleanSlug = `ws-${verifiedId.slice(0, 8)}-${Date.now().toString().slice(-4)}`;
       const [personalWs] = await db
         .insert(workspaces)
         .values({
           name: `فضای شخصی ${displayName}`,
           slug: cleanSlug,
-          ownerId: input.id,
+          ownerId: verifiedId,
         })
         .returning();
 
       if (personalWs) {
         await db.insert(workspaceMembers).values({
           workspaceId: personalWs.id,
-          userId: input.id,
+          userId: verifiedId,
           role: "owner",
         });
       }
     }
 
     // ۵. بررسی و انتساب خودکار پروژه‌هایی که این ایمیل قبلاً به آن‌ها دعوت شده است
-    try {
-
-      const cleanEmail = input.email.trim().toLowerCase();
-      const pendingInvites = await db
-        .select({
-          id: projectInvitations.id,
-          projectId: projectInvitations.projectId,
-          role: projectInvitations.role,
-        })
-        .from(projectInvitations)
-        .where(
-          and(
-            ilike(projectInvitations.email, cleanEmail),
-            isNull(projectInvitations.acceptedAt)
-          )
-        );
-
-      for (const inv of pendingInvites) {
-        const [proj] = await db
-          .select({ workspaceId: projects.workspaceId })
-          .from(projects)
-          .where(eq(projects.id, inv.projectId))
-          .limit(1);
-
-        if (proj) {
-          await db
-            .insert(projectMembers)
-            .values({
-              projectId: inv.projectId,
-              userId: input.id,
-              role: inv.role,
-            })
-            .onConflictDoUpdate({
-              target: [projectMembers.projectId, projectMembers.userId],
-              set: { role: inv.role, updatedAt: new Date() },
-            });
-
-          await db
-            .insert(workspaceMembers)
-            .values({
-              workspaceId: proj.workspaceId,
-              userId: input.id,
-              role: "member",
-            })
-            .onConflictDoNothing();
-
-          await db
-            .update(projectInvitations)
-            .set({ acceptedAt: new Date(), status: "accepted" })
-            .where(eq(projectInvitations.id, inv.id));
-        }
-      }
-    } catch (claimErr) {
-      console.warn("[auto-claim-pending-invitations-warn]", claimErr);
-    }
+    await claimPendingInvitations();
 
     return { ok: true, error: null };
 
@@ -310,6 +327,10 @@ export async function deleteUserAccountAction(targetUserId?: string) {
 
     const userIdToDelete = targetUserId || user.id;
     const isSelfDelete = userIdToDelete === user.id;
+
+    if (!isSelfDelete && !isUserAdminEmail(user.email)) {
+      return { ok: false, error: "دسترسی غیرمجاز: فقط مدیرعامل می‌تواند حساب کاربران دیگر را حذف کند." };
+    }
 
     const { error: rpcError } = await supabase.rpc("delete_user_account", {
       target_user_id: userIdToDelete,

@@ -316,15 +316,17 @@ export function IssuesBoard({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const findColumn = (id: string): IssueStatus | null => {
+  const findColumnIn = (cols: Record<IssueStatus, string[]>, id: string): IssueStatus | null => {
     if ((ISSUE_STATUS_ORDER as readonly string[]).includes(id)) {
       return id as IssueStatus;
     }
     for (const s of ISSUE_STATUS_ORDER) {
-      if (columns[s]?.includes(id)) return s;
+      if (cols[s]?.includes(id)) return s;
     }
     return null;
   };
+
+  const findColumn = (id: string): IssueStatus | null => findColumnIn(columns, id);
 
   const handleDragStart = (event: DragStartEvent) => {
     const currentId = String(event.active.id);
@@ -350,17 +352,17 @@ export function IssuesBoard({
     const currentActiveId = String(active.id);
     const currentOverId = String(over.id);
 
-    const from = findColumn(currentActiveId);
-    const to = findColumn(currentOverId);
-
-    if (!from || !to || from === to) return;
-
-    // Prevent member from dragging over restricted columns
-    if (!isAdmin && (to === "done" || to === "cancelled")) {
-      return;
-    }
-
     setColumns((prev) => {
+      const from = findColumnIn(prev, currentActiveId);
+      const to = findColumnIn(prev, currentOverId);
+
+      if (!from || !to || from === to) return prev;
+
+      // Prevent member from dragging over restricted columns
+      if (!isAdmin && (to === "done" || to === "cancelled")) {
+        return prev;
+      }
+
       const fromItems = (prev[from] || []).filter((id) => id !== currentActiveId);
       const toItems = (prev[to] || []).filter((id) => id !== currentActiveId);
 

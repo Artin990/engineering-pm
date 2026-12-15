@@ -39,7 +39,8 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const redirectUrl = new URL(next.startsWith("/") ? next : "/projects", origin);
+  const safeNext = /^\/(?!\/|\\)/.test(next) ? next : "/projects";
+  const redirectUrl = new URL(safeNext, origin);
   const response = NextResponse.redirect(redirectUrl);
 
   try {

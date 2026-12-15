@@ -1,4 +1,4 @@
-﻿/**
+/**
  * GitHub sync service â€” manual + scheduled sync (reconciliation loop).
  *
  * Source: DOC-04 Â§2 + Â§3.5 + Â§10
@@ -245,30 +245,42 @@ export async function syncPrsForRepo(
   let prs = 0;
   let reviews = 0;
 
-  const prsData = await withRetry(() =>
-    octokit.paginate(octokit.rest.pulls.list, {
+  const prsResponse = await withRetry(() =>
+    octokit.rest.pulls.list({
       owner,
       repo: repoName,
-      state: "open",
-      per_page: 30,
+      state: "all",
+      sort: "updated",
+      direction: "desc",
+      per_page: 50,
     })
   );
+  const prsData = prsResponse.data;
 
   for (const pr of prsData) {
     try {
       const prAuthorLogin = pr.user?.login ?? "unknown";
       const prAuthorId = await resolveAuthorId(prAuthorLogin);
+      const prState: "open" | "closed" | "merged" | "draft" = pr.merged_at
+        ? "merged"
+        : pr.state === "closed"
+          ? "closed"
+          : pr.draft
+            ? "draft"
+            : "open";
       const { pr: row } = await upsertPr({
         repoDbId,
         prNumber: pr.number,
         title: pr.title.slice(0, 500),
         body: pr.body?.slice(0, 8000) ?? null,
-        state: pr.draft ? "draft" : "open",
+        state: prState,
         authorLogin: prAuthorLogin,
         authorId: prAuthorId,
         headBranch: pr.head.ref,
         baseBranch: pr.base.ref,
         url: pr.html_url,
+        mergedAt: pr.merged_at ? new Date(pr.merged_at) : null,
+        closedAt: pr.closed_at ? new Date(pr.closed_at) : null,
         githubCreatedAt: new Date(pr.created_at),
       });
       prs++;
@@ -333,34 +345,38 @@ async function autoLinkPr(
   if (!inst) return;
 
   const projectIds = await getProjectIdsForWorkspace(inst.workspaceId);
-  // Prefer the linked project if the repo is linked to one
-  const orderedProjects = repo.projectId
-    ? [
-        { id: repo.projectId, key: "" },
-        ...projectIds.filter((p) => p.id !== repo.projectId),
-      ]
+  // Prefer the linked project (with its actual key) if the repo is linked to one
+  const linkedProject = repo.projectId
+    ? projectIds.find((p) => p.id === repo.projectId)
+    : undefined;
+  const orderedProjects = linkedProject
+    ? [linkedProject, ...projectIds.filter((p) => p.id !== linkedProject.id)]
     : projectIds;
 
   for (const key of keys) {
+    let linked = false;
     for (const project of orderedProjects) {
-      const issue =
-        project.key && key.startsWith(project.key + "-")
-          ? await getIssueByKey(project.id, key)
-          : null;
-      const fallback =
-        !issue && !project.key
-          ? null
-          : !issue
-            ? await tryFindIssueByKeyAcrossWorkspace(inst.workspaceId, key)
-            : issue;
-      const target = issue ?? fallback;
-      if (target) {
+      if (project.key && key.startsWith(project.key + "-")) {
+        const issue = await getIssueByKey(project.id, key);
+        if (issue) {
+          await insertLinkIfNew({
+            issueId: issue.id,
+            pullRequestId: prDbId,
+            suggestedStatus: null,
+          });
+          linked = true;
+          break;
+        }
+      }
+    }
+    if (!linked) {
+      const fallback = await tryFindIssueByKeyAcrossWorkspace(inst.workspaceId, key);
+      if (fallback) {
         await insertLinkIfNew({
-          issueId: target.id,
+          issueId: fallback.id,
           pullRequestId: prDbId,
           suggestedStatus: null,
         });
-        break;
       }
     }
   }

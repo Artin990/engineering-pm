@@ -1,29 +1,31 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { desc, eq, sql, or, ilike } from "drizzle-orm";
+import { and, desc, eq, or, ilike } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles, workspaces, workspaceMembers } from "@/lib/db/schema";
-import { getSession } from "@/lib/auth/session";
+import { AuthError, getSession } from "@/lib/auth/session";
 import { isUserAdminEmail } from "@/lib/auth/admin-check";
 
 export const dynamic = "force-dynamic";
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const VALID_ROLES = new Set(["owner", "admin", "member", "viewer"]);
+
 export async function GET() {
   try {
-    const session = await getSession().catch(() => null);
-    const userEmail = session?.user?.email;
-    const userId = session?.user?.id;
+    const session = await getSession();
+    const userEmail = session.user.email || "";
+    const userId = session.profileId;
     const isAdmin = isUserAdminEmail(userEmail);
 
     let targetWorkspaceId: string | null = null;
 
     if (isAdmin) {
-      // یافتن ورک‌اسپیس اصلی مدیرعامل
       const [adminWs] = await db
         .select({ id: workspaces.id })
         .from(workspaces)
         .where(
           or(
-            userId ? eq(workspaces.ownerId, userId) : sql`false`,
+            eq(workspaces.ownerId, userId),
             ilike(workspaces.name, "%FlowDeck%")
           )
         )
@@ -32,8 +34,7 @@ export async function GET() {
       if (adminWs) {
         targetWorkspaceId = adminWs.id;
       }
-    } else if (userId) {
-      // یافتن ورک‌اسپیس کاربر عادی
+    } else {
       const [userWs] = await db
         .select({ workspaceId: workspaceMembers.workspaceId })
         .from(workspaceMembers)
@@ -45,61 +46,25 @@ export async function GET() {
       }
     }
 
-    interface MemberRow {
-      id: string;
-      displayName: string;
-      email: string | null;
-      avatarUrl?: string | null;
-      githubLogin?: string | null;
-      createdAt?: Date | null;
-      role?: string | null;
-      joinedAt?: Date | null;
+    if (!targetWorkspaceId) {
+      return NextResponse.json({ data: [] });
     }
 
-    let membersList: MemberRow[] = [];
-
-    if (targetWorkspaceId) {
-      membersList = await db
-        .select({
-          id: profiles.id,
-          displayName: profiles.displayName,
-          email: profiles.email,
-          avatarUrl: profiles.avatarUrl,
-          githubLogin: profiles.githubLogin,
-          createdAt: profiles.createdAt,
-          role: workspaceMembers.role,
-          joinedAt: workspaceMembers.joinedAt,
-        })
-        .from(workspaceMembers)
-        .innerJoin(profiles, eq(workspaceMembers.userId, profiles.id))
-        .where(eq(workspaceMembers.workspaceId, targetWorkspaceId))
-        .orderBy(desc(workspaceMembers.joinedAt));
-    }
-
-    if (!membersList || membersList.length === 0) {
-      const allProfs = await db
-        .select({
-          id: profiles.id,
-          displayName: profiles.displayName,
-          email: profiles.email,
-          avatarUrl: profiles.avatarUrl,
-          githubLogin: profiles.githubLogin,
-          createdAt: profiles.createdAt,
-        })
-        .from(profiles)
-        .orderBy(desc(profiles.createdAt));
-
-      membersList = allProfs.map((p) => ({
-        id: p.id,
-        displayName: p.displayName || p.email?.split("@")[0] || "کاربر سازمان",
-        email: p.email,
-        avatarUrl: p.avatarUrl,
-        githubLogin: p.githubLogin,
-        createdAt: p.createdAt,
-        role: "member" as const,
-        joinedAt: p.createdAt,
-      }));
-    }
+    const membersList = await db
+      .select({
+        id: profiles.id,
+        displayName: profiles.displayName,
+        email: profiles.email,
+        avatarUrl: profiles.avatarUrl,
+        githubLogin: profiles.githubLogin,
+        createdAt: profiles.createdAt,
+        role: workspaceMembers.role,
+        joinedAt: workspaceMembers.joinedAt,
+      })
+      .from(workspaceMembers)
+      .innerJoin(profiles, eq(workspaceMembers.userId, profiles.id))
+      .where(eq(workspaceMembers.workspaceId, targetWorkspaceId))
+      .orderBy(desc(workspaceMembers.joinedAt));
 
     const uniqueMembers = Array.from(
       new Map(membersList.map((m) => [m.id, m])).values()
@@ -107,77 +72,109 @@ export async function GET() {
 
     return NextResponse.json({ data: uniqueMembers });
   } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.warn("[members-api-error]", err);
-    return NextResponse.json({ data: [] });
+    return NextResponse.json({ error: "خطا در دریافت لیست اعضا" }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getSession().catch(() => null);
-    const userEmail = session?.user?.email;
-    const userId = session?.user?.id;
+    const session = await getSession();
+    const userEmail = session.user.email || "";
+    const userId = session.profileId;
     const isAdmin = isUserAdminEmail(userEmail);
 
     if (!isAdmin) {
       return NextResponse.json({ error: "دسترسی غیرمجاز" }, { status: 403 });
     }
 
-    const body = await request.json();
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "فرمت JSON نامعتبر است." }, { status: 400 });
+    }
 
-    if (!body.displayName && !body.email) {
+    const displayName =
+      (typeof body.displayName === "string" && body.displayName.trim()) ||
+      (typeof body.name === "string" && body.name.trim()) ||
+      "";
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const githubLogin = typeof body.githubLogin === "string" ? body.githubLogin.trim() || null : null;
+    const rawRole = typeof body.role === "string" ? body.role : "member";
+    const role = (VALID_ROLES.has(rawRole) ? rawRole : "member") as "owner" | "admin" | "member" | "viewer";
+
+    if (!displayName && !email) {
       return NextResponse.json({ error: "نام یا ایمیل الزامی است." }, { status: 400 });
     }
 
-    const newId = body.id || `m-${Date.now()}`;
-    const [created] = await db
-      .insert(profiles)
-      .values({
-        id: newId,
-        displayName: body.displayName || body.name || body.email?.split("@")[0] || "عضو جدید",
-        email: body.email,
-        avatarUrl: body.avatarUrl || null,
-        githubLogin: body.githubLogin || null,
+    // یافتن پروفایل موجود با UUID معتبر یا ایمیل (profiles.id دارای FK به auth.users است)
+    const rawId = typeof body.id === "string" ? body.id : "";
+    let targetProfile = null;
+    if (UUID_REGEX.test(rawId)) {
+      const [found] = await db.select().from(profiles).where(eq(profiles.id, rawId)).limit(1);
+      targetProfile = found ?? null;
+    }
+    if (!targetProfile && email) {
+      const [found] = await db.select().from(profiles).where(ilike(profiles.email, email)).limit(1);
+      targetProfile = found ?? null;
+    }
+
+    if (!targetProfile) {
+      return NextResponse.json(
+        { error: "کاربری با این ایمیل هنوز در سامانه ثبت‌نام نکرده است. لطفاً کد دعوت سازمان را برای او ارسال کنید." },
+        { status: 404 }
+      );
+    }
+
+    const [updated] = await db
+      .update(profiles)
+      .set({
+        displayName: displayName || targetProfile.displayName,
+        email: email || targetProfile.email,
+        githubLogin: githubLogin !== null ? githubLogin : targetProfile.githubLogin,
+        updatedAt: new Date(),
       })
-      .onConflictDoUpdate({
-        target: profiles.id,
-        set: {
-          displayName: body.displayName || body.name,
-          email: body.email,
-          githubLogin: body.githubLogin || null,
-          updatedAt: new Date(),
-        },
-      })
+      .where(eq(profiles.id, targetProfile.id))
       .returning();
 
-    // اتصال به ورک‌اسپیس ادمین
+    // اتصال یا بروزرسانی نقش در ورک‌اسپیس ادمین
     const [adminWs] = await db
       .select({ id: workspaces.id })
       .from(workspaces)
       .where(
         or(
-          userId ? eq(workspaces.ownerId, userId) : sql`false`,
+          eq(workspaces.ownerId, userId),
           ilike(workspaces.name, "%FlowDeck%")
         )
       )
       .limit(1);
 
-    if (adminWs && created) {
+    if (adminWs && updated) {
       await db
         .insert(workspaceMembers)
         .values({
           workspaceId: adminWs.id,
-          userId: created.id,
-          role: (body.role as "admin" | "member" | "owner") || "member",
+          userId: updated.id,
+          role,
         })
-        .onConflictDoNothing();
+        .onConflictDoUpdate({
+          target: [workspaceMembers.workspaceId, workspaceMembers.userId],
+          set: { role, updatedAt: new Date() },
+        });
     }
 
-    return NextResponse.json({ data: created }, { status: 201 });
+    return NextResponse.json({ data: { ...updated, role } }, { status: 200 });
   } catch (err: unknown) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.error("[create-member-error]", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "خطا در ایجاد عضو" },
+      { error: err instanceof Error ? err.message : "خطا در ذخیره عضو" },
       { status: 500 }
     );
   }
@@ -185,21 +182,44 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const session = await getSession().catch(() => null);
-    if (!session?.user?.id || !isUserAdminEmail(session.user.email)) {
+    const session = await getSession();
+    if (!isUserAdminEmail(session.user.email)) {
       return NextResponse.json({ error: "دسترسی غیرمجاز" }, { status: 403 });
     }
 
     const { searchParams } = new URL(request.url);
     const memberId = searchParams.get("id");
-    if (!memberId) {
-      return NextResponse.json({ error: "شناسه عضو الزامی است." }, { status: 400 });
+    if (!memberId || !UUID_REGEX.test(memberId)) {
+      return NextResponse.json({ error: "شناسه عضو نامعتبر است." }, { status: 400 });
     }
 
-    await db.delete(workspaceMembers).where(eq(workspaceMembers.userId, memberId));
+    const [adminWs] = await db
+      .select({ id: workspaces.id })
+      .from(workspaces)
+      .where(
+        or(
+          eq(workspaces.ownerId, session.profileId),
+          ilike(workspaces.name, "%FlowDeck%")
+        )
+      )
+      .limit(1);
+
+    if (adminWs) {
+      await db
+        .delete(workspaceMembers)
+        .where(
+          and(
+            eq(workspaceMembers.workspaceId, adminWs.id),
+            eq(workspaceMembers.userId, memberId)
+          )
+        );
+    }
 
     return NextResponse.json({ ok: true });
   } catch (err: unknown) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "خطا در حذف عضو" },
       { status: 500 }

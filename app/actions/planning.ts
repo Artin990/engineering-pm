@@ -140,6 +140,7 @@ export async function updateCycleAction(input: unknown): Promise<ActionResult<{ 
     const project = await getProjectById(cycle.projectId);
     if (!project) throw new AuthError("پروژه یافت نشد.", 404);
     await requireProjectRole(project.id, "contributor");
+    const session = await getSession();
 
     const values: Record<string, unknown> = {};
     if (updates.name !== undefined) values.name = updates.name;
@@ -148,29 +149,32 @@ export async function updateCycleAction(input: unknown): Promise<ActionResult<{ 
     if (updates.endDate !== undefined) values.endDate = updates.endDate;
     if (updates.status !== undefined) {
       values.status = updates.status;
-      if (updates.status === "active") {
-        await logActivity({
-          workspaceId: project.workspaceId,
-          projectId: project.id,
-          kind: "internal",
-          verb: "cycle_started",
-          entityType: "cycle",
-          entityId: cycleId,
-        });
-      }
-      if (updates.status === "completed") {
-        await logActivity({
-          workspaceId: project.workspaceId,
-          projectId: project.id,
-          kind: "internal",
-          verb: "cycle_completed",
-          entityType: "cycle",
-          entityId: cycleId,
-        });
-      }
     }
 
     await updateCycleInDb(cycleId, values);
+
+    if (updates.status === "active") {
+      await logActivity({
+        workspaceId: project.workspaceId,
+        projectId: project.id,
+        actorId: session.profileId,
+        kind: "internal",
+        verb: "cycle_started",
+        entityType: "cycle",
+        entityId: cycleId,
+      });
+    } else if (updates.status === "completed") {
+      await logActivity({
+        workspaceId: project.workspaceId,
+        projectId: project.id,
+        actorId: session.profileId,
+        kind: "internal",
+        verb: "cycle_completed",
+        entityType: "cycle",
+        entityId: cycleId,
+      });
+    }
+
     revalidatePath(`/projects/${project.key}/cycles`);
     return { ok: true, data: { id: cycleId } };
   } catch (err) {

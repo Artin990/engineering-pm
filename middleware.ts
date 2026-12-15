@@ -1,6 +1,21 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+function sanitizeRedirectPath(raw: string | null): string {
+  if (!raw || !/^\/(?!\/|\\)/.test(raw)) {
+    return "/projects";
+  }
+  return raw;
+}
+
+function redirectWithCookies(url: URL, source: NextResponse): NextResponse {
+  const response = NextResponse.redirect(url);
+  for (const cookie of source.cookies.getAll()) {
+    response.cookies.set(cookie);
+  }
+  return response;
+}
+
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -35,27 +50,30 @@ export async function middleware(request: NextRequest) {
     // خطای اتصال احتمالی در حالت آفلاین
   }
 
-  const hasFlowDeckCookie = !!(
-    request.cookies.get("flowdeck_user_email")?.value ||
-    request.cookies.get("flowdeck_user_id")?.value
-  );
-  const isAuthenticated = !!user || hasFlowDeckCookie;
+  const isAuthenticated = !!user;
   const pathname = request.nextUrl.pathname;
 
-  // ۱. حفاظت از مسیرهای خصوصی اپلیکیشن (داشبورد، اعضا، پروژه‌ها)
-  const isTestBypass = request.headers.get("x-internal-test") === "epm-test-bypass";
-  const isProtectedPath = pathname.startsWith("/projects") || pathname.startsWith("/members");
+  // ۱. حفاظت از مسیرهای خصوصی اپلیکیشن (داشبورد، اعضا، پروژه‌ها، چت، تنظیمات، ادمین)
+  const isTestBypass =
+    process.env.NODE_ENV === "test" &&
+    request.headers.get("x-internal-test") === "epm-test-bypass";
+  const isProtectedPath =
+    pathname.startsWith("/projects") ||
+    pathname.startsWith("/members") ||
+    pathname.startsWith("/chat") ||
+    pathname.startsWith("/settings") ||
+    pathname.startsWith("/rc-admin");
   if (isProtectedPath && !isAuthenticated && !isTestBypass) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirectTo", pathname);
-    return NextResponse.redirect(loginUrl);
+    return redirectWithCookies(loginUrl, supabaseResponse);
   }
 
   // ۲. هدایت کاربر لاگین‌شده از صفحات لاگین/ثبت‌نام به داشبورد
   const isAuthPage = pathname === "/login" || pathname === "/register";
   if (isAuthPage && isAuthenticated) {
-    const redirectTo = request.nextUrl.searchParams.get("redirectTo") || "/projects";
-    return NextResponse.redirect(new URL(redirectTo, request.url));
+    const redirectTo = sanitizeRedirectPath(request.nextUrl.searchParams.get("redirectTo"));
+    return redirectWithCookies(new URL(redirectTo, request.url), supabaseResponse);
   }
 
   return supabaseResponse;

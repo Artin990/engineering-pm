@@ -24,7 +24,8 @@ export function ProjectArchiveBanner({
 }: ProjectArchiveBannerProps) {
   const { isAdmin } = useUserRole();
   const [loading, setLoading] = useState(false);
-  const [isArchived, setIsArchived] = useState(status === "archived" || status === "completed");
+  const [locallyArchived, setLocallyArchived] = useState(false);
+  const isArchived = locallyArchived || status === "archived" || status === "completed";
   const [error, setError] = useState("");
 
   const handleArchive = async () => {
@@ -44,7 +45,7 @@ export function ProjectArchiveBanner({
       });
 
       if (res.ok) {
-        setIsArchived(true);
+        setLocallyArchived(true);
         // Refresh page to show updated status
         setTimeout(() => {
           window.location.reload();
@@ -93,8 +94,9 @@ export function ProjectArchiveBanner({
     );
   }
 
-  // 2. If project progress is 100% and waiting for employer sign-off (US7)
-  if (progress >= 100) {
+  // 2. If project progress is 100% (handles both 0..1 normalized and 0..100 percentage)
+  const progressPct = progress <= 1 ? Math.round(progress * 100) : Math.round(progress);
+  if (progressPct >= 100) {
     return (
       <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent p-5 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">

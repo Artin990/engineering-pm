@@ -58,30 +58,33 @@ export function ProjectStoreProvider({
   const normalizedKey = (projectKey || "PM").toUpperCase();
   const storageKey = `flowdeck_project_store_${normalizedKey}`;
 
-  const [state, setState] = useState<ProjectStoreState>(() => {
-    return {
-      project: getProjectByKey(normalizedKey)!,
-      issues: [],
-      cycles: [],
-      milestones: [],
-      members: DEFAULT_MEMBERS,
-      activities: [],
-    };
-  });
+  const [state, setState] = useState<ProjectStoreState>(() => ({
+    project: getProjectByKey(normalizedKey)!,
+    issues: [],
+    cycles: [],
+    milestones: [],
+    members: DEFAULT_MEMBERS,
+    activities: [],
+  }));
+
+  const stateRef = useRef<ProjectStoreState>(state);
+  stateRef.current = state;
+
+  const realtimeChannelRef = useRef<ReturnType<ReturnType<typeof createClient>["channel"]> | null>(null);
+  const lastSyncTimestampRef = useRef<number>(0);
 
   // Push updates to server for instant cross-device and live peer sync
   const pushToServer = useCallback(
     async (nextState: Partial<ProjectStoreState> & { isDeleted?: boolean }) => {
       try {
-        await fetch(`/api/v1/projects/${normalizedKey}/sync`, {
+        await fetch(`/api/v1/projects/${encodeURIComponent(normalizedKey)}/sync`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(nextState),
         });
 
-        const supabase = createClient();
-        const channel = supabase.channel(`flowdeck_project_${normalizedKey}`);
-        channel.send({
+        // Reuse the already-subscribed channel ref instead of creating/leaking a new channel
+        realtimeChannelRef.current?.send({
           type: "broadcast",
           event: "project_updated",
           payload: { key: normalizedKey, timestamp: Date.now() },
@@ -93,11 +96,22 @@ export function ProjectStoreProvider({
     [normalizedKey]
   );
 
-  const lastSyncTimestampRef = useRef<number>(0);
-
   // Load from localStorage & sync live with Server and Supabase Realtime Channel
   useEffect(() => {
     let mounted = true;
+    // Reset sync timestamp & state when switching projects so previous project data never leaks
+    lastSyncTimestampRef.current = 0;
+
+    const freshInitial: ProjectStoreState = {
+      project: getProjectByKey(normalizedKey)!,
+      issues: [],
+      cycles: [],
+      milestones: [],
+      members: DEFAULT_MEMBERS,
+      activities: [],
+    };
+    setState(freshInitial);
+    stateRef.current = freshInitial;
 
     // 1. Initial load from localStorage
     try {
@@ -123,7 +137,7 @@ export function ProjectStoreProvider({
     // 2. Fetch live state from Server
     async function syncFromServer() {
       try {
-        const res = await fetch(`/api/v1/projects/${normalizedKey}/sync`);
+        const res = await fetch(`/api/v1/projects/${encodeURIComponent(normalizedKey)}/sync`);
         if (res.ok) {
           const json = await res.json();
           if (json.data && mounted) {
@@ -143,28 +157,28 @@ export function ProjectStoreProvider({
             }
 
             setState((prev) => {
-              let serverIssues = prev.issues;
-              if (Array.isArray(json.data.issues)) {
-                if (json.data.issues.length > 0) {
-                  const issueMap = new Map<string, Issue>();
-                  (json.data.issues as Issue[]).forEach((i) => {
-                    if (i && i.id) issueMap.set(i.id, i);
-                  });
-                  prev.issues.forEach((i) => {
-                    if (i && i.id && !issueMap.has(i.id)) issueMap.set(i.id, i);
-                  });
-                  serverIssues = Array.from(issueMap.values());
-                } else if (prev.issues.length === 0) {
-                  serverIssues = [];
-                }
-              }
-              const serverCycles = Array.isArray(json.data.cycles) && json.data.cycles.length > 0 ? json.data.cycles : prev.cycles;
-              const serverMilestones = Array.isArray(json.data.milestones) && json.data.milestones.length > 0 ? json.data.milestones : prev.milestones;
-              const serverMembers = Array.isArray(json.data.members) && json.data.members.length > 0 ? json.data.members : prev.members;
-              const serverActivities = Array.isArray(json.data.activities) && json.data.activities.length > 0 ? json.data.activities : prev.activities;
-              const serverProject = json.data.project && Object.keys(json.data.project).length > 0 ? { ...prev.project, ...json.data.project } : prev.project;
+              // Treat server arrays as authoritative so deletions propagate and are never resurrected
+              const serverIssues = Array.isArray(json.data.issues)
+                ? (json.data.issues as Issue[])
+                : prev.issues;
+              const serverCycles = Array.isArray(json.data.cycles)
+                ? (json.data.cycles as Cycle[])
+                : prev.cycles;
+              const serverMilestones = Array.isArray(json.data.milestones)
+                ? (json.data.milestones as Milestone[])
+                : prev.milestones;
+              const serverMembers = Array.isArray(json.data.members)
+                ? (json.data.members as Member[])
+                : prev.members;
+              const serverActivities = Array.isArray(json.data.activities)
+                ? (json.data.activities as ActivityEvent[])
+                : prev.activities;
+              const serverProject =
+                json.data.project && Object.keys(json.data.project).length > 0
+                  ? { ...prev.project, ...json.data.project }
+                  : prev.project;
 
-              const merged = {
+              const merged: ProjectStoreState = {
                 project: serverProject,
                 issues: serverIssues,
                 cycles: serverCycles,
@@ -200,30 +214,35 @@ export function ProjectStoreProvider({
           if (mounted) syncFromServer();
         })
         .subscribe();
+      realtimeChannelRef.current = channel;
 
       return () => {
         mounted = false;
+        realtimeChannelRef.current = null;
         clearInterval(pollInterval);
         supabase.removeChannel(channel);
       };
     } catch {
       return () => {
         mounted = false;
+        realtimeChannelRef.current = null;
         clearInterval(pollInterval);
       };
     }
   }, [normalizedKey, storageKey]);
 
-  // Save to localStorage & push live to server
-  const saveState = useCallback(
-    (newState: ProjectStoreState) => {
-      setState(newState);
+  // Save to localStorage & push live to server using functional updater (no stale closures)
+  const mutateState = useCallback(
+    (updater: (prev: ProjectStoreState) => ProjectStoreState) => {
+      const nextState = updater(stateRef.current);
+      stateRef.current = nextState;
+      setState(nextState);
       try {
-        localStorage.setItem(storageKey, JSON.stringify(newState));
+        localStorage.setItem(storageKey, JSON.stringify(nextState));
       } catch {
         // Storage quota or disabled
       }
-      pushToServer(newState);
+      pushToServer(nextState);
     },
     [storageKey, pushToServer]
   );
@@ -261,7 +280,7 @@ export function ProjectStoreProvider({
       const cycleDone = cycleIssues
         .filter((i) => i.status === "done")
         .reduce((s, i) => s + (i.estimate || 1), 0);
-      const prog = cycleTotal > 0 ? cycleDone / cycleTotal : c.progress || 0;
+      const prog = cycleTotal > 0 ? cycleDone / cycleTotal : 0;
       return {
         ...c,
         totalEstimate: cycleTotal,
@@ -316,7 +335,7 @@ export function ProjectStoreProvider({
     }
   }, [computedState.project]);
 
-  // Actions
+  // Actions (all use mutateState to avoid stale state closures)
   const addActivity = useCallback(
     (act: Omit<ActivityEvent, "id" | "createdAt">) => {
       const newEvent: ActivityEvent = {
@@ -324,13 +343,12 @@ export function ProjectStoreProvider({
         id: `act-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         createdAt: new Date().toISOString(),
       };
-      const nextState: ProjectStoreState = {
-        ...state,
-        activities: [newEvent, ...(state.activities || [])].slice(0, 100),
-      };
-      saveState(nextState);
+      mutateState((prev) => ({
+        ...prev,
+        activities: [newEvent, ...(prev.activities || [])].slice(0, 100),
+      }));
     },
-    [state, saveState]
+    [mutateState]
   );
 
   const addIssue = useCallback(
@@ -344,60 +362,65 @@ export function ProjectStoreProvider({
         actor: issue.assignee || null,
         createdAt: new Date().toISOString(),
       };
-      const nextState: ProjectStoreState = {
-        ...state,
-        issues: [issue, ...state.issues],
-        activities: [newAct, ...(state.activities || [])].slice(0, 100),
-      };
-      saveState(nextState);
+      mutateState((prev) => ({
+        ...prev,
+        issues: [issue, ...prev.issues],
+        activities: [newAct, ...(prev.activities || [])].slice(0, 100),
+      }));
     },
-    [state, saveState]
+    [mutateState]
   );
 
   const updateIssue = useCallback(
     (id: string, updates: Partial<Issue>) => {
-      const existing = state.issues.find((i) => i.id === id);
-      let newAct: ActivityEvent | null = null;
-      if (existing && updates.status && updates.status !== existing.status) {
-        newAct = {
-          id: `act-${Date.now()}`,
-          kind: "internal",
-          verb: updates.status === "done" ? "merged" : "updated",
-          entityType: "issue",
-          title: `تغییر وضعیت ${existing.key} به «${updates.status}»`,
-          actor: existing.assignee || null,
-          createdAt: new Date().toISOString(),
+      mutateState((prev) => {
+        const existing = prev.issues.find((i) => i.id === id);
+        let newAct: ActivityEvent | null = null;
+        if (existing && updates.status && updates.status !== existing.status) {
+          newAct = {
+            id: `act-${Date.now()}`,
+            kind: "internal",
+            verb: updates.status === "done" ? "merged" : "updated",
+            entityType: "issue",
+            title: `تغییر وضعیت ${existing.key} به «${updates.status}»`,
+            actor: existing.assignee || null,
+            createdAt: new Date().toISOString(),
+          };
+        }
+        return {
+          ...prev,
+          issues: prev.issues.map((i) =>
+            i.id === id ? { ...i, ...updates, updatedAt: new Date().toISOString() } : i
+          ),
+          activities: newAct
+            ? [newAct, ...(prev.activities || [])].slice(0, 100)
+            : prev.activities || [],
         };
-      }
-      const nextState: ProjectStoreState = {
-        ...state,
-        issues: state.issues.map((i) => (i.id === id ? { ...i, ...updates, updatedAt: new Date().toISOString() } : i)),
-        activities: newAct ? [newAct, ...(state.activities || [])].slice(0, 100) : state.activities || [],
-      };
-      saveState(nextState);
+      });
     },
-    [state, saveState]
+    [mutateState]
   );
 
   const deleteIssue = useCallback(
     (id: string) => {
-      const existing = state.issues.find((i) => i.id === id);
-      const newAct: ActivityEvent = {
-        id: `act-${Date.now()}`,
-        kind: "internal",
-        verb: "closed",
-        entityType: "issue",
-        title: `حذف ایشو ${existing?.key || id}`,
-        createdAt: new Date().toISOString(),
-      };
-      const nextState: ProjectStoreState = {
-        ...state,
-        issues: state.issues.filter((i) => i.id !== id),
-        activities: [newAct, ...(state.activities || [])].slice(0, 100),
-      };
-      saveState(nextState);
+      mutateState((prev) => {
+        const existing = prev.issues.find((i) => i.id === id);
+        const newAct: ActivityEvent = {
+          id: `act-${Date.now()}`,
+          kind: "internal",
+          verb: "closed",
+          entityType: "issue",
+          title: `حذف ایشو ${existing?.key || id}`,
+          createdAt: new Date().toISOString(),
+        };
+        return {
+          ...prev,
+          issues: prev.issues.filter((i) => i.id !== id),
+          activities: [newAct, ...(prev.activities || [])].slice(0, 100),
+        };
+      });
     },
-    [state, saveState]
+    [mutateState]
   );
 
   const addCycle = useCallback(
@@ -410,36 +433,33 @@ export function ProjectStoreProvider({
         title: `ایجاد سایکل کاری «${cycle.name}»`,
         createdAt: new Date().toISOString(),
       };
-      const nextState: ProjectStoreState = {
-        ...state,
-        cycles: [cycle, ...state.cycles],
-        activities: [newAct, ...(state.activities || [])].slice(0, 100),
-      };
-      saveState(nextState);
+      mutateState((prev) => ({
+        ...prev,
+        cycles: [cycle, ...prev.cycles],
+        activities: [newAct, ...(prev.activities || [])].slice(0, 100),
+      }));
     },
-    [state, saveState]
+    [mutateState]
   );
 
   const updateCycle = useCallback(
     (id: string, updates: Partial<Cycle>) => {
-      const nextState: ProjectStoreState = {
-        ...state,
-        cycles: state.cycles.map((c) => (c.id === id ? { ...c, ...updates } : c)),
-      };
-      saveState(nextState);
+      mutateState((prev) => ({
+        ...prev,
+        cycles: prev.cycles.map((c) => (c.id === id ? { ...c, ...updates } : c)),
+      }));
     },
-    [state, saveState]
+    [mutateState]
   );
 
   const deleteCycle = useCallback(
     (id: string) => {
-      const nextState: ProjectStoreState = {
-        ...state,
-        cycles: state.cycles.filter((c) => c.id !== id),
-      };
-      saveState(nextState);
+      mutateState((prev) => ({
+        ...prev,
+        cycles: prev.cycles.filter((c) => c.id !== id),
+      }));
     },
-    [state, saveState]
+    [mutateState]
   );
 
   const addMilestone = useCallback(
@@ -452,36 +472,33 @@ export function ProjectStoreProvider({
         title: `ایجاد مایلستون «${milestone.title}»`,
         createdAt: new Date().toISOString(),
       };
-      const nextState: ProjectStoreState = {
-        ...state,
-        milestones: [...state.milestones, milestone],
-        activities: [newAct, ...(state.activities || [])].slice(0, 100),
-      };
-      saveState(nextState);
+      mutateState((prev) => ({
+        ...prev,
+        milestones: [...prev.milestones, milestone],
+        activities: [newAct, ...(prev.activities || [])].slice(0, 100),
+      }));
     },
-    [state, saveState]
+    [mutateState]
   );
 
   const updateMilestone = useCallback(
     (id: string, updates: Partial<Milestone>) => {
-      const nextState: ProjectStoreState = {
-        ...state,
-        milestones: state.milestones.map((m) => (m.id === id ? { ...m, ...updates } : m)),
-      };
-      saveState(nextState);
+      mutateState((prev) => ({
+        ...prev,
+        milestones: prev.milestones.map((m) => (m.id === id ? { ...m, ...updates } : m)),
+      }));
     },
-    [state, saveState]
+    [mutateState]
   );
 
   const deleteMilestone = useCallback(
     (id: string) => {
-      const nextState: ProjectStoreState = {
-        ...state,
-        milestones: state.milestones.filter((m) => m.id !== id),
-      };
-      saveState(nextState);
+      mutateState((prev) => ({
+        ...prev,
+        milestones: prev.milestones.filter((m) => m.id !== id),
+      }));
     },
-    [state, saveState]
+    [mutateState]
   );
 
   const addMember = useCallback(
@@ -495,47 +512,43 @@ export function ProjectStoreProvider({
         actor: member,
         createdAt: new Date().toISOString(),
       };
-      const nextState: ProjectStoreState = {
-        ...state,
-        members: [...state.members, member],
-        activities: [newAct, ...(state.activities || [])].slice(0, 100),
-      };
-      saveState(nextState);
+      mutateState((prev) => ({
+        ...prev,
+        members: [...prev.members, member],
+        activities: [newAct, ...(prev.activities || [])].slice(0, 100),
+      }));
     },
-    [state, saveState]
+    [mutateState]
   );
 
   const updateMember = useCallback(
     (id: string, updates: Partial<Member>) => {
-      const nextState: ProjectStoreState = {
-        ...state,
-        members: state.members.map((m) => (m.id === id ? { ...m, ...updates } : m)),
-      };
-      saveState(nextState);
+      mutateState((prev) => ({
+        ...prev,
+        members: prev.members.map((m) => (m.id === id ? { ...m, ...updates } : m)),
+      }));
     },
-    [state, saveState]
+    [mutateState]
   );
 
   const deleteMember = useCallback(
     (id: string) => {
-      const nextState: ProjectStoreState = {
-        ...state,
-        members: state.members.filter((m) => m.id !== id),
-      };
-      saveState(nextState);
+      mutateState((prev) => ({
+        ...prev,
+        members: prev.members.filter((m) => m.id !== id),
+      }));
     },
-    [state, saveState]
+    [mutateState]
   );
 
   const updateProject = useCallback(
     (updates: Partial<Project>) => {
-      const nextState: ProjectStoreState = {
-        ...state,
-        project: { ...state.project, ...updates },
-      };
-      saveState(nextState);
+      mutateState((prev) => ({
+        ...prev,
+        project: { ...prev.project, ...updates },
+      }));
     },
-    [state, saveState]
+    [mutateState]
   );
 
   return (
@@ -599,24 +612,20 @@ export function removeProjectFromLocalStorage(projectKey: string) {
   const normKey = (projectKey || "").toUpperCase();
   try {
     localStorage.removeItem(`flowdeck_project_store_${normKey}`);
-    localStorage.removeItem(`flowdeck_project_store_${normKey}`);
 
-    const keys = ["flowdeck_projects_list", "flowdeck_projects_list"];
-    for (const k of keys) {
-      const saved = localStorage.getItem(k);
-      if (saved) {
-        const list: Project[] = JSON.parse(saved);
-        if (Array.isArray(list)) {
-          const filtered = list.filter(
-            (p) => p.key?.toUpperCase() !== normKey && p.id !== projectKey
-          );
-          localStorage.setItem(k, JSON.stringify(filtered));
-        }
+    const saved = localStorage.getItem("flowdeck_projects_list");
+    if (saved) {
+      const list: Project[] = JSON.parse(saved);
+      if (Array.isArray(list)) {
+        const filtered = list.filter(
+          (p) => p.key?.toUpperCase() !== normKey && p.id !== projectKey
+        );
+        localStorage.setItem("flowdeck_projects_list", JSON.stringify(filtered));
       }
     }
 
     // Broadcast server-side & realtime deletion
-    fetch(`/api/v1/projects/${normKey}/sync`, {
+    fetch(`/api/v1/projects/${encodeURIComponent(normKey)}/sync`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ isDeleted: true }),
@@ -624,15 +633,19 @@ export function removeProjectFromLocalStorage(projectKey: string) {
 
     try {
       const supabase = createClient();
-      supabase.channel(`flowdeck_project_${normKey}`).send({
-        type: "broadcast",
-        event: "project_updated",
-        payload: { isDeleted: true },
+      const projCh = supabase.channel(`flowdeck_project_${normKey}`);
+      projCh.subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          projCh.send({ type: "broadcast", event: "project_updated", payload: { isDeleted: true } });
+          supabase.removeChannel(projCh);
+        }
       });
-      supabase.channel("flowdeck_projects_global").send({
-        type: "broadcast",
-        event: "projects_list_changed",
-        payload: { deletedKey: normKey },
+      const globalCh = supabase.channel("flowdeck_projects_global");
+      globalCh.subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          globalCh.send({ type: "broadcast", event: "projects_list_changed", payload: { deletedKey: normKey } });
+          supabase.removeChannel(globalCh);
+        }
       });
     } catch {
       // ignore

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import {
   GitPullRequest,
@@ -65,19 +65,39 @@ export default function GithubPage() {
     confidence?: number;
   }[]>([]);
 
-  const inviteLink = typeof window !== "undefined"
-    ? `${window.location.origin}/register?invite=${projectKey.toLowerCase()}-gh`
-    : `https://flowdeck.dev/register?invite=${projectKey.toLowerCase()}`;
+  const [inviteLink, setInviteLink] = useState(
+    `https://flowdeck.dev/register?invite=${projectKey.toLowerCase()}-gh`
+  );
 
-  const copyInvite = () => {
-    navigator.clipboard.writeText(inviteLink);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setInviteLink(`${window.location.origin}/register?invite=${projectKey.toLowerCase()}-gh`);
+    }
+  }, [projectKey]);
+
+  const copyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // ignore clipboard denial
+    }
   };
 
-  const handleSuggestionAction = (id: string, action?: "accept" | "reject") => {
-    void action;
-    setSuggestions((prev) => prev.filter((s) => s.id !== id));
+  const handleSuggestionAction = async (id: string, action: "accept" | "reject" = "accept") => {
+    try {
+      const res = await fetch(`/api/github/suggestions/${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ linkId: id }),
+      });
+      if (res.ok) {
+        setSuggestions((prev) => prev.filter((s) => s.id !== id));
+      }
+    } catch {
+      // ignore
+    }
   };
 
   return (

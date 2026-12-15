@@ -56,7 +56,7 @@ function RegisterForm() {
     }
     const errParam = searchParams.get("error");
     if (errParam) {
-      setError(decodeURIComponent(errParam));
+      setError(errParam);
     }
     const codeParam = searchParams.get("code") || searchParams.get("invite") || searchParams.get("ref");
     if (codeParam) {
@@ -150,15 +150,22 @@ function RegisterForm() {
       if (data?.user) {
         const isAdmin = isUserAdminEmail(trimmedEmail);
 
-        // همگام‌سازی کاربر و احراز هویت در دیتابیس
-        await syncUserProfile({
-          id: data.user.id,
-          email: trimmedEmail,
-          name: trimmedName,
-          inviteCode: isCeo ? null : (trimmedCode || null),
-          nationalId: isCeo ? nationalId.trim() : null,
-          isCeo: isCeo,
-        });
+        // همگام‌سازی کاربر و احراز هویت در دیتابیس (فقط وقتی سشن فعال است)
+        if (data.session) {
+          const syncRes = await syncUserProfile({
+            id: data.user.id,
+            email: trimmedEmail,
+            name: trimmedName,
+            inviteCode: isCeo ? null : (trimmedCode || null),
+            nationalId: isCeo ? nationalId.trim() : null,
+            isCeo: isCeo,
+          });
+          if (!syncRes.ok) {
+            setError(syncRes.error || "خطا در همگام‌سازی اطلاعات حساب کاربری.");
+            setLoading(false);
+            return;
+          }
+        }
 
         // اگر ثبت‌نام به عنوان مدیرعامل جدید است و ایمیل در لیست سوپرادمین‌ها نیست: وضعیت در انتظار تایید
         if (isCeo && !isAdmin) {

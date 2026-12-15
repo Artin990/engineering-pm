@@ -167,6 +167,7 @@ export default function MilestonesPage() {
     setTitle("");
     setDescription("");
     setTargetDate("");
+    setStatus("planned");
     setCreateOpen(false);
   };
 

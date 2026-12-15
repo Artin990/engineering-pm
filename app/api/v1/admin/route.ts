@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { projects, profiles, workspaces, issues } from "@/lib/db/schema";
@@ -8,19 +9,28 @@ import { serverProjectStateCache } from "@/lib/project-cache";
 
 export const dynamic = "force-dynamic";
 
-const MASTER_PASSKEY = "RC-SUPERADMIN-2026";
+function safeKeyEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
-  // 1. Check Passkey header
-  const authHeader = request.headers.get("x-rc-admin-key") || request.nextUrl.searchParams.get("key");
-  if (authHeader === MASTER_PASSKEY) {
+  // 1. Optional break-glass header strictly from environment variable (never hardcoded)
+  const envPasskey = process.env.ADMIN_API_KEY;
+  const authHeader = request.headers.get("x-rc-admin-key");
+  if (envPasskey && authHeader && safeKeyEqual(authHeader, envPasskey)) {
     return true;
   }
 
-  // 2. Check Cookie / Session
+  // 2. Verified Supabase session + admin email
   try {
     const session = await getSession();
-    if (session?.profileId) {
+    if (session.user.email && isUserAdminEmail(session.user.email)) {
+      return true;
+    }
+    if (session.profileId) {
       const [prof] = await db
         .select({ email: profiles.email })
         .from(profiles)
@@ -32,16 +42,7 @@ async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
       }
     }
   } catch {
-    // Session check error
-  }
-
-  const roleCookie = request.cookies.get("flowdeck_active_role")?.value;
-  const emailCookie = request.cookies.get("flowdeck_user_email")?.value;
-  if (emailCookie && isUserAdminEmail(decodeURIComponent(emailCookie))) {
-    return true;
-  }
-  if (roleCookie === "admin") {
-    return true;
+    // Unauthenticated
   }
 
   return false;
@@ -229,18 +230,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "فرمت JSON نامعتبر است" }, { status: 400 });
+    }
     const action = body.action;
 
     switch (action) {
       case "verify-ceo": {
-        const { userId, status } = body;
+        const userId = typeof body.userId === "string" ? body.userId : "";
+        const status = typeof body.status === "string" ? body.status : "verified";
         if (!userId) {
           return NextResponse.json({ error: "شناسه کاربر الزامی است" }, { status: 400 });
         }
         await db
           .update(profiles)
-          .set({ verificationStatus: status || "verified", updatedAt: new Date() })
+          .set({ verificationStatus: status, updatedAt: new Date() })
           .where(eq(profiles.id, userId));
         return NextResponse.json({ success: true, message: "وضعیت احراز هویت با موفقیت به‌روزرسانی شد." });
       }
@@ -251,7 +258,8 @@ export async function POST(request: NextRequest) {
       }
 
       case "toggle-project-archive": {
-        const { projectId, archive } = body;
+        const projectId = typeof body.projectId === "string" ? body.projectId : "";
+        const archive = Boolean(body.archive);
         if (!projectId) return NextResponse.json({ error: "شناسه پروژه الزامی است" }, { status: 400 });
 
         await db

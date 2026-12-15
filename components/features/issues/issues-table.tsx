@@ -46,7 +46,12 @@ function AssigneeAvatar({ name }: { name?: string | null }) {
 
 function isOverdue(dueDate?: string | null, status?: Issue["status"]) {
   if (!dueDate || status === "done" || status === "cancelled") return false;
-  return new Date(dueDate) < new Date(new Date().toDateString());
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dueDate.trim());
+  const due = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(dueDate);
+  if (isNaN(due.getTime())) return false;
+  const today = new Date();
+  const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return due < todayMidnight;
 }
 
 export function IssuesTable({

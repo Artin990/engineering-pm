@@ -84,6 +84,9 @@ export function faRelativeTime(date: Date | string | number | null | undefined):
     if (isNaN(d.getTime())) return String(date);
     const now = new Date();
     const diffMs = now.getTime() - d.getTime();
+    if (diffMs < 0) {
+      return faDate(d);
+    }
     const diffSec = Math.floor(diffMs / 1000);
     const diffMin = Math.floor(diffSec / 60);
     const diffHour = Math.floor(diffMin / 60);

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getSession } from "@/lib/auth/session";
+import { AuthError, getSession } from "@/lib/auth/session";
 import { isUserAdminEmail } from "@/lib/auth/admin-check";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
@@ -15,14 +15,18 @@ export const dynamic = "force-dynamic";
 export async function POST(request: NextRequest) {
   try {
     const session = await getSession();
-    const body = await request.json();
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "فرمت JSON نامعتبر است." }, { status: 400 });
+    }
 
     const { nationalId, targetUserId, approve } = body;
 
     // If validating a national ID syntax
-    if (nationalId) {
-      const isValid = isValidIranianNationalId(nationalId);
-      if (!isValid) {
+    if (nationalId !== undefined && nationalId !== null) {
+      if (typeof nationalId !== "string" || !isValidIranianNationalId(nationalId)) {
         return NextResponse.json(
           { ok: false, error: "کد ملی وارد شده طبق الگوریتم ۱۰ رقمی کشور نامعتبر است." },
           { status: 400 }
@@ -31,7 +35,7 @@ export async function POST(request: NextRequest) {
     }
 
     // If approving/rejecting a user verification (Admin only)
-    if (targetUserId) {
+    if (typeof targetUserId === "string" && targetUserId) {
       const userEmail = session.user.email?.toLowerCase() || "";
       if (!isUserAdminEmail(userEmail)) {
         return NextResponse.json(
@@ -54,6 +58,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ok: true, valid: true });
   } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     const message = err instanceof Error ? err.message : "خطای پردازش اعتبارسنجی";
     return NextResponse.json({ error: message }, { status: 500 });
   }

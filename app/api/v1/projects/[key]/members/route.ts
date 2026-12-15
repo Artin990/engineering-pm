@@ -1,12 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { eq, and, isNull, desc, or, ilike } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { projects, projectMembers, workspaceMembers, profiles, workspaces, projectInvitations } from "@/lib/db/schema";
-import { createClient } from "@/lib/supabase/client";
+import { projects, projectMembers, workspaceMembers, profiles, projectInvitations } from "@/lib/db/schema";
 import { invalidateProjectSyncCache } from "@/lib/project-cache";
-import { getOptionalSession, AuthError } from "@/lib/auth/session";
+import { getSession, AuthError } from "@/lib/auth/session";
 import { isUserAdminEmail } from "@/lib/auth/admin-check";
-import { getProjectRole } from "@/lib/auth/rbac";
+import { requireProjectRole } from "@/lib/auth/rbac";
 
 export const dynamic = "force-dynamic";
 
@@ -17,23 +16,13 @@ function isValidUuid(id: unknown): id is string {
 }
 
 async function verifyCanManageMembers(projectDbId: string) {
-  const session = await getOptionalSession();
-  if (!session) {
-    throw new AuthError("احراز هویت الزامی است.", 401);
-  }
-  const userEmail = session.user.email?.toLowerCase() || "";
-  const isAdmin = isUserAdminEmail(userEmail);
-  if (isAdmin) return session;
-
-  const role = await getProjectRole(session.profileId, projectDbId);
-  if (role !== "lead") {
-    throw new AuthError("دسترسی غیرمجاز: تنها مدیرعامل یا لید پروژه مجاز به مدیریت اعضا هستند.", 403);
-  }
+  const session = await getSession();
+  await requireProjectRole(projectDbId, "lead");
   return session;
 }
 
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ key: string }> }
 ) {
   try {
@@ -41,8 +30,8 @@ export async function GET(
     const rawKey = key || "PM";
     const normKey = rawKey.toUpperCase();
 
-    // 1. یافتن یا اطمینان از وجود پروژه در دیتابیس
-    let [project] = await db
+    // ۱. یافتن پروژه فعال (حذف‌نشده) — بدون تغییر یا ساخت خودکار در GET
+    const [project] = await db
       .select({
         id: projects.id,
         key: projects.key,
@@ -51,37 +40,19 @@ export async function GET(
       })
       .from(projects)
       .where(
-        or(
-          eq(projects.key, normKey),
-          ilike(projects.key, rawKey)
+        and(
+          or(eq(projects.key, normKey), ilike(projects.key, rawKey)),
+          isNull(projects.deletedAt)
         )
       )
       .limit(1);
 
-    if (project) {
-      await db.update(projects).set({ deletedAt: null }).where(eq(projects.id, project.id));
-    } else {
-      const [firstWs] = await db
-        .select({ id: workspaces.id, ownerId: workspaces.ownerId })
-        .from(workspaces)
-        .limit(1);
-
-      if (firstWs) {
-        const [created] = await db
-          .insert(projects)
-          .values({
-            key: normKey,
-            name: normKey === "PM" ? "مدیریت پروژه FlowDeck" : `پروژه ${normKey}`,
-            workspaceId: firstWs.id,
-            ownerId: firstWs.ownerId,
-          })
-          .onConflictDoNothing()
-          .returning();
-        project = created;
-      }
+    if (!project) {
+      return NextResponse.json({ error: "پروژه یافت نشد." }, { status: 404 });
     }
 
-    const projectId = project?.id;
+    await requireProjectRole(project.id, "viewer");
+    const projectId = project.id;
 
     // ۲. دریافت اعضای تخصیص‌یافته به این پروژه با LEFT JOIN برای جلوگیری از حذف رکوردها
     let currentProjectMembers: {
@@ -150,8 +121,8 @@ export async function GET(
     );
     const projectMemberRoles = new Map(currentProjectMembers.map((m) => [m.userId, m.role]));
 
-    // ۳. دریافت کلیه اعضای ثبت‌نام شده در سامانه/سازمان جهت پیشنهاد هوشمند
-    const allProfiles = await db
+    // ۳. دریافت اعضای همین ورک‌اسپیس جهت پیشنهاد هوشمند (فقط اعضای سازمان همین پروژه)
+    const orgProfiles = await db
       .select({
         id: profiles.id,
         displayName: profiles.displayName,
@@ -160,10 +131,12 @@ export async function GET(
         githubLogin: profiles.githubLogin,
         createdAt: profiles.createdAt,
       })
-      .from(profiles)
-      .orderBy(desc(profiles.createdAt));
+      .from(workspaceMembers)
+      .innerJoin(profiles, eq(workspaceMembers.userId, profiles.id))
+      .where(eq(workspaceMembers.workspaceId, project.workspaceId))
+      .orderBy(desc(workspaceMembers.joinedAt));
 
-    const mappedOrgMembers = allProfiles.map((p) => {
+    const mappedOrgMembers = orgProfiles.map((p) => {
       const normEmail = p.email ? p.email.toLowerCase().trim() : "";
       const isAssigned =
         assignedUserIds.has(p.id) ||
@@ -222,6 +195,9 @@ export async function GET(
       orgMembers: mappedOrgMembers,
     });
   } catch (err: unknown) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.error("[get-project-members-error]", err);
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "خطا در دریافت اعضا" },
@@ -239,8 +215,8 @@ export async function POST(
     const rawKey = key || "PM";
     const normKey = rawKey.toUpperCase();
 
-    // ۱. یافتن یا ایجاد پروژه
-    let [project] = await db
+    // ۱. یافتن پروژه فعال (حذف‌نشده)
+    const [project] = await db
       .select({
         id: projects.id,
         key: projects.key,
@@ -248,39 +224,25 @@ export async function POST(
       })
       .from(projects)
       .where(
-        or(
-          eq(projects.key, normKey),
-          ilike(projects.key, rawKey)
+        and(
+          or(eq(projects.key, normKey), ilike(projects.key, rawKey)),
+          isNull(projects.deletedAt)
         )
       )
       .limit(1);
 
-    if (project) {
-      await db.update(projects).set({ deletedAt: null }).where(eq(projects.id, project.id));
-    } else {
-      const [firstWs] = await db.select({ id: workspaces.id, ownerId: workspaces.ownerId }).from(workspaces).limit(1);
-      if (firstWs) {
-        const [created] = await db
-          .insert(projects)
-          .values({
-            key: normKey,
-            name: normKey === "PM" ? "مدیریت پروژه FlowDeck" : `پروژه ${normKey}`,
-            workspaceId: firstWs.id,
-            ownerId: firstWs.ownerId,
-          })
-          .onConflictDoNothing()
-          .returning();
-        project = created;
-      }
-    }
-
     if (!project) {
-      return NextResponse.json({ error: "خطا در ایجاد یا یافتن پروژه" }, { status: 500 });
+      return NextResponse.json({ error: "پروژه یافت نشد." }, { status: 404 });
     }
 
     await verifyCanManageMembers(project.id);
 
-    const body = await request.json();
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "فرمت JSON نامعتبر است." }, { status: 400 });
+    }
 
     const rawUserIds = Array.isArray(body.userIds)
       ? body.userIds
@@ -348,7 +310,7 @@ export async function POST(
             .values({
               workspaceId: project.workspaceId,
               userId: existingProf.id,
-              role: dbRole === "lead" ? "owner" : "member",
+              role: "member",
             })
             .onConflictDoNothing();
 
@@ -427,7 +389,7 @@ export async function POST(
             .values({
               workspaceId: project.workspaceId,
               userId: existingProf.id,
-              role: dbRole === "lead" ? "owner" : "member",
+              role: "member",
             })
             .onConflictDoNothing();
 
@@ -472,28 +434,8 @@ export async function POST(
       }
     }
 
-    // ۴. Realtime Broadcast & Cache Invalidation
+    // ۴. Cache Invalidation
     invalidateProjectSyncCache(normKey);
-    try {
-      const supabase = createClient();
-      supabase.channel("flowdeck_projects_global").send({
-        type: "broadcast",
-        event: "projects_list_changed",
-        payload: { projectKey: normKey, action: "members_updated" },
-      });
-      supabase.channel(`flowdeck_project_${normKey}`).send({
-        type: "broadcast",
-        event: "project_updated",
-        payload: { key: normKey, timestamp: Date.now() },
-      });
-      supabase.channel(`flowdeck_project_${normKey}_members_ui`).send({
-        type: "broadcast",
-        event: "project_updated",
-        payload: { key: normKey, timestamp: Date.now() },
-      });
-    } catch {
-      // ignore
-    }
 
     return NextResponse.json({ ok: true, message: "اعضا با موفقیت به پروژه اضافه شدند." });
   } catch (err: unknown) {
@@ -591,27 +533,6 @@ export async function DELETE(
 
     invalidateProjectSyncCache(normKey);
 
-    try {
-      const supabase = createClient();
-      supabase.channel("flowdeck_projects_global").send({
-        type: "broadcast",
-        event: "projects_list_changed",
-        payload: { projectKey: normKey, action: "member_removed", userId: rawUserId },
-      });
-      supabase.channel(`flowdeck_project_${normKey}`).send({
-        type: "broadcast",
-        event: "project_updated",
-        payload: { key: normKey, timestamp: Date.now() },
-      });
-      supabase.channel(`flowdeck_project_${normKey}_members_ui`).send({
-        type: "broadcast",
-        event: "project_updated",
-        payload: { key: normKey, timestamp: Date.now() },
-      });
-    } catch {
-      // ignore
-    }
-
     return NextResponse.json({ ok: true, message: "عضو با موفقیت از پروژه خارج گردید." });
   } catch (err: unknown) {
     if (err instanceof AuthError) {
@@ -634,7 +555,12 @@ export async function PATCH(
     const rawKey = key || "PM";
     const normKey = rawKey.toUpperCase();
 
-    const body = await request.json();
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "فرمت JSON نامعتبر است." }, { status: 400 });
+    }
     const { userId, role, githubLogin } = body;
 
     if (!userId) {
@@ -659,7 +585,7 @@ export async function PATCH(
       return NextResponse.json({ error: "پروژه یافت نشد." }, { status: 404 });
     }
 
-    await verifyCanManageMembers(project.id);
+    const session = await verifyCanManageMembers(project.id);
 
     if (role) {
       const rawRole = String(role).toLowerCase();
@@ -696,24 +622,32 @@ export async function PATCH(
       }
     }
 
-    if (isValidUuid(userId) && typeof githubLogin === "string") {
-      await db
-        .update(profiles)
-        .set({ githubLogin: githubLogin.trim() || null, updatedAt: new Date() })
-        .where(eq(profiles.id, userId));
+    // فقط خود کاربر یا ادمین پلتفرم مجاز به تغییر githubLogin پروفایل هستند (و کاربر باید عضو پروژه باشد)
+    if (
+      isValidUuid(userId) &&
+      typeof githubLogin === "string" &&
+      (userId === session.profileId || isUserAdminEmail(session.user.email))
+    ) {
+      const [memberRow] = await db
+        .select({ id: projectMembers.id })
+        .from(projectMembers)
+        .where(
+          and(
+            eq(projectMembers.projectId, project.id),
+            eq(projectMembers.userId, userId)
+          )
+        )
+        .limit(1);
+
+      if (memberRow) {
+        await db
+          .update(profiles)
+          .set({ githubLogin: githubLogin.trim() || null, updatedAt: new Date() })
+          .where(eq(profiles.id, userId));
+      }
     }
 
-    try {
-      const supabase = createClient();
-      supabase.channel(`flowdeck_project_${normKey}`).send({
-        type: "broadcast",
-        event: "project_updated",
-        payload: { key: normKey, timestamp: Date.now() },
-      });
-    } catch {
-      // ignore
-    }
-
+    invalidateProjectSyncCache(normKey);
     return NextResponse.json({ ok: true });
   } catch (err: unknown) {
     if (err instanceof AuthError) {

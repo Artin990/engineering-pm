@@ -11,7 +11,7 @@ export const createIssueSchema = z.object({
     .string()
     .min(1)
     .max(20)
-    .regex(/^[A-Z]+-[0-9]+$/, "کلید به فرمت PM-142")
+    .regex(/^[A-Z][A-Z0-9]{0,9}-[0-9]+$/, "کلید به فرمت PM-142")
     .nullish(),
   title: z.string().min(1, "عنوان الزامی است").max(500),
   description: z.string().max(10000).nullish(),

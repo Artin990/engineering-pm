@@ -4,18 +4,18 @@ import { AuthError } from "@/lib/auth/session";
 import { getProjectActivityFeed } from "@/lib/activity";
 import { db } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
-import { eq, or, ilike } from "drizzle-orm";
+import { and, eq, or, ilike, isNull } from "drizzle-orm";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function resolveProjectId(keyOrId: string): Promise<string> {
+async function resolveProjectId(keyOrId: string): Promise<string | null> {
   if (UUID_REGEX.test(keyOrId)) return keyOrId;
   const [proj] = await db
     .select({ id: projects.id })
     .from(projects)
-    .where(or(eq(projects.key, keyOrId.toUpperCase()), ilike(projects.key, keyOrId)))
+    .where(and(or(eq(projects.key, keyOrId.toUpperCase()), ilike(projects.key, keyOrId)), isNull(projects.deletedAt)))
     .limit(1);
-  return proj?.id || keyOrId;
+  return proj?.id ?? null;
 }
 
 export async function GET(
@@ -25,11 +25,15 @@ export async function GET(
   try {
     const { key } = await params;
     const projectId = await resolveProjectId(key);
+    if (!projectId) {
+      return NextResponse.json({ error: "پروژه یافت نشد." }, { status: 404 });
+    }
     await requireProjectRole(projectId, "viewer");
 
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor") ?? undefined;
-    const limit = Number(searchParams.get("limit")) || 20;
+    const rawLimit = Number(searchParams.get("limit"));
+    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(Math.floor(rawLimit), 100) : 20;
 
     const rows = await getProjectActivityFeed(projectId, { limit, cursor });
     const hasMore = rows.length > limit;

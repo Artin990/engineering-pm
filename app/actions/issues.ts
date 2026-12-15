@@ -37,12 +37,13 @@ import {
 } from "@/lib/db/queries";
 import { requireWorkspaceRole, requireProjectRole } from "@/lib/auth/rbac";
 import { getSession, AuthError } from "@/lib/auth/session";
+import { isUserAdminEmail } from "@/lib/auth/admin-check";
 import { logActivity } from "@/lib/activity";
 import { resolveMentions } from "@/lib/activity/mentions";
 import { notify } from "@/lib/notifications";
 import { db } from "@/lib/db";
-import { issueComments } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { issueComments, labels, projects } from "@/lib/db/schema";
+import { and, eq, inArray } from "drizzle-orm";
 import type { ActionResult } from "./errors";
 import { toActionError } from "./errors";
 
@@ -51,14 +52,15 @@ import { toActionError } from "./errors";
 export async function createProjectAction(input: unknown): Promise<ActionResult<{ id: string; key: string }>> {
   try {
     const data = createProjectSchema.parse(input);
+    await requireWorkspaceRole(data.workspaceId, "member");
 
-    // idempotency: اگر client قبلاً همین uuid را ساخته، همان را برمی‌گردانیم
+    // idempotency: پس از بررسی دسترسی، اگر client قبلاً همین uuid را در همین workspace ساخته، همان را برمی‌گردانیم
     if (data.id) {
       const existing = await getProjectById(data.id);
-      if (existing) return { ok: true, data: { id: existing.id, key: existing.key } };
+      if (existing && existing.workspaceId === data.workspaceId) {
+        return { ok: true, data: { id: existing.id, key: existing.key } };
+      }
     }
-
-    await requireWorkspaceRole(data.workspaceId, "member");
 
     const session = await getSession();
     const project = await createProject(data.workspaceId, session.profileId, data);
@@ -133,12 +135,6 @@ export async function archiveProjectAction(input: unknown): Promise<ActionResult
   }
 }
 
-const ADMIN_EMAILS_LIST = [
-  "amiriartin185@gmil.com",
-  "amiriartin185@gmail.com",
-  "artinamiri185@gmail.com",
-];
-
 export async function deleteProjectAction(projectKeyOrId: string): Promise<ActionResult<{ success: boolean; key?: string }>> {
   try {
     const { createClient } = await import("@/lib/supabase/server");
@@ -149,10 +145,7 @@ export async function deleteProjectAction(projectKeyOrId: string): Promise<Actio
       return { ok: false, error: "کاربر احراز هویت نشده است." };
     }
 
-    const userEmail = user.email?.trim().toLowerCase() || "";
-    const isAdmin = ADMIN_EMAILS_LIST.some((adm) => adm.toLowerCase() === userEmail);
-
-    if (!isAdmin) {
+    if (!isUserAdminEmail(user.email)) {
       return { ok: false, error: "دسترسی غیرمجاز: تنها مدیرعامل و ادمین ارشد مجاز به حذف کامل پروژه هستند." };
     }
 
@@ -162,6 +155,17 @@ export async function deleteProjectAction(projectKeyOrId: string): Promise<Actio
     }
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanTarget);
+
+    // Resolve project ID before deletion so Drizzle fallback always deletes by UUID
+    let targetProjectId: string | null = isUuid ? cleanTarget : null;
+    if (!targetProjectId) {
+      const [found] = await db
+        .select({ id: projects.id })
+        .from(projects)
+        .where(eq(projects.key, cleanTarget.toUpperCase()))
+        .limit(1);
+      targetProjectId = found?.id ?? null;
+    }
 
     // First attempt: Supabase RPC
     const { error: rpcErr } = await supabase.rpc("delete_project_by_key_or_id", {
@@ -174,8 +178,10 @@ export async function deleteProjectAction(projectKeyOrId: string): Promise<Actio
     }
 
     // Fallback/Direct cleanup in Drizzle
-    const { deleteProjectPermanently } = await import("@/lib/db/queries");
-    await deleteProjectPermanently(cleanTarget);
+    if (targetProjectId) {
+      const { deleteProjectPermanently } = await import("@/lib/db/queries");
+      await deleteProjectPermanently(targetProjectId);
+    }
 
     revalidatePath("/projects");
     return { ok: true, data: { success: true, key: cleanTarget } };
@@ -190,16 +196,19 @@ export async function createIssueAction(input: unknown): Promise<ActionResult<{ 
   try {
     const data = createIssueSchema.parse(input);
 
-    // idempotency: اگر کلاینت همین id را قبلاً ساخته، همان رکورد برمی‌گردد
-    if (data.id) {
-      const dup = await getIssueById(data.id);
-      if (dup) return { ok: true, data: { id: dup.id, key: dup.key } };
-    }
-
     const project = await getProjectById(data.projectId);
     if (!project) throw new AuthError("پروژه یافت نشد.", 404);
 
     await requireProjectRole(data.projectId, "contributor");
+
+    // idempotency: پس از بررسی دسترسی، اگر کلاینت همین id را در همین پروژه قبلاً ساخته، همان رکورد برمی‌گردد
+    if (data.id) {
+      const dup = await getIssueById(data.id);
+      if (dup && dup.projectId === data.projectId) {
+        return { ok: true, data: { id: dup.id, key: dup.key } };
+      }
+    }
+
     const session = await getSession();
 
     const issue = await createIssue(data.projectId, project.key, session.profileId, data);
@@ -343,13 +352,33 @@ export async function removeIssueAssigneeAction(input: unknown): Promise<ActionR
 export async function addIssueDependencyAction(input: unknown): Promise<ActionResult> {
   try {
     const { issueId, dependsOnId } = createIssueDependencySchema.parse(input);
+    if (issueId === dependsOnId) {
+      throw new AuthError("یک ایشو نمی‌تواند به خودش وابسته باشد.", 400);
+    }
+
     const existing = await getProjectForIssue(issueId);
     await requireProjectRole(existing.projectId, "contributor");
 
-    // بررسی دایره وابستگی: A→B و B→A ممنوع
-    const deps = await listIssueDependencies(dependsOnId);
-    if (deps.some((d) => d.dependsOnId === issueId)) {
-      throw new AuthError("وابستگی دایره‌ای مجاز نیست.", 400);
+    const targetIssue = await getIssueById(dependsOnId);
+    if (!targetIssue || targetIssue.projectId !== existing.projectId) {
+      throw new AuthError("ایشوی وابسته باید متعلق به همین پروژه باشد.", 400);
+    }
+
+    // بررسی دایره وابستگی (چندگامه با BFS)
+    const visited = new Set<string>([dependsOnId]);
+    const queue: string[] = [dependsOnId];
+    while (queue.length > 0) {
+      const curr = queue.shift()!;
+      const deps = await listIssueDependencies(curr);
+      for (const d of deps) {
+        if (d.dependsOnId === issueId) {
+          throw new AuthError("وابستگی دایره‌ای مجاز نیست.", 400);
+        }
+        if (!visited.has(d.dependsOnId)) {
+          visited.add(d.dependsOnId);
+          queue.push(d.dependsOnId);
+        }
+      }
     }
 
     await addIssueDependency(issueId, dependsOnId);
@@ -421,6 +450,9 @@ export async function updateCommentAction(input: unknown): Promise<ActionResult>
     const issueId = await getIssueIdByComment(commentId);
     if (!issueId) throw new AuthError("کامنت یافت نشد.", 404);
 
+    const existing = await getProjectForIssue(issueId);
+    await requireProjectRole(existing.projectId, "contributor");
+
     const comments = await listIssueComments(issueId);
     const comment = comments.find((c) => c.id === commentId);
     if (!comment) throw new AuthError("کامنت یافت نشد.", 404);
@@ -429,6 +461,7 @@ export async function updateCommentAction(input: unknown): Promise<ActionResult>
     }
 
     await updateCommentQuery(commentId, body);
+    revalidatePath(`/projects/${existing.projectKey}/issues/${issueId}`);
     return { ok: true, data: undefined };
   } catch (err) {
     return toActionError(err);
@@ -487,7 +520,23 @@ export async function setIssueLabelsAction(input: unknown): Promise<ActionResult
     const existing = await getProjectForIssue(issueId);
     await requireProjectRole(existing.projectId, "contributor");
 
-    await setIssueLabels(issueId, labelIds);
+    const uniqueLabelIds = Array.from(new Set(labelIds));
+    if (uniqueLabelIds.length > 0) {
+      const validLabels = await db
+        .select({ id: labels.id })
+        .from(labels)
+        .where(
+          and(
+            eq(labels.projectId, existing.projectId),
+            inArray(labels.id, uniqueLabelIds)
+          )
+        );
+      if (validLabels.length !== uniqueLabelIds.length) {
+        throw new AuthError("برخی از لیبل‌ها متعلق به این پروژه نیستند.", 400);
+      }
+    }
+
+    await setIssueLabels(issueId, uniqueLabelIds);
     revalidatePath(`/projects/${existing.projectKey}/issues/${issueId}`);
     return { ok: true, data: undefined };
   } catch (err) {

@@ -54,12 +54,16 @@ export default function RoadmapPage({
     activeCycle?.endDate,
   ]
     .filter(Boolean)
-    .map((d) => new Date(d as string).getTime());
+    .map((d) => new Date(d as string).getTime())
+    .filter((t) => Number.isFinite(t));
   const timelineStart = allDates.length ? Math.min(...allDates) : Date.now();
   const timelineEnd = allDates.length ? Math.max(...allDates) : Date.now() + 86400000;
   const span = timelineEnd - timelineStart || 1;
-  const pctOf = (d: string) =>
-    Math.min(100, Math.max(0, ((new Date(d).getTime() - timelineStart) / span) * 100));
+  const pctOf = (d: string) => {
+    const t = new Date(d).getTime();
+    if (!Number.isFinite(t)) return 0;
+    return Math.min(100, Math.max(0, ((t - timelineStart) / span) * 100));
+  };
 
   const cycleIssues = (cycleId: string) =>
     issues.filter((i) => i.cycleId === cycleId);
@@ -119,7 +123,7 @@ export default function RoadmapPage({
                       return (
                         <div
                           key={milestone.id}
-                          className="absolute flex flex-col items-center -translate-x-1/2"
+                          className="absolute flex flex-col items-center ltr:-translate-x-1/2 rtl:translate-x-1/2"
                           style={{ insetInlineStart: `${pos}%` }}
                         >
                           {/* Dot on line */}

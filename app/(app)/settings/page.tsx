@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
   User,
@@ -41,7 +41,7 @@ import {
 export default function UserSettingsPage() {
   const { profile, isAdmin, updateProfile, logout } = useUserRole();
   const { t, locale, setLocale } = useI18n();
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   // Profile Form State
   const [name, setName] = useState(profile.name || "");
@@ -90,11 +90,12 @@ export default function UserSettingsPage() {
     setName(profile.name || "");
     setRoleTitle(profile.roleTitle || "");
     setGithub(profile.github || "");
-    if (profile.avatar && profile.avatar.startsWith("http")) {
-      setAvatarUrl(profile.avatar);
-    }
-    fetchOrg();
+    setAvatarUrl(profile.avatar && profile.avatar.startsWith("http") ? profile.avatar : "");
   }, [profile]);
+
+  useEffect(() => {
+    fetchOrg();
+  }, []);
 
   // Sync GitHub Avatar shortcut
   const handleFetchGithubAvatar = () => {
@@ -407,9 +408,9 @@ export default function UserSettingsPage() {
                     value={github}
                     onChange={(e) => setGithub(e.target.value)}
                     placeholder="reza-dev"
-                    className="bg-[var(--surface-raised)] font-mono text-xs pr-8"
+                    className="bg-[var(--surface-raised)] font-mono text-xs pe-8"
                   />
-                  <GithubIcon className="size-3.5 absolute right-2.5 top-3 text-[var(--text-muted)]" />
+                  <GithubIcon className="size-3.5 absolute end-2.5 top-3 text-[var(--text-muted)]" />
                 </div>
               </div>
             </div>
@@ -484,7 +485,7 @@ export default function UserSettingsPage() {
                     کد زیرمجموعه‌گیری اختصاصی شما (جهت ارائه به پرسنل):
                   </div>
                   <div className="text-2xl font-mono font-bold text-[var(--primary)] tracking-wider mt-1">
-                    {orgInfo?.inviteCode || "RADAR-185"}
+                    {orgInfo?.inviteCode || "در حال بارگذاری..."}
                   </div>
                 </div>
 
@@ -492,10 +493,16 @@ export default function UserSettingsPage() {
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => {
-                      navigator.clipboard.writeText(orgInfo?.inviteCode || "RADAR-185");
-                      setCopiedOrgCode(true);
-                      setTimeout(() => setCopiedOrgCode(false), 2000);
+                    disabled={!orgInfo?.inviteCode}
+                    onClick={async () => {
+                      if (!orgInfo?.inviteCode) return;
+                      try {
+                        await navigator.clipboard.writeText(orgInfo.inviteCode);
+                        setCopiedOrgCode(true);
+                        setTimeout(() => setCopiedOrgCode(false), 2000);
+                      } catch {
+                        // ignore clipboard denial
+                      }
                     }}
                     className="gap-1.5 text-xs bg-[var(--background)]"
                   >

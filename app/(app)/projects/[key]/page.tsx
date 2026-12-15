@@ -1,3 +1,6 @@
+"use client";
+
+import { useParams } from "next/navigation";
 import {
   Circle,
   GitPullRequest,
@@ -28,17 +31,12 @@ import { Badge } from "@/components/ui/badge";
 import { ProgressRing } from "@/components/features/dashboard/progress-ring";
 import { HealthBadge } from "@/components/features/dashboard/health-badge";
 import {
-  getProjectByKey,
-  getMembersByProject,
-  getMilestonesByProject,
-  getActiveCycleByProject,
   getPullRequestsByProject,
   getCommitsByProject,
-  getActivityByProject,
   getRisksByProject,
   getBurndownData,
-  issues as allIssues,
 } from "@/components/features/__fixtures__/mock-data";
+import { useProjectStore } from "@/lib/project-store";
 import {
   PROJECT_STATUS_LABEL,
   MILESTONE_STATUS_LABEL,
@@ -58,37 +56,30 @@ import BurndownChart from "./burndown-chart";
 import { ProjectArchiveBanner } from "@/components/features/projects/project-archive-banner";
 
 /* ============================================================
-   Page — Server Component
+   Page — Live Client Component backed by ProjectStoreProvider
    ============================================================ */
 
-export default async function ProjectOverviewPage({
-  params,
-}: {
-  params: Promise<{ key: string }>;
-}) {
-  const { key } = await params;
-  const project = getProjectByKey(key);
+export default function ProjectOverviewPage() {
+  const params = useParams<{ key: string }>();
+  const key = (params?.key || "PM").toUpperCase();
+  const { project, issues: projectIssues, milestones, cycles, members, activities } = useProjectStore();
 
-  // If real data is swapped in later, this becomes a proper notFound() call.
-  if (!project) {
-    return (
-      <div className="p-[30px]">
-        <h1 className="text-xl font-bold">پروژه‌ای با کلید «{key}» یافت نشد</h1>
-        <p className="mt-[8px] text-[var(--text-muted)]">
-          کلید پروژه را بررسی کنید یا از نوار کناری یک پروژه انتخاب کنید.
-        </p>
-      </div>
-    );
-  }
-
-  const members = getMembersByProject(key);
-  const projectIssues = allIssues.filter((i) => i.key.startsWith(`${key.toUpperCase()}-`));
-  const milestones = getMilestonesByProject(key);
-  const activeCycle = getActiveCycleByProject(key);
+  const activeCycle =
+    cycles.find((c) => c.status === "active") ?? cycles[0] ?? null;
   const prs = getPullRequestsByProject(key);
   const commits = getCommitsByProject(key);
-  const activity = getActivityByProject(key).slice(0, 10);
+  const activity = activities.slice(0, 10);
   const risks = getRisksByProject(key);
+
+  const normalizedCounts: Partial<Record<IssueStatus, number>> = {
+    todo: project.counts.todo,
+    in_progress: project.counts.inProgress,
+    in_review: project.counts.inReview,
+    blocked: project.counts.blocked,
+    done: project.counts.done,
+    backlog: project.counts.backlog,
+    cancelled: project.counts.cancelled,
+  };
 
   return (
     <div className="flex flex-col gap-[20px]">
@@ -107,9 +98,7 @@ export default async function ProjectOverviewPage({
       <div className="grid grid-cols-1 gap-[20px] lg:grid-cols-2">
         <MilestoneProgress milestones={milestones} issues={projectIssues} />
         <CycleCard cycle={activeCycle} />
-        <WorkCounts
-          counts={project.counts}
-        />
+        <WorkCounts counts={normalizedCounts} />
         <TeamPanel members={members} issues={projectIssues} />
         <GitHubPanel prs={prs} commits={commits} />
         <TimelinePanel events={activity} />

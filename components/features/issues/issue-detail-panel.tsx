@@ -67,8 +67,9 @@ export function IssueDetailPanel({
   const [comments, setComments] = useState<IssueCommentItem[]>([]);
   const [newComment, setNewComment] = useState("");
 
-  // Load dynamic comments for the specific issue
+  // Load dynamic comments and clear draft text when switching issues
   useEffect(() => {
+    setNewComment("");
     if (!issue?.id) {
       setComments([]);
       return;
@@ -147,11 +148,15 @@ export function IssueDetailPanel({
     }
   };
 
-  const overdue =
-    issue.dueDate &&
-    issue.status !== "done" &&
-    issue.status !== "cancelled" &&
-    new Date(issue.dueDate) < new Date(new Date().toDateString());
+  const overdue = (() => {
+    if (!issue.dueDate || issue.status === "done" || issue.status === "cancelled") return false;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(issue.dueDate.trim());
+    const due = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(issue.dueDate);
+    if (isNaN(due.getTime())) return false;
+    const today = new Date();
+    const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    return due < todayMidnight;
+  })();
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">

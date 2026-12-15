@@ -99,20 +99,59 @@ export function jalaliToGregorian(jy: number, jm: number, jd: number): { year: n
   return { year: gy, month: gm, day: days + 1 };
 }
 
+export function isJalaliLeapYear(jy: number): boolean {
+  // کبیسه‌سنجی دقیق تقویم جلالی از طریق تبدیل اسفند ۳۰ و چک کردن بازگشت همان تاریخ
+  const g = jalaliToGregorian(jy, 12, 30);
+  const back = gregorianToJalali(g.year, g.month, g.day);
+  return back.year === jy && back.month === 12 && back.day === 30;
+}
+
+export function getJalaliMonthDays(jy: number, jm: number): number {
+  if (jm <= 6) return 31;
+  if (jm <= 11) return 30;
+  return isJalaliLeapYear(jy) ? 30 : 29;
+}
+
+export function toAsciiDigits(input: string): string {
+  const persian = "۰۱۲۳۴۵۶۷۸۹";
+  const arabic = "٠١٢٣٤٥٦٧٨٩";
+  return input
+    .replace(/[۰-۹]/g, (w) => String(persian.indexOf(w)))
+    .replace(/[٠-٩]/g, (w) => String(arabic.indexOf(w)));
+}
+
+export function parseDateToLocal(d: Date | string): Date | null {
+  if (d instanceof Date) return isNaN(d.getTime()) ? null : d;
+  const isoDateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.trim());
+  if (isoDateOnly) {
+    const y = Number(isoDateOnly[1]);
+    const m = Number(isoDateOnly[2]);
+    const day = Number(isoDateOnly[3]);
+    return new Date(y, m - 1, day);
+  }
+  const dateObj = new Date(d);
+  return isNaN(dateObj.getTime()) ? null : dateObj;
+}
+
 export function dateToJalaliString(d: Date | string | null | undefined): string {
   if (!d) return "";
-  const dateObj = d instanceof Date ? d : new Date(d);
-  if (isNaN(dateObj.getTime())) return "";
+  const dateObj = parseDateToLocal(d);
+  if (!dateObj) return "";
   const j = gregorianToJalali(dateObj.getFullYear(), dateObj.getMonth() + 1, dateObj.getDate());
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${j.year}/${pad(j.month)}/${pad(j.day)}`;
 }
 
 export function jalaliStringToIso(jStr: string): string {
-  if (!jStr || !jStr.includes("/")) return "";
-  const parts = jStr.split("/").map((p) => parseInt(p, 10));
-  if (parts.length !== 3 || isNaN(parts[0]) || isNaN(parts[1]) || isNaN(parts[2])) return "";
+  if (!jStr) return "";
+  const normalized = toAsciiDigits(jStr.trim()).replace(/-/g, "/");
+  if (!normalized.includes("/")) return "";
+  const parts = normalized.split("/").map((p) => parseInt(p, 10));
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return "";
   const [jy, jm, jd] = parts;
+  if (jy < 1 || jm < 1 || jm > 12) return "";
+  const maxDays = getJalaliMonthDays(jy, jm);
+  if (jd < 1 || jd > maxDays) return "";
   const g = jalaliToGregorian(jy, jm, jd);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${g.year}-${pad(g.month)}-${pad(g.day)}`;

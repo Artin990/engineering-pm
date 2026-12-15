@@ -138,8 +138,10 @@ export function SwaggerEmbed({ masterKey }: { masterKey?: string }) {
     }
 
     // 3. Load script and mount
-    const existingScript = document.getElementById("rc-swagger-bundle");
+    let cancelled = false;
+    const existingScript = document.getElementById("rc-swagger-bundle") as HTMLScriptElement | null;
     const initSwagger = () => {
+      if (cancelled) return;
       // @ts-expect-error SwaggerUIBundle is global
       if (window.SwaggerUIBundle) {
         try {
@@ -151,8 +153,6 @@ export function SwaggerEmbed({ masterKey }: { masterKey?: string }) {
             presets: [
               // @ts-expect-error SwaggerUIBundle is global
               window.SwaggerUIBundle.presets.apis,
-              // @ts-expect-error SwaggerUIBundle is global
-              window.SwaggerUIStandalonePreset,
             ],
             layout: "BaseLayout",
             requestInterceptor: (req: { headers: Record<string, string> }) => {
@@ -169,21 +169,38 @@ export function SwaggerEmbed({ masterKey }: { masterKey?: string }) {
       }
     };
 
+    const onError = () => {
+      if (!cancelled) setLoadError(true);
+    };
+
     if (!existingScript) {
       const script = document.createElement("script");
       script.id = "rc-swagger-bundle";
       script.src = "https://unpkg.com/swagger-ui-dist@5.18.2/swagger-ui-bundle.js";
       script.async = true;
-      script.onload = () => {
-        initSwagger();
-      };
-      script.onerror = () => {
-        setLoadError(true);
-      };
+      script.addEventListener("load", initSwagger);
+      script.addEventListener("error", onError);
       document.body.appendChild(script);
-    } else {
-      initSwagger();
+      return () => {
+        cancelled = true;
+        script.removeEventListener("load", initSwagger);
+        script.removeEventListener("error", onError);
+      };
     }
+
+    // @ts-expect-error SwaggerUIBundle is global
+    if (window.SwaggerUIBundle) {
+      initSwagger();
+    } else {
+      existingScript.addEventListener("load", initSwagger);
+      existingScript.addEventListener("error", onError);
+    }
+
+    return () => {
+      cancelled = true;
+      existingScript.removeEventListener("load", initSwagger);
+      existingScript.removeEventListener("error", onError);
+    };
   }, [masterKey]);
 
   return (

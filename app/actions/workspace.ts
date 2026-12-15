@@ -1,5 +1,8 @@
 "use server";
 
+import { and, eq, isNull } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { teams } from "@/lib/db/schema";
 import { z } from "zod";
 import {
   createWorkspaceSchema,
@@ -23,9 +26,9 @@ import { toActionError } from "./errors";
 export async function createWorkspaceAction(input: unknown): Promise<ActionResult<{ id: string; slug: string }>> {
   try {
     const data = createWorkspaceSchema.parse(input);
-    await getSession(); // باید لاگین باشد
+    const session = await getSession(); // باید لاگین باشد
 
-    const ws = await createWorkspace((await getSession()).profileId, data);
+    const ws = await createWorkspace(session.profileId, data);
     return { ok: true, data: { id: ws.id, slug: ws.slug } };
   } catch (err) {
     return toActionError(err);
@@ -36,6 +39,11 @@ export async function inviteWorkspaceMemberAction(input: unknown): Promise<Actio
   try {
     const data = inviteWorkspaceMemberSchema.parse(input);
     await requireWorkspaceRole(data.workspaceId, "admin"); // فقط admin/owner
+
+    const targetRole = await getWorkspaceRole(data.userId, data.workspaceId);
+    if (data.role === "owner" || targetRole === "owner") {
+      await requireWorkspaceRole(data.workspaceId, "owner");
+    }
 
     await upsertWorkspaceMember(data);
     return { ok: true, data: undefined };
@@ -50,8 +58,8 @@ export async function updateWorkspaceMemberRoleAction(input: unknown): Promise<A
     await requireWorkspaceRole(data.workspaceId, "admin");
 
     const targetRole = await getWorkspaceRole(data.userId, data.workspaceId);
-    // جلوگیری از تغییر نقش owner توسط غیر-owner
-    if (targetRole === "owner") {
+    // جلوگیری از تغییر نقش owner یا ارتقا به owner توسط غیر-owner
+    if (targetRole === "owner" || data.role === "owner") {
       await requireWorkspaceRole(data.workspaceId, "owner");
     }
 
@@ -118,6 +126,19 @@ export async function addTeamMemberAction(input: unknown): Promise<ActionResult>
       .parse(input);
     await requireWorkspaceRole(parsed.workspaceId, "admin");
 
+    const [team] = await db
+      .select({ id: teams.id })
+      .from(teams)
+      .where(
+        and(
+          eq(teams.id, parsed.teamId),
+          eq(teams.workspaceId, parsed.workspaceId),
+          isNull(teams.deletedAt)
+        )
+      )
+      .limit(1);
+    if (!team) throw new AuthError("تیم در این فضای کاری یافت نشد.", 404);
+
     await addTeamMember(parsed.teamId, parsed.userId);
     return { ok: true, data: undefined };
   } catch (err) {
@@ -135,6 +156,19 @@ export async function removeTeamMemberAction(input: unknown): Promise<ActionResu
       })
       .parse(input);
     await requireWorkspaceRole(parsed.workspaceId, "admin");
+
+    const [team] = await db
+      .select({ id: teams.id })
+      .from(teams)
+      .where(
+        and(
+          eq(teams.id, parsed.teamId),
+          eq(teams.workspaceId, parsed.workspaceId),
+          isNull(teams.deletedAt)
+        )
+      )
+      .limit(1);
+    if (!team) throw new AuthError("تیم در این فضای کاری یافت نشد.", 404);
 
     await removeTeamMember(parsed.teamId, parsed.userId);
     return { ok: true, data: undefined };

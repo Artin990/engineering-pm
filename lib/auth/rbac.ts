@@ -113,13 +113,7 @@ export async function requireProjectRole(
     return { userId, role: "lead" };
   }
 
-  const direct = await getProjectRole(userId, projectId);
-  if (direct) {
-    rankAtLeast(PROJECT_RANK[direct], PROJECT_RANK[minRole], "project");
-    return { userId, role: direct };
-  }
-
-  // عضویت غیرمستقیم: owner/admin بودن در workspace پروژه
+  // بررسی وجود پروژه فعال (حذف‌نشده) پیش از اعطای دسترسی
   const [project] = await db
     .select({ workspaceId: projects.workspaceId })
     .from(projects)
@@ -130,9 +124,16 @@ export async function requireProjectRole(
     throw new AuthError("پروژه یافت نشد.", 404);
   }
 
+  // عضویت غیرمستقیم: owner/admin بودن در workspace پروژه معادل بالاترین نقش (lead) است
   const wsRole = await getWorkspaceRole(userId, project.workspaceId);
   if (wsRole === "owner" || wsRole === "admin") {
-    return { userId, role: "lead" }; // معادل lead — بیشترین دسترسی لازم
+    return { userId, role: "lead" };
+  }
+
+  const direct = await getProjectRole(userId, projectId);
+  if (direct) {
+    rankAtLeast(PROJECT_RANK[direct], PROJECT_RANK[minRole], "project");
+    return { userId, role: direct };
   }
 
   throw new AuthError("عضو این project نیستید.", 403);

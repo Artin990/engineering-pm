@@ -46,20 +46,7 @@ const COMMON_EMOJIS = ["👍", "❤️", "🚀", "😂", "🔥", "👀", "👏",
 
 export default function ChatPage() {
   const { profile, isAdmin } = useUserRole();
-  const [messages, setMessages] = useState<ChatMessage[]>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("flowdeck_cached_chat_messages");
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        }
-      } catch {
-        // ignore
-      }
-    }
-    return [];
-  });
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -76,6 +63,9 @@ export default function ChatPage() {
   const [activeEmojiPickerMsgId, setActiveEmojiPickerMsgId] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const lastMsgSignatureRef = useRef<string>("");
+  const prevMsgCountRef = useRef<number>(0);
+  const chatChannelRef = useRef<ReturnType<ReturnType<typeof createClient>["channel"]> | null>(null);
 
   const myIdentifier = profile.name || profile.email || "کاربر";
 
@@ -85,7 +75,13 @@ export default function ChatPage() {
       if (res.ok) {
         const json = await res.json();
         if (Array.isArray(json.messages)) {
-          setMessages(json.messages);
+          const sig = json.messages
+            .map((m: ChatMessage) => `${m.id}:${m.updatedAt || ""}:${JSON.stringify(m.reactions || {})}`)
+            .join("|");
+          if (sig !== lastMsgSignatureRef.current) {
+            lastMsgSignatureRef.current = sig;
+            setMessages(json.messages);
+          }
           try {
             localStorage.setItem("flowdeck_cached_chat_messages", JSON.stringify(json.messages));
             localStorage.setItem("flowdeck_chat_last_read_count", String(json.messages.length));
@@ -102,31 +98,47 @@ export default function ChatPage() {
   };
 
   useEffect(() => {
+    // Hydrate cached messages on client mount (avoids SSR hydration mismatch)
+    try {
+      const saved = localStorage.getItem("flowdeck_cached_chat_messages");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setMessages(parsed);
+          prevMsgCountRef.current = parsed.length;
+        }
+      }
+    } catch {
+      // ignore
+    }
+
     fetchChat();
 
     // 1. Polling every 1.8s
     const interval = setInterval(fetchChat, 1800);
 
-    // 2. Supabase Realtime channel
+    // 2. Supabase Realtime channel (reuse same client instance for cleanup!)
+    let supabaseClient: ReturnType<typeof createClient> | null = null;
     let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null = null;
     try {
-      const supabase = createClient();
-      channel = supabase
+      supabaseClient = createClient();
+      channel = supabaseClient
         .channel("flowdeck_live_chat")
         .on("broadcast", { event: "new_chat_message" }, () => {
           fetchChat();
         })
         .subscribe();
+      chatChannelRef.current = channel;
     } catch {
       // ignore
     }
 
     return () => {
       clearInterval(interval);
-      if (channel) {
+      chatChannelRef.current = null;
+      if (channel && supabaseClient) {
         try {
-          const supabase = createClient();
-          supabase.removeChannel(channel);
+          supabaseClient.removeChannel(channel);
         } catch {
           // ignore
         }
@@ -134,12 +146,13 @@ export default function ChatPage() {
     };
   }, []);
 
-  // Auto-scroll on new messages
+  // Auto-scroll ONLY when new messages are appended (not when user is scrolling up reading older messages)
   useEffect(() => {
-    if (!editingMessage) {
+    if (!editingMessage && messages.length > prevMsgCountRef.current) {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages, editingMessage]);
+    prevMsgCountRef.current = messages.length;
+  }, [messages.length, editingMessage]);
 
   const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -182,7 +195,6 @@ export default function ChatPage() {
         body: JSON.stringify({
           message: textToSend,
           senderName: profile.name,
-          senderEmail: profile.email,
           replyTo: currentReply,
         }),
       });
@@ -195,19 +207,19 @@ export default function ChatPage() {
           );
         }
 
-        try {
-          const supabase = createClient();
-          supabase.channel("flowdeck_live_chat").send({
-            type: "broadcast",
-            event: "new_chat_message",
-            payload: { msg: json.data },
-          });
-        } catch {
-          // ignore
-        }
+        chatChannelRef.current?.send({
+          type: "broadcast",
+          event: "new_chat_message",
+          payload: { msg: json.data },
+        });
+      } else {
+        // Rollback optimistic message on server error
+        setMessages((prev) => prev.filter((m) => m.id !== tempMsg.id));
+        setInputMessage(textToSend);
       }
     } catch {
-      // ignore
+      setMessages((prev) => prev.filter((m) => m.id !== tempMsg.id));
+      setInputMessage(textToSend);
     } finally {
       setSending(false);
     }

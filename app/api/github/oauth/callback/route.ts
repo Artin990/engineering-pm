@@ -5,6 +5,7 @@
  * NOTE (untested): needs a real user session + GITHUB_CLIENT_SECRET;
  * marked as untested until verified with a live GitHub App.
  */
+import crypto from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
 import { AuthError, getSession } from "@/lib/auth/session";
@@ -50,9 +51,21 @@ export async function GET(request: NextRequest) {
   try {
     const { profileId } = await getSession();
 
-    const code = new URL(request.url).searchParams.get("code");
+    const { searchParams } = new URL(request.url);
+    const code = searchParams.get("code");
+    const state = searchParams.get("state");
+    const expectedState = request.cookies.get("github_oauth_state")?.value;
+
     if (!code) {
       return NextResponse.json({ error: "missing code" }, { status: 400 });
+    }
+    if (
+      !state ||
+      !expectedState ||
+      state.length !== expectedState.length ||
+      !crypto.timingSafeEqual(Buffer.from(state), Buffer.from(expectedState))
+    ) {
+      return NextResponse.json({ error: "invalid oauth state" }, { status: 403 });
     }
 
     const token = await exchangeCodeForToken(code);
@@ -75,7 +88,9 @@ export async function GET(request: NextRequest) {
 
     const back = new URL("/projects", request.url);
     back.searchParams.set("linked", user.login);
-    return NextResponse.redirect(back);
+    const response = NextResponse.redirect(back);
+    response.cookies.delete("github_oauth_state");
+    return response;
   } catch (err) {
     if (err instanceof AuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

@@ -326,11 +326,12 @@ export default function MembersPage() {
     loadData(true);
     const interval = setInterval(() => loadData(false), 4000);
 
+    let supabaseClient: ReturnType<typeof createClient> | null = null;
     let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null = null;
     try {
-      const supabase = createClient();
-      channel = supabase
-        .channel(`flowdeck_project_${projectKey}_members_ui`)
+      supabaseClient = createClient();
+      channel = supabaseClient
+        .channel(`flowdeck_project_${projectKey}`)
         .on("broadcast", { event: "project_updated" }, () => {
           loadData(false);
         })
@@ -341,10 +342,9 @@ export default function MembersPage() {
 
     return () => {
       clearInterval(interval);
-      if (channel) {
+      if (channel && supabaseClient) {
         try {
-          const supabase = createClient();
-          supabase.removeChannel(channel);
+          supabaseClient.removeChannel(channel);
         } catch {
           // ignore
         }
@@ -536,7 +536,7 @@ export default function MembersPage() {
     };
 
     try {
-      const res = await fetch(`/api/v1/projects/${projectKey}/members`, {
+      const res = await fetch(`/api/v1/projects/${encodeURIComponent(projectKey)}/members`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -558,10 +558,12 @@ export default function MembersPage() {
           setInviteModalOpen(false);
           loadData(false);
         }, 1500);
+      } else {
+        const errJson = await res.json().catch(() => ({}));
+        setInviteError(errJson.error || "خطا در افزودن عضو به پروژه.");
       }
     } catch {
-      addMember(newMem);
-      setInviteModalOpen(false);
+      setInviteError("خطای ارتباط با سرور. لطفاً دوباره تلاش کنید.");
     }
   };
 

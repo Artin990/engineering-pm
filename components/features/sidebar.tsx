@@ -38,7 +38,11 @@ export function Sidebar() {
   const pathname = usePathname();
   const params = useParams<{ key?: string }>();
   const currentKey = (params?.key || "PM").toUpperCase();
-  const currentProject = getProjectByKey(currentKey);
+  const [currentProject, setCurrentProject] = useState<ReturnType<typeof getProjectByKey>>(undefined);
+
+  useEffect(() => {
+    setCurrentProject(getProjectByKey(currentKey));
+  }, [currentKey]);
 
   const { profile, logout, isAdmin } = useUserRole();
   const { t, locale, dir } = useI18n();
@@ -49,12 +53,16 @@ export function Sidebar() {
 
   // Sync and track Chat unread message count
   useEffect(() => {
+    let cancelled = false;
+    let latestTotal = 0;
+
     const updateChatCounts = async () => {
       try {
         const res = await fetch("/api/v1/chat");
-        if (res.ok) {
+        if (res.ok && !cancelled) {
           const json = await res.json();
           const total = typeof json.totalCount === "number" ? json.totalCount : (Array.isArray(json.messages) ? json.messages.length : 0);
+          latestTotal = total;
           setChatTotalCount(total);
 
           if (pathname === "/chat") {
@@ -76,10 +84,14 @@ export function Sidebar() {
 
     const onChatRead = () => {
       setChatUnreadCount(0);
+      if (latestTotal > 0) {
+        localStorage.setItem("flowdeck_chat_last_read_count", String(latestTotal));
+      }
     };
     window.addEventListener("flowdeck_chat_read", onChatRead);
 
     return () => {
+      cancelled = true;
       clearInterval(interval);
       window.removeEventListener("flowdeck_chat_read", onChatRead);
     };

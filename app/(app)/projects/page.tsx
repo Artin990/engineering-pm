@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   CircleDot,
@@ -161,26 +161,28 @@ export default function ProjectsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const fetchProjects = async (isBackground = false) => {
-    // Only show skeleton on initial load if no projects are cached yet
-    if (!isBackground && projectsList.length === 0) {
-      const saved = typeof window !== "undefined" ? localStorage.getItem("flowdeck_projects_list") : null;
-      if (!saved) {
-        setLoading(true);
-      }
-    }
+  const hasHydratedCacheRef = useRef(false);
+  const globalChannelRef = useRef<ReturnType<ReturnType<typeof createClient>["channel"]> | null>(null);
 
-    // 1. First load from localStorage for instant offline/persisted data
-    try {
-      const saved = localStorage.getItem("flowdeck_projects_list");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0 && projectsList.length === 0) {
-          setProjectsList(parsed);
+  const fetchProjects = async (isBackground = false) => {
+    // 1. Hydrate from localStorage only once on initial mount (avoids stale closure re-parsing every 4s)
+    if (!hasHydratedCacheRef.current) {
+      hasHydratedCacheRef.current = true;
+      try {
+        const saved = localStorage.getItem("flowdeck_projects_list");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setProjectsList(parsed);
+          } else if (!isBackground) {
+            setLoading(true);
+          }
+        } else if (!isBackground) {
+          setLoading(true);
         }
+      } catch {
+        if (!isBackground) setLoading(true);
       }
-    } catch {
-      // ignore
     }
 
     // 2. Fetch from API to sync with DB
@@ -189,46 +191,61 @@ export default function ProjectsPage() {
       if (res.ok) {
         const json = await res.json();
         if (json.data && Array.isArray(json.data)) {
-          const mapped: Project[] = json.data.map((p: ApiProjectItem) => ({
-            id: p.id,
-            key: p.key,
-            name: p.name,
-            description: p.description,
-            status: p.status || "active",
-            health: p.health || "on_track",
-            targetDate: p.targetDate ? String(p.targetDate).split("T")[0] : null,
-            owner: null,
-            teamName: "تیم مهندسی",
-            progress: 0,
-            counts: {
-              todo: 0,
-              inProgress: 0,
-              inReview: 0,
-              blocked: 0,
-              done: 0,
-              backlog: 0,
-              cancelled: 0,
-            },
-            openPrs: 0,
-            mergedPrs: 0,
-          }));
-
-          // For accurate visibility, use server-filtered project list
-          const finalProjects = mapped;
-
-          // Only update state if projects actually changed to prevent UI re-renders & flickering
           setProjectsList((prev) => {
-            const prevSignature = JSON.stringify(prev.map((p) => ({ id: p.id, key: p.key, name: p.name, status: p.status, health: p.health })));
-            const nextSignature = JSON.stringify(finalProjects.map((p) => ({ id: p.id, key: p.key, name: p.name, status: p.status, health: p.health })));
-            if (prevSignature === nextSignature) {
+            const prevByKey = new Map(prev.map((p) => [p.key.toUpperCase(), p]));
+            const mapped: Project[] = json.data.map((p: ApiProjectItem & { githubRepo?: string | null }) => {
+              const existing = prevByKey.get(String(p.key).toUpperCase());
+              return {
+                id: p.id,
+                key: p.key,
+                name: p.name,
+                description: p.description,
+                status: p.status || "active",
+                health: p.health || "on_track",
+                targetDate: p.targetDate ? String(p.targetDate).split("T")[0] : null,
+                githubRepo: p.githubRepo ?? existing?.githubRepo ?? null,
+                owner: existing?.owner ?? null,
+                teamName: existing?.teamName ?? "تیم مهندسی",
+                progress: existing?.progress ?? 0,
+                counts: existing?.counts ?? {
+                  todo: 0,
+                  inProgress: 0,
+                  inReview: 0,
+                  blocked: 0,
+                  done: 0,
+                  backlog: 0,
+                  cancelled: 0,
+                },
+                openPrs: existing?.openPrs ?? 0,
+                mergedPrs: existing?.mergedPrs ?? 0,
+              };
+            });
+
+            const sig = (list: Project[]) =>
+              JSON.stringify(
+                list.map((p) => ({
+                  id: p.id,
+                  key: p.key,
+                  name: p.name,
+                  description: p.description,
+                  status: p.status,
+                  health: p.health,
+                  targetDate: p.targetDate,
+                  githubRepo: p.githubRepo,
+                  progress: p.progress,
+                  counts: p.counts,
+                }))
+              );
+
+            if (sig(prev) === sig(mapped)) {
               return prev;
             }
             try {
-              localStorage.setItem("flowdeck_projects_list", JSON.stringify(finalProjects));
+              localStorage.setItem("flowdeck_projects_list", JSON.stringify(mapped));
             } catch {
               // ignore
             }
-            return finalProjects;
+            return mapped;
           });
         }
       }
@@ -248,31 +265,32 @@ export default function ProjectsPage() {
       fetchProjects(true);
     }, 4000);
 
+    let supabaseClient: ReturnType<typeof createClient> | null = null;
     let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null = null;
     try {
-      const supabase = createClient();
-      channel = supabase
+      supabaseClient = createClient();
+      channel = supabaseClient
         .channel("flowdeck_projects_global")
         .on("broadcast", { event: "projects_list_changed" }, () => {
           fetchProjects(true);
         })
         .subscribe();
+      globalChannelRef.current = channel;
     } catch {
       // ignore
     }
 
     return () => {
       clearInterval(interval);
-      if (channel) {
+      globalChannelRef.current = null;
+      if (channel && supabaseClient) {
         try {
-          const supabase = createClient();
-          supabase.removeChannel(channel);
+          supabaseClient.removeChannel(channel);
         } catch {
           // ignore
         }
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const filteredProjects = useMemo(() => {
@@ -311,6 +329,10 @@ export default function ProjectsPage() {
       setError("پروژه‌ای با این کلید قبلاً وجود دارد.");
       return;
     }
+
+    if (saving) return;
+    setSaving(true);
+    setError("");
 
     const cleanRepo = githubRepo.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\/$/, "");
 
@@ -395,26 +417,29 @@ export default function ProjectsPage() {
             // ignore
           }
         }
+      } else {
+        const errJson = await res.json().catch(() => ({}));
+        setError(errJson.error || "خطا در ثبت پروژه روی سرور.");
+        setProjectsList((prev) => prev.filter((p) => p.key !== cleanKey));
+        setSaving(false);
+        return;
       }
     } catch {
       // Offline or network error - already stored locally
     }
 
-    try {
-      const supabase = createClient();
-      supabase.channel("flowdeck_projects_global").send({
-        type: "broadcast",
-        event: "projects_list_changed",
-        payload: { newProject },
-      });
-    } catch {
-      // ignore
-    }
+    globalChannelRef.current?.send({
+      type: "broadcast",
+      event: "projects_list_changed",
+      payload: { newProject },
+    });
 
     setName("");
     setKey("");
     setDescription("");
     setTargetDate("");
+    setGithubRepo("");
+    setTeamName("تیم مهندسی");
     setError("");
     setSaving(false);
     setCreateOpen(false);
@@ -456,12 +481,12 @@ export default function ProjectsPage() {
               ))}
             </SelectContent>
           </Select>
-          <Link href="/docs" target="_blank">
-            <Button variant="outline" className="gap-1.5 shadow-xs border-[var(--border)]">
+          <Button variant="outline" className="gap-1.5 shadow-xs border-[var(--border)]" asChild>
+            <Link href="/docs" target="_blank">
               <BookOpen className="size-4 text-emerald-500" />
               مستندات API (Swagger)
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           {isAdmin && (
             <Button onClick={() => setCreateOpen(true)} className="gap-1.5 shadow-sm">
               <Plus className="size-4" />
@@ -922,7 +947,6 @@ export default function ProjectsPage() {
                       setProjectToDelete(null);
                     } else {
                       setDeleteError(res.error || "خطا در حذف پروژه");
-                      setIsDeleting(false);
                     }
                   } catch (err: unknown) {
                     const msg =
@@ -930,6 +954,7 @@ export default function ProjectsPage() {
                         ? err.message
                         : "خطای سیستمی در حذف پروژه";
                     setDeleteError(msg);
+                  } finally {
                     setIsDeleting(false);
                   }
                 }}
@@ -988,7 +1013,17 @@ export default function ProjectsPage() {
                 min={1}
                 max={100}
                 value={completionSuccessRate}
-                onChange={(e) => setCompletionSuccessRate(Number(e.target.value) || 100)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === "") {
+                    setCompletionSuccessRate(0);
+                    return;
+                  }
+                  const num = Number(val);
+                  if (Number.isFinite(num)) {
+                    setCompletionSuccessRate(Math.max(0, Math.min(100, Math.round(num))));
+                  }
+                }}
                 className="bg-[var(--surface)] font-mono text-left"
                 dir="ltr"
               />

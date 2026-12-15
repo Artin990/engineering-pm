@@ -55,6 +55,7 @@ export default function CyclesPage({
     setGoal("");
     setStartDate("");
     setEndDate("");
+    setStatus("planned");
     setCreateOpen(false);
   };
 
@@ -134,7 +135,7 @@ export default function CyclesPage({
                   <div className="h-[8px] w-full overflow-hidden rounded-full bg-[var(--surface-raised)]">
                     <div
                       className="h-full rounded-full bg-[var(--primary)] transition-[width_0.4s_ease-in-out]"
-                      style={{ width: `${(cycle.progress ?? 0) * 100}%` }}
+                      style={{ width: `${Math.min(100, Math.max(0, (cycle.progress ?? 0) * 100))}%` }}
                       role="progressbar"
                       aria-valuenow={Math.round((cycle.progress ?? 0) * 100)}
                       aria-valuemin={0}
@@ -148,7 +149,7 @@ export default function CyclesPage({
                     {faNumber(cycle.totalEstimate ?? 0)}
                   </span>
                   <span>
-                    {faNumber(cycle.totalEstimate && cycle.doneEstimate ? cycle.totalEstimate - cycle.doneEstimate : 0)}{" "}
+                    {faNumber(Math.max(0, (cycle.totalEstimate ?? 0) - (cycle.doneEstimate ?? 0)))}{" "}
                     باقی‌مانده
                   </span>
                 </div>

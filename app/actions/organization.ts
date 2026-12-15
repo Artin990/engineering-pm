@@ -3,7 +3,7 @@
 import { eq, and, sql, ilike, or, desc } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles, workspaces, workspaceMembers } from "@/lib/db/schema";
-import { getOptionalSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session";
 import { isUserAdminEmail } from "@/lib/auth/admin-check";
 
 export interface OrgInfoResult {
@@ -35,14 +35,14 @@ const CODE_VALIDITY_SECONDS = 10 * 60; // 10 minutes
  */
 export async function getOrganizationInfo(): Promise<OrgInfoResult> {
   try {
-    const session = await getOptionalSession();
-    const user = session?.user;
-    const userEmail = user?.email || "";
+    const session = await getSession();
+    const user = session.user;
+    const userEmail = user.email || "";
     const isAdmin = isUserAdminEmail(userEmail);
-    const userId = session?.profileId || user?.id || "00000000-0000-0000-0000-000000000001";
+    const userId = session.profileId;
 
-    // ۱. اگر کاربر ادمین / کارفرما است یا بدون سشن مدیرعامل در نظر گرفته شود
-    if (isAdmin || !user) {
+    // ۱. اگر کاربر ادمین / کارفرما است
+    if (isAdmin) {
       let [adminWs] = await db
         .select()
         .from(workspaces)
@@ -83,6 +83,7 @@ export async function getOrganizationInfo(): Promise<OrgInfoResult> {
       let activeCode = adminWs.inviteCode;
       const lastUpdate = adminWs.updatedAt ? new Date(adminWs.updatedAt).getTime() : 0;
       const elapsedSeconds = Math.floor((Date.now() - lastUpdate) / 1000);
+      let regenerated = false;
 
       if (!activeCode || activeCode.trim() === "" || elapsedSeconds >= CODE_VALIDITY_SECONDS) {
         // جنریت کد رندوم ۱۰ دقیقه‌ای جدید بلافاصله
@@ -99,10 +100,13 @@ export async function getOrganizationInfo(): Promise<OrgInfoResult> {
         if (updatedWs) {
           adminWs = updatedWs;
           activeCode = freshCode;
+          regenerated = true;
         }
       }
 
-      const remainingSeconds = Math.max(0, CODE_VALIDITY_SECONDS - (elapsedSeconds % CODE_VALIDITY_SECONDS));
+      const remainingSeconds = regenerated
+        ? CODE_VALIDITY_SECONDS
+        : Math.max(0, CODE_VALIDITY_SECONDS - elapsedSeconds);
 
       // تعداد اعضای واقعی عضو این ورک‌اسپیس
       const memberRows = await db
@@ -191,12 +195,12 @@ export async function generateNewInviteCodeAction(): Promise<{
   error?: string;
 }> {
   try {
-    const session = await getOptionalSession();
-    const user = session?.user;
-    const userEmail = user?.email || "";
-    const userId = session?.profileId || user?.id || "00000000-0000-0000-0000-000000000001";
+    const session = await getSession();
+    const user = session.user;
+    const userEmail = user.email || "";
+    const userId = session.profileId;
 
-    if (user && !isUserAdminEmail(userEmail)) {
+    if (!isUserAdminEmail(userEmail)) {
       return { ok: false, error: "تنها مدیرعامل مجاز به ایجاد کد جدید است." };
     }
 
@@ -250,13 +254,8 @@ export async function joinOrganizationByCode(
   rawInviteCode: string
 ): Promise<{ ok: boolean; workspaceName?: string; ownerName?: string; error?: string }> {
   try {
-    const session = await getOptionalSession();
-    const user = session?.user;
-    const userId = session?.profileId || user?.id;
-
-    if (!userId) {
-      return { ok: false, error: "لطفاً ابتدا وارد حساب کاربری خود شوید." };
-    }
+    const session = await getSession();
+    const userId = session.profileId;
 
     const cleanCode = rawInviteCode.trim().toUpperCase();
     if (!cleanCode) {
@@ -348,13 +347,9 @@ export async function joinOrganizationByCode(
  */
 export async function leaveCurrentOrgAction(): Promise<{ ok: boolean; error?: string }> {
   try {
-    const session = await getOptionalSession();
-    const user = session?.user;
-    const userId = session?.profileId || user?.id;
-
-    if (!userId) {
-      return { ok: false, error: "کاربر وارد نشده است." };
-    }
+    const session = await getSession();
+    const user = session.user;
+    const userId = session.profileId;
 
     if (user?.email && isUserAdminEmail(user.email)) {
       return { ok: false, error: "مدیرعامل نمی‌تواند از سازمان خود خارج شود." };
@@ -396,16 +391,35 @@ export async function removeOrgMemberAction(
   targetUserId: string
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    const session = await getOptionalSession();
-    const user = session?.user;
-    const userEmail = user?.email || "";
+    const session = await getSession();
+    const userEmail = session.user.email || "";
 
-    if (user && !isUserAdminEmail(userEmail)) {
+    if (!isUserAdminEmail(userEmail)) {
       return { ok: false, error: "تنها مدیرعامل مجاز به حذف اعضا از سازمان است." };
     }
 
-    // حذف از تمام ورک‌اسپیس‌ها و پروژه‌ها
-    await db.delete(workspaceMembers).where(eq(workspaceMembers.userId, targetUserId));
+    // یافتن ورک‌اسپیس مدیرعامل و حذف فقط از همان ورک‌اسپیس
+    const [adminWs] = await db
+      .select({ id: workspaces.id })
+      .from(workspaces)
+      .where(
+        or(
+          eq(workspaces.ownerId, session.profileId),
+          ilike(workspaces.name, "%FlowDeck%")
+        )
+      )
+      .limit(1);
+
+    if (adminWs) {
+      await db
+        .delete(workspaceMembers)
+        .where(
+          and(
+            eq(workspaceMembers.workspaceId, adminWs.id),
+            eq(workspaceMembers.userId, targetUserId)
+          )
+        );
+    }
 
     return { ok: true };
   } catch (err: unknown) {
@@ -419,16 +433,15 @@ export async function removeOrgMemberAction(
  */
 export async function getOrganizationMembersAction() {
   try {
-    const session = await getOptionalSession();
-    const user = session?.user;
-    const userEmail = user?.email || "";
-    const userId = session?.profileId || user?.id || "00000000-0000-0000-0000-000000000001";
+    const session = await getSession();
+    const userEmail = session.user.email || "";
+    const userId = session.profileId;
     const isAdmin = isUserAdminEmail(userEmail);
 
     // ۱. یافتن ورک‌اسپیس متناظر
     let workspaceId: string | null = null;
 
-    if (isAdmin || !user) {
+    if (isAdmin) {
       const [adminWs] = await db
         .select({ id: workspaces.id })
         .from(workspaces)
@@ -484,31 +497,6 @@ export async function getOrganizationMembersAction() {
         .innerJoin(profiles, eq(workspaceMembers.userId, profiles.id))
         .where(eq(workspaceMembers.workspaceId, workspaceId))
         .orderBy(desc(workspaceMembers.joinedAt));
-    }
-
-    if (!orgMembers || orgMembers.length === 0) {
-      const allProfs = await db
-        .select({
-          id: profiles.id,
-          displayName: profiles.displayName,
-          email: profiles.email,
-          avatarUrl: profiles.avatarUrl,
-          githubLogin: profiles.githubLogin,
-          createdAt: profiles.createdAt,
-        })
-        .from(profiles)
-        .orderBy(desc(profiles.createdAt));
-
-      orgMembers = allProfs.map((p) => ({
-        id: p.id,
-        displayName: p.displayName || p.email?.split("@")[0] || "کاربر سازمان",
-        email: p.email,
-        avatarUrl: p.avatarUrl,
-        githubLogin: p.githubLogin,
-        createdAt: p.createdAt,
-        role: "member",
-        joinedAt: p.createdAt,
-      }));
     }
 
     const unique = Array.from(new Map(orgMembers.map((p) => [p.id, p])).values());

@@ -40,29 +40,31 @@ export async function listWorkspaceProjects(workspaceId: string) {
 
 export async function createProject(workspaceId: string, ownerId: string, input: CreateProjectInput) {
   const id = input.id ?? randomUUID();
-  const [project] = await db
-    .insert(projects)
-    .values({
-      id,
-      workspaceId,
-      ownerId,
-      key: input.key.toUpperCase(),
-      name: input.name,
-      description: input.description ?? null,
-      targetDate: input.targetDate ?? null,
-      teamId: input.teamId ?? null,
-      githubRepo: input.githubRepo ?? null,
-    })
-    .returning();
+  return db.transaction(async (tx) => {
+    const [project] = await tx
+      .insert(projects)
+      .values({
+        id,
+        workspaceId,
+        ownerId,
+        key: input.key.toUpperCase(),
+        name: input.name,
+        description: input.description ?? null,
+        targetDate: input.targetDate ?? null,
+        teamId: input.teamId ?? null,
+        githubRepo: input.githubRepo ?? null,
+      })
+      .returning();
 
-  // ۱. سازنده پروژه (مدیرعامل) به عنوان lead اضافه می‌شود
-  await db.insert(projectMembers).values({
-    projectId: project.id,
-    userId: ownerId,
-    role: "lead",
+    // ۱. سازنده پروژه (مدیرعامل) به عنوان lead اضافه می‌شود
+    await tx.insert(projectMembers).values({
+      projectId: project.id,
+      userId: ownerId,
+      role: "lead",
+    });
+
+    return project;
   });
-
-  return project;
 }
 
 export async function updateProject(projectId: string, input: UpdateProjectFields) {
@@ -99,24 +101,37 @@ export async function archiveProject(projectId: string, approvedBy?: string, suc
   return archived ?? null;
 }
 
-export async function deleteProjectPermanently(projectIdOrKey: string) {
+export async function deleteProjectPermanently(
+  projectIdOrKey: string,
+  workspaceId?: string
+) {
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(projectIdOrKey);
+
+  if (!isUuid && !workspaceId) {
+    throw new Error("برای حذف پروژه با کلید، شناسه workspace الزامی است.");
+  }
 
   const [project] = isUuid
     ? await db.select().from(projects).where(eq(projects.id, projectIdOrKey)).limit(1)
-    : await db.select().from(projects).where(eq(projects.key, projectIdOrKey.toUpperCase())).limit(1);
+    : await db
+        .select()
+        .from(projects)
+        .where(
+          and(
+            eq(projects.workspaceId, workspaceId as string),
+            eq(projects.key, projectIdOrKey.toUpperCase())
+          )
+        )
+        .limit(1);
 
   if (!project) return null;
 
   const projectId = project.id;
 
-  try {
-    // Delete cascading references
-    await db.delete(projectMembers).where(eq(projectMembers.projectId, projectId));
-    await db.delete(projects).where(eq(projects.id, projectId));
-  } catch (err) {
-    console.error("[deleteProjectPermanently] Error:", err);
-  }
+  await db.transaction(async (tx) => {
+    await tx.delete(projectMembers).where(eq(projectMembers.projectId, projectId));
+    await tx.delete(projects).where(eq(projects.id, projectId));
+  });
 
   return project;
 }

@@ -267,13 +267,13 @@ export const openApiSpec = {
         },
       },
     },
-    "/api/v1/projects/{projectId}/issues": {
+    "/api/v1/projects/{key}/issues": {
       get: {
         tags: ["Issues & Sprints"],
         summary: "دریافت لیست تسک‌های پروژه",
         parameters: [
           {
-            name: "projectId",
+            name: "key",
             in: "path",
             required: true,
             schema: { type: "string" },
@@ -288,7 +288,7 @@ export const openApiSpec = {
         summary: "ایجاد تسک جدید در پروژه",
         parameters: [
           {
-            name: "projectId",
+            name: "key",
             in: "path",
             required: true,
             schema: { type: "string" },
@@ -304,7 +304,7 @@ export const openApiSpec = {
                 properties: {
                   title: { type: "string" },
                   description: { type: "string" },
-                  status: { type: "string", enum: ["backlog", "todo", "in_progress", "in_review", "done", "cancelled"] },
+                  status: { type: "string", enum: ["backlog", "todo", "in_progress", "in_review", "blocked", "done", "cancelled"] },
                   priority: { type: "string", enum: ["urgent", "high", "medium", "low", "none"] },
                   estimate: { type: "integer", default: 1 },
                 },

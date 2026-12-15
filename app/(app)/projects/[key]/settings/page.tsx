@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import {
   Settings,
   Users,
@@ -56,7 +56,16 @@ export default function ProjectSettingsPage({
   const [name, setName] = useState(project?.name || fallbackProject.name);
   const [description, setDescription] = useState(project?.description || "");
   const [targetDate, setTargetDate] = useState(project?.targetDate || "");
+  const [formDirty, setFormDirty] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  // Sync form fields when real storeProject loads from server (unless user already edited)
+  useEffect(() => {
+    if (!storeProject || formDirty) return;
+    if (storeProject.name) setName(storeProject.name);
+    setDescription(storeProject.description || "");
+    setTargetDate(storeProject.targetDate || "");
+  }, [storeProject, formDirty]);
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [newMemberName, setNewMemberName] = useState("");
   const [newMemberGithub, setNewMemberGithub] = useState("");
@@ -77,20 +86,33 @@ export default function ProjectSettingsPage({
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [inviteRole, setInviteRole] = useState("contributor");
   const [copied, setCopied] = useState(false);
-  const inviteLink = typeof window !== "undefined"
-    ? `${window.location.origin}/register?invite=${project.key.toLowerCase()}&role=${inviteRole}`
-    : `https://flowdeck.dev/invite?project=${project.key.toLowerCase()}&role=${inviteRole}`;
+  const [inviteLink, setInviteLink] = useState(
+    `https://flowdeck.dev/register?invite=${project.key.toLowerCase()}&role=${inviteRole}`
+  );
 
-  const handleCopyInvite = () => {
-    navigator.clipboard.writeText(inviteLink);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setInviteLink(
+        `${window.location.origin}/register?invite=${project.key.toLowerCase()}&role=${inviteRole}`
+      );
+    }
+  }, [project.key, inviteRole]);
+
+  const handleCopyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore clipboard denial
+    }
   };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) return;
     updateProject({ name: name.trim(), description: description.trim(), targetDate: targetDate || null });
+    setFormDirty(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   };
@@ -132,11 +154,17 @@ export default function ProjectSettingsPage({
 
   const handleRemoveMember = async (id: string) => {
     if (!isAdmin) return;
-    deleteMember(id);
+    if (typeof window !== "undefined" && !window.confirm("آیا از حذف این عضو از پروژه اطمینان دارید؟")) {
+      return;
+    }
     try {
-      await fetch(`/api/v1/projects/${project.key}/members?userId=${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(
+        `/api/v1/projects/${encodeURIComponent(project.key)}/members?userId=${encodeURIComponent(id)}`,
+        { method: "DELETE" }
+      );
+      if (res.ok) {
+        deleteMember(id);
+      }
     } catch {
       // ignore
     }
@@ -194,7 +222,10 @@ export default function ProjectSettingsPage({
               نام پروژه
               <Input
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setFormDirty(true);
+                }}
                 disabled={!isAdmin}
                 className={!isAdmin ? "opacity-75 cursor-not-allowed bg-[var(--surface-raised)]" : ""}
               />
@@ -207,7 +238,10 @@ export default function ProjectSettingsPage({
               توضیحات
               <textarea
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={(e) => {
+                  setDescription(e.target.value);
+                  setFormDirty(true);
+                }}
                 disabled={!isAdmin}
                 rows={2}
                 className={`w-full rounded-[10px] border border-[var(--border)] bg-[var(--background)] p-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] resize-none ${
@@ -227,7 +261,10 @@ export default function ProjectSettingsPage({
               <Input
                 type="date"
                 value={targetDate}
-                onChange={(e) => setTargetDate(e.target.value)}
+                onChange={(e) => {
+                  setTargetDate(e.target.value);
+                  setFormDirty(true);
+                }}
                 disabled={!isAdmin}
                 className={!isAdmin ? "opacity-75 cursor-not-allowed bg-[var(--surface-raised)]" : ""}
               />

@@ -36,6 +36,8 @@ export const updateCycleSchema = z.object({
   startDate: isoDate.optional(),
   endDate: isoDate.optional(),
   status: z.enum(cycleStatusEnum.enumValues).optional(),
+}).refine((c) => !c.startDate || !c.endDate || c.startDate <= c.endDate, {
+  message: "تاریخ شروع باید قبل از تاریخ پایان باشد",
 });
 
 export type CreateMilestoneInput = z.infer<typeof createMilestoneSchema>;

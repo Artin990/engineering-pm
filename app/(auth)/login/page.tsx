@@ -17,7 +17,8 @@ import { syncUserProfile } from "@/app/actions/auth";
 
 function LoginForm() {
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirectTo") || "/projects";
+  const rawRedirect = searchParams.get("redirectTo");
+  const redirectTo = rawRedirect && /^\/(?!\/|\\)/.test(rawRedirect) ? rawRedirect : "/projects";
   const urlError = searchParams.get("error");
 
   const supabase = createClient();
@@ -29,7 +30,7 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState(false);
-  const [error, setError] = useState(urlError ? decodeURIComponent(urlError) : "");
+  const [error, setError] = useState(urlError ?? "");
 
   // Forgot password state
   const [showForgotModal, setShowForgotModal] = useState(false);

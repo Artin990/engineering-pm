@@ -7,8 +7,8 @@ import { z } from "zod";
 import { requireProjectRole, requireWorkspaceRole } from "@/lib/auth/rbac";
 import { AuthError } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { githubInstallations } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { githubInstallations, projects } from "@/lib/db/schema";
+import { and, eq, isNull } from "drizzle-orm";
 import { getRepoByGithubRepoId, linkRepoToProject } from "@/lib/github/queries";
 
 const LinkSchema = z.object({
@@ -47,16 +47,31 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "repo not found" }, { status: 404 });
     }
 
+    const repoWorkspaceId = await getWorkspaceIdForRepo(repo.installationId);
+    if (!repoWorkspaceId) {
+      return NextResponse.json({ error: "installation not found" }, { status: 404 });
+    }
+
     if (parsed.data.projectId) {
-      // Linking → must manage the target project
+      // Linking → verify target project belongs to the same workspace as the repository
+      const [targetProject] = await db
+        .select({ workspaceId: projects.workspaceId })
+        .from(projects)
+        .where(and(eq(projects.id, parsed.data.projectId), isNull(projects.deletedAt)))
+        .limit(1);
+      if (!targetProject) {
+        return NextResponse.json({ error: "project not found" }, { status: 404 });
+      }
+      if (targetProject.workspaceId !== repoWorkspaceId) {
+        return NextResponse.json(
+          { error: "repository does not belong to the project's workspace" },
+          { status: 403 }
+        );
+      }
       await requireProjectRole(parsed.data.projectId, "lead");
     } else {
       // Unlinking → must manage the workspace that owns the installation
-      const workspaceId = await getWorkspaceIdForRepo(repo.installationId);
-      if (!workspaceId) {
-        return NextResponse.json({ error: "installation not found" }, { status: 404 });
-      }
-      await requireWorkspaceRole(workspaceId, "admin");
+      await requireWorkspaceRole(repoWorkspaceId, "admin");
     }
 
     const updated = await linkRepoToProject(repo.id, parsed.data.projectId);

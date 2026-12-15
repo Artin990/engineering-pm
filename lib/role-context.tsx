@@ -73,7 +73,8 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
           // فقط ایمیل‌های مجاز دسترسی ادمین دارند و سایر کاربران جدید عادی خواهند بود
           const isAdminUser = isUserAdminEmail(userEmail);
           const userRole: UserRole = isAdminUser ? "admin" : "member";
-          const roleTitle = isAdminUser ? "مدیرعامل و ادمین ارشد" : "توسعه‌دهنده / کاربر عادی";
+          const defaultRoleTitle = isAdminUser ? "مدیرعامل و ادمین ارشد" : "توسعه‌دهنده / کاربر عادی";
+          const roleTitle = userMeta.role_title || defaultRoleTitle;
           const avatarUrl = userMeta.avatar_url || userMeta.picture || null;
 
           const userProf: UserProfile = {
@@ -128,7 +129,8 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
         
         const isAdminUser = isUserAdminEmail(userEmail);
         const userRole: UserRole = isAdminUser ? "admin" : "member";
-        const roleTitle = isAdminUser ? "مدیرعامل و ادمین ارشد" : "توسعه‌دهنده / کاربر عادی";
+        const defaultRoleTitle = isAdminUser ? "مدیرعامل و ادمین ارشد" : "توسعه‌دهنده / کاربر عادی";
+        const roleTitle = userMeta.role_title || defaultRoleTitle;
         const avatarUrl = userMeta.avatar_url || userMeta.picture || null;
 
         const userProf: UserProfile = {
@@ -138,7 +140,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
           role: userRole,
           roleTitle: roleTitle,
           avatar: avatarUrl || userName.charAt(0),
-          github: userMeta.user_name,
+          github: userMeta.user_name || userMeta.github_login,
         };
 
         setProfile(userProf);
@@ -149,6 +151,15 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
         setCookie("flowdeck_user_email", userEmail);
         setCookie("flowdeck_user_id", session.user.id);
         setCookie("flowdeck_user_name", userName);
+      } else {
+        localStorage.removeItem("flowdeck_user_session");
+        localStorage.removeItem("flowdeck_active_role");
+        deleteCookie("flowdeck_active_role");
+        deleteCookie("flowdeck_user_email");
+        deleteCookie("flowdeck_user_id");
+        deleteCookie("flowdeck_user_name");
+        setProfile(DEFAULT_MEMBER_PROFILE);
+        setRoleState("member");
       }
     });
 
@@ -231,9 +242,12 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
         metaUpdates.role_title = updates.roleTitle;
       }
 
-      await supabase.auth.updateUser({
+      const { error: updateErr } = await supabase.auth.updateUser({
         data: metaUpdates,
       });
+      if (updateErr) {
+        return { ok: false, error: updateErr.message };
+      }
 
       try {
         const { syncUserProfile } = await import("@/app/actions/auth");

@@ -5,6 +5,7 @@
  * - Installation token: fetched via POST /app/installations/{id}/access_tokens,
  *   cached in-memory until 5 min before expiry (~55 min lifetime).
  */
+import crypto from "crypto";
 import * as jose from "jose";
 import { Octokit } from "octokit";
 import { GITHUB_APP_ID, getGitHubAppPrivateKey } from "./config";
@@ -18,16 +19,18 @@ import { GITHUB_APP_ID, getGitHubAppPrivateKey } from "./config";
  * Algorithm: RS256 (GitHub requires RS256 for App JWTs, not ES256).
  */
 export async function createAppJwt(): Promise<string> {
+  if (!GITHUB_APP_ID) throw new Error("GITHUB_APP_ID is not set");
   const privateKeyPem = getGitHubAppPrivateKey();
   if (!privateKeyPem) throw new Error("GITHUB_APP_PRIVATE_KEY is not set");
 
   const now = Math.floor(Date.now() / 1000);
-  const privateKey = await jose.importPKCS8(privateKeyPem, "RS256");
+  // crypto.createPrivateKey supports both PKCS#1 (GitHub default) and PKCS#8
+  const privateKey = crypto.createPrivateKey(privateKeyPem);
 
   return new jose.SignJWT({})
     .setProtectedHeader({ alg: "RS256" })
     .setIssuer(GITHUB_APP_ID)
-    .setIssuedAt(now)
+    .setIssuedAt(now - 60)
     .setExpirationTime(now + 600) // 10 minutes
     .sign(privateKey);
 }

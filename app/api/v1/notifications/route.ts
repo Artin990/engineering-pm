@@ -11,6 +11,9 @@ function errJson(err: unknown) {
   if (err instanceof AuthError) {
     return NextResponse.json({ error: err.message }, { status: err.status });
   }
+  if (err instanceof SyntaxError) {
+    return NextResponse.json({ error: "فرمت JSON نامعتبر است" }, { status: 400 });
+  }
   if (err instanceof z.ZodError) {
     return NextResponse.json(
       { error: err.issues[0]?.message ?? "ورودی نامعتبر" },

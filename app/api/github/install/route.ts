@@ -9,9 +9,11 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 
+import { requireWorkspaceRole } from "@/lib/auth/rbac";
+import { AuthError } from "@/lib/auth/session";
 import { upsertInstallation } from "@/lib/github/queries";
 import { syncInstallationRepos } from "@/lib/github/sync";
-import { getInstallationOctokit } from "@/lib/github/token";
+import { getAppOctokit } from "@/lib/github/token";
 
 export const dynamic = "force-dynamic";
 
@@ -31,11 +33,21 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Fetch account info from GitHub via the new installation
+  // Must be authenticated and admin/owner of the target workspace
+  try {
+    await requireWorkspaceRole(workspaceId, "admin");
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  // Fetch account info from GitHub using App JWT (required for GET /app/installations/{id})
   let accountLogin = String(installationId);
   let accountType = "User";
   try {
-    const octokit = await getInstallationOctokit(installationId);
+    const octokit = await getAppOctokit();
     const { data } = await octokit.rest.apps.getInstallation({
       installation_id: installationId,
     });

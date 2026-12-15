@@ -47,23 +47,25 @@ export async function getWorkspaceById(workspaceId: string) {
 }
 
 export async function createWorkspace(ownerId: string, input: CreateWorkspaceInput) {
-  const [ws] = await db
-    .insert(workspaces)
-    .values({
-      name: input.name,
-      slug: input.slug,
-      logoUrl: input.logoUrl ?? null,
-      ownerId,
-    })
-    .returning();
+  return db.transaction(async (tx) => {
+    const [ws] = await tx
+      .insert(workspaces)
+      .values({
+        name: input.name,
+        slug: input.slug,
+        logoUrl: input.logoUrl ?? null,
+        ownerId,
+      })
+      .returning();
 
-  await db.insert(workspaceMembers).values({
-    workspaceId: ws.id,
-    userId: ownerId,
-    role: "owner",
+    await tx.insert(workspaceMembers).values({
+      workspaceId: ws.id,
+      userId: ownerId,
+      role: "owner",
+    });
+
+    return ws;
   });
-
-  return ws;
 }
 
 // ---------- Workspace Members ----------

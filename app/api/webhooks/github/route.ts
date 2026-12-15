@@ -78,8 +78,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (err) {
     console.error("[github-webhook] failed to persist event", err);
-    // 202 so GitHub retries later
-    return NextResponse.json({ error: "persist failed; will retry" }, { status: 202 });
+    return NextResponse.json({ error: "persist failed" }, { status: 500 });
   }
 
   if (state === "duplicate") {

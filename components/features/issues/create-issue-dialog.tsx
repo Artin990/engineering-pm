@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Plus, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  CYCLE_STATUS_LABEL,
   ISSUE_PRIORITY_LABEL,
   ISSUE_STATUS_LABEL,
   ISSUE_TYPE_LABEL,
@@ -48,6 +49,26 @@ export function CreateIssueDialog({
   const [cycleId, setCycleId] = useState<string>("none");
   const [dueDate, setDueDate] = useState("");
   const [error, setError] = useState("");
+
+  const resetForm = () => {
+    setTitle("");
+    setDescription("");
+    setType("feature");
+    setStatus("todo");
+    setPriority("medium");
+    setEstimate("3");
+    setAssigneeId("none");
+    setMilestoneId("none");
+    setCycleId("none");
+    setDueDate("");
+    setError("");
+  };
+
+  useEffect(() => {
+    if (!open) {
+      resetForm();
+    }
+  }, [open]);
 
   if (!open) return null;
 
@@ -97,6 +118,7 @@ export function CreateIssueDialog({
     };
 
     onCreate(newIssue);
+    resetForm();
     onClose();
   };
 
@@ -308,7 +330,7 @@ export function CreateIssueDialog({
                   <SelectItem value="none">بدون سایکل</SelectItem>
                   {cycles.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
-                      {c.name} ({c.status === "active" ? "فعال" : "آینده"})
+                      {c.name} ({CYCLE_STATUS_LABEL[c.status] ?? c.status})
                     </SelectItem>
                   ))}
                 </SelectContent>

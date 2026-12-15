@@ -1,4 +1,4 @@
-﻿/**
+/**
  * GitHub DB queries â€” matched EXACTLY to the actual drizzle schema.
  *
  * Schema columns (from lib/db/schema.ts):
@@ -40,7 +40,7 @@
  *
  * notifications: id, userIdâ†’profiles, type, title, body, link, dedupeKey, readAt, createdAt
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   activities,
@@ -319,7 +319,6 @@ export async function insertCommitIgnore(input: {
   branch?: string | null;
   committedAt: Date;
 }) {
-  if (await commitExists(input.repoDbId, input.sha)) return null;
   const [created] = await db
     .insert(githubCommits)
     .values({
@@ -331,8 +330,9 @@ export async function insertCommitIgnore(input: {
       branch: input.branch ?? null,
       committedAt: input.committedAt,
     })
+    .onConflictDoNothing()
     .returning();
-  return created;
+  return created ?? null;
 }
 
 export async function listCommitsByRepo(repoDbId: string, limit = 20) {
@@ -460,7 +460,6 @@ export async function insertReviewIgnore(input: {
   reviewerLogin: string;
   submittedAt: Date;
 }) {
-  if (await reviewExists(input.reviewId)) return null;
   const [created] = await db
     .insert(githubReviews)
     .values({
@@ -470,8 +469,9 @@ export async function insertReviewIgnore(input: {
       reviewerLogin: input.reviewerLogin,
       submittedAt: input.submittedAt,
     })
+    .onConflictDoNothing()
     .returning();
-  return created;
+  return created ?? null;
 }
 
 /* ================================================================
@@ -551,7 +551,8 @@ export async function getPendingSuggestionsForProject(projectId: string) {
     .where(
       and(
         eq(issues.projectId, projectId),
-        eq(githubIssueLinks.suggestionState, "pending")
+        eq(githubIssueLinks.suggestionState, "pending"),
+        isNotNull(githubIssueLinks.suggestedStatus)
       )
     );
 }
@@ -592,9 +593,14 @@ export async function getIssueById(issueId: string) {
 
 /** Update issue status (used when accepting a suggestion). */
 export async function updateIssueStatus(issueId: string, status: string) {
+  const closedAt = status === "done" || status === "cancelled" ? new Date() : null;
   const [updated] = await db
     .update(issues)
-    .set({ status: status as typeof issues.$inferInsert.status, updatedAt: new Date() })
+    .set({
+      status: status as typeof issues.$inferInsert.status,
+      closedAt,
+      updatedAt: new Date(),
+    })
     .where(eq(issues.id, issueId))
     .returning();
   return updated ?? null;

@@ -16,6 +16,9 @@ import {
   jalaliToGregorian,
   dateToJalaliString,
   jalaliStringToIso,
+  getJalaliMonthDays,
+  parseDateToLocal,
+  toAsciiDigits,
 } from "@/lib/jalali";
 import { faNumber } from "@/lib/format";
 
@@ -38,34 +41,30 @@ export function JalaliDatePicker({
 }: JalaliDatePickerProps) {
   const [showModal, setShowModal] = useState(false);
 
-  // Parse existing date or default to current date
-  const initialJalali = value
-    ? (() => {
-        const d = new Date(value);
-        if (!isNaN(d.getTime())) {
-          return gregorianToJalali(d.getFullYear(), d.getMonth() + 1, d.getDate());
-        }
-        const now = new Date();
-        return gregorianToJalali(now.getFullYear(), now.getMonth() + 1, now.getDate());
-      })()
-    : (() => {
-        const now = new Date();
-        return gregorianToJalali(now.getFullYear(), now.getMonth() + 1, now.getDate());
-      })();
+  // Parse existing date or default to current date (using local date to avoid UTC off-by-one)
+  const initialJalali = (() => {
+    const parsed = value ? parseDateToLocal(value) : null;
+    const base = parsed ?? new Date();
+    return gregorianToJalali(base.getFullYear(), base.getMonth() + 1, base.getDate());
+  })();
 
   const [selectedYear, setSelectedYear] = useState<number>(initialJalali.year);
   const [selectedMonth, setSelectedMonth] = useState<number>(initialJalali.month);
   const [selectedDay, setSelectedDay] = useState<number>(initialJalali.day);
+  const [inputText, setInputText] = useState<string>(() => (value ? dateToJalaliString(value) : ""));
 
   useEffect(() => {
     if (value) {
-      const d = new Date(value);
-      if (!isNaN(d.getTime())) {
+      const d = parseDateToLocal(value);
+      if (d) {
         const j = gregorianToJalali(d.getFullYear(), d.getMonth() + 1, d.getDate());
         setSelectedYear(j.year);
         setSelectedMonth(j.month);
         setSelectedDay(j.day);
+        setInputText(dateToJalaliString(value));
       }
+    } else {
+      setInputText("");
     }
   }, [value]);
 
@@ -75,20 +74,22 @@ export function JalaliDatePicker({
     const g = jalaliToGregorian(y, m, d);
     const pad = (n: number) => String(n).padStart(2, "0");
     const iso = `${g.year}-${pad(g.month)}-${pad(g.day)}`;
+    setInputText(`${y}/${pad(m)}/${pad(d)}`);
     onChange(iso);
     setShowModal(false);
   };
 
   const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const text = e.target.value.trim();
+    const raw = e.target.value;
+    setInputText(raw);
+    const text = toAsciiDigits(raw).trim();
     if (!text) {
       onChange("");
       return;
     }
-    // Check if entered as Jalali YYYY/MM/DD or YYYY-MM-DD
     const normalized = text.replace(/-/g, "/");
     const parts = normalized.split("/");
-    if (parts.length === 3 && parts[0].length === 4) {
+    if (parts.length === 3 && parts[0].length === 4 && parts[1].length >= 1 && parts[2].length >= 1) {
       const iso = jalaliStringToIso(normalized);
       if (iso) {
         onChange(iso);
@@ -96,10 +97,25 @@ export function JalaliDatePicker({
     }
   };
 
+  const handleBlur = () => {
+    const text = toAsciiDigits(inputText).trim();
+    if (!text) {
+      onChange("");
+      return;
+    }
+    const iso = jalaliStringToIso(text.replace(/-/g, "/"));
+    if (iso) {
+      onChange(iso);
+      setInputText(dateToJalaliString(iso));
+    } else {
+      setInputText(displayString);
+    }
+  };
+
   // Generate Year options around current year (e.g. 1400 to 1415)
   const years = Array.from({ length: 16 }, (_, i) => 1400 + i);
-  // Days in selected month
-  const maxDays = selectedMonth <= 6 ? 31 : selectedMonth <= 11 ? 30 : 29;
+  // Days in selected month (supports Esfand 30 in Jalali leap years)
+  const maxDays = getJalaliMonthDays(selectedYear, selectedMonth);
   const days = Array.from({ length: maxDays }, (_, i) => i + 1);
 
   return (
@@ -113,8 +129,9 @@ export function JalaliDatePicker({
       <div className="relative flex items-center">
         <Input
           type="text"
-          value={displayString}
+          value={inputText}
           onChange={handleTextChange}
+          onBlur={handleBlur}
           placeholder={placeholder}
           disabled={disabled}
           className="pe-10 font-mono text-start"
@@ -173,7 +190,7 @@ export function JalaliDatePicker({
                 onValueChange={(val) => {
                   const m = Number(val);
                   setSelectedMonth(m);
-                  const validDay = Math.min(selectedDay, m <= 6 ? 31 : m <= 11 ? 30 : 29);
+                  const validDay = Math.min(selectedDay, getJalaliMonthDays(selectedYear, m));
                   setSelectedDay(validDay);
                   handleApply(selectedYear, m, validDay);
                 }}
@@ -199,7 +216,9 @@ export function JalaliDatePicker({
                 onValueChange={(val) => {
                   const y = Number(val);
                   setSelectedYear(y);
-                  handleApply(y, selectedMonth, selectedDay);
+                  const validDay = Math.min(selectedDay, getJalaliMonthDays(y, selectedMonth));
+                  setSelectedDay(validDay);
+                  handleApply(y, selectedMonth, validDay);
                 }}
               >
                 <SelectTrigger className="h-8 text-[12px]">

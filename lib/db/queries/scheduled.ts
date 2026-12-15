@@ -3,7 +3,7 @@
  * این فایل فقط logic است؛ اجرای cron بر عهده Aion CLI (app/api/cron/sync) است.
  * cron باید `notifyUpcomingDeadlines` و `notifyEndingCycles` را صدا بزند.
  */
-import { eq, and, isNull, lte, gt } from "drizzle-orm";
+import { eq, and, isNull, lte, gt, notInArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { issues, cycles, projects } from "@/lib/db/schema";
 import { listProjectMemberIds } from "./issue";
@@ -22,11 +22,15 @@ export async function notifyUpcomingDeadlines(): Promise<{ notified: number }> {
       dueDate: issues.dueDate,
       assigneeId: issues.assigneeId,
       projectId: issues.projectId,
+      projectKey: projects.key,
     })
     .from(issues)
+    .innerJoin(projects, eq(projects.id, issues.projectId))
     .where(
       and(
         isNull(issues.deletedAt),
+        isNull(projects.deletedAt),
+        notInArray(issues.status, ["done", "cancelled"]),
         gt(issues.dueDate, today),
         lte(issues.dueDate, twoDaysOut)
       )
@@ -40,7 +44,7 @@ export async function notifyUpcomingDeadlines(): Promise<{ notified: number }> {
       type: "deadline_soon",
       title: `ددلاین ${r.key} نزدیک است`,
       body: `${r.title} — موعد: ${r.dueDate}`,
-      link: `/projects/${r.projectId}/issues/${r.id}`,
+      link: `/projects/${r.projectKey}/issues/${r.id}`,
       aggregateKey: `${r.id}:deadline`,
     });
     if (!skipped) notified++;
@@ -65,6 +69,7 @@ export async function notifyEndingCycles(): Promise<{ notified: number }> {
     .where(
       and(
         isNull(cycles.deletedAt),
+        isNull(projects.deletedAt),
         eq(cycles.status, "active"),
         lte(cycles.endDate, tomorrow)
       )

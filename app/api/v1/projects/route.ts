@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { desc, isNull, eq, and, ilike } from "drizzle-orm";
-import { AuthError, getSession, getOptionalSession } from "@/lib/auth/session";
+import { AuthError, getSession } from "@/lib/auth/session";
+import { requireWorkspaceRole } from "@/lib/auth/rbac";
 import { isUserAdminEmail } from "@/lib/auth/admin-check";
 import { db } from "@/lib/db";
 import { workspaces, workspaceMembers, projects, profiles, projectMembers, projectInvitations } from "@/lib/db/schema";
@@ -10,6 +11,9 @@ import { listWorkspaceProjects, createProject } from "@/lib/db/queries/project";
 function errJson(err: unknown) {
   if (err instanceof AuthError) {
     return NextResponse.json({ error: err.message }, { status: err.status });
+  }
+  if (err instanceof SyntaxError) {
+    return NextResponse.json({ error: "فرمت JSON نامعتبر است" }, { status: 400 });
   }
   if (err instanceof z.ZodError) {
     return NextResponse.json(
@@ -26,26 +30,22 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getOptionalSession();
-    const userEmail = session?.user?.email ? session.user.email.trim().toLowerCase() : "";
-    const userId = session?.profileId || session?.user?.id;
+    const session = await getSession();
+    const userEmail = session.user.email ? session.user.email.trim().toLowerCase() : "";
+    const userId = session.profileId;
     const isAdmin = isUserAdminEmail(userEmail);
 
     const { searchParams } = new URL(request.url);
     const workspaceId = searchParams.get("workspaceId");
 
     if (workspaceId) {
-      try {
-        const projectList = await listWorkspaceProjects(workspaceId);
-        return NextResponse.json({ data: projectList });
-      } catch (dbErr) {
-        console.warn("[db-query-warn]", dbErr);
-        return NextResponse.json({ data: [] });
-      }
+      await requireWorkspaceRole(workspaceId, "viewer");
+      const projectList = await listWorkspaceProjects(workspaceId);
+      return NextResponse.json({ data: projectList });
     }
 
     // ۱. اگر کاربر مدیرعامل / ادمین است: کلیه پروژه‌های شرکت برای او نمایش داده می‌شود
-    if (isAdmin || !session) {
+    if (isAdmin) {
       try {
         const allProjects = await db
           .select()
@@ -195,118 +195,86 @@ export async function POST(request: NextRequest) {
       console.warn("[profile-upsert-warn]", pErr);
     }
 
-    // 2. مشخص کردن یا ایجاد ورک‌اسپیس
-    let workspaceId = body.workspaceId;
-    if (!workspaceId) {
-      try {
-        const [ownerWs] = await db
-          .select({ id: workspaces.id })
-          .from(workspaces)
-          .where(eq(workspaces.ownerId, session.profileId))
+    // 2. مشخص کردن یا ایجاد ورک‌اسپیس با بررسی دقیق دسترسی
+    let workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
+    if (workspaceId) {
+      await requireWorkspaceRole(workspaceId, "member");
+    } else {
+      const [ownerWs] = await db
+        .select({ id: workspaces.id })
+        .from(workspaces)
+        .where(eq(workspaces.ownerId, session.profileId))
+        .limit(1);
+
+      if (ownerWs) {
+        workspaceId = ownerWs.id;
+      } else {
+        const [memberWs] = await db
+          .select({ workspaceId: workspaceMembers.workspaceId })
+          .from(workspaceMembers)
+          .where(eq(workspaceMembers.userId, session.profileId))
           .limit(1);
 
-        if (ownerWs) {
-          workspaceId = ownerWs.id;
+        if (memberWs) {
+          await requireWorkspaceRole(memberWs.workspaceId, "member");
+          workspaceId = memberWs.workspaceId;
         } else {
-          const [firstWs] = await db.select({ id: workspaces.id }).from(workspaces).limit(1);
-          if (firstWs) {
-            workspaceId = firstWs.id;
-          } else {
-            const [newWs] = await db
-              .insert(workspaces)
-              .values({
-                name: "سازمان مهندسی FlowDeck",
-                slug: `flowdeck-ws-${Date.now()}`,
-                ownerId: session.profileId,
-              })
-              .returning();
-            workspaceId = newWs.id;
+          const [newWs] = await db
+            .insert(workspaces)
+            .values({
+              name: "سازمان مهندسی FlowDeck",
+              slug: `flowdeck-ws-${Date.now()}`,
+              ownerId: session.profileId,
+            })
+            .returning();
+          workspaceId = newWs.id;
 
-            await db
-              .insert(workspaceMembers)
-              .values({
-                workspaceId: newWs.id,
-                userId: session.profileId,
-                role: "owner",
-              })
-              .onConflictDoNothing();
-          }
+          await db
+            .insert(workspaceMembers)
+            .values({
+              workspaceId: newWs.id,
+              userId: session.profileId,
+              role: "owner",
+            })
+            .onConflictDoNothing();
         }
-      } catch (wsErr) {
-        console.warn("[workspace-resolve-warn]", wsErr);
       }
     }
 
     // 3. ثبت پروژه در دیتابیس
-    try {
-      const cleanRepo = body.githubRepo ? String(body.githubRepo).trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\/$/, "") : null;
-      const project = await createProject(workspaceId, session.profileId, {
-        workspaceId,
-        name: body.name.trim(),
-        key: cleanKey,
-        description: body.description?.trim() || null,
-        targetDate: body.targetDate || null,
-        githubRepo: cleanRepo,
-      });
+    const cleanRepo = body.githubRepo
+      ? String(body.githubRepo).trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\/$/, "")
+      : null;
 
-      // افزودن سازنده به عنوان Lead پروژه
-      try {
-        await db
-          .insert(projectMembers)
-          .values({
-            projectId: project.id,
-            userId: session.profileId,
-            role: "lead",
-          })
-          .onConflictDoNothing();
-      } catch {
-        // ignore
-      }
+    const [existingInWs] = await db
+      .select({ id: projects.id })
+      .from(projects)
+      .where(
+        and(
+          eq(projects.workspaceId, workspaceId),
+          eq(projects.key, cleanKey),
+          isNull(projects.deletedAt)
+        )
+      )
+      .limit(1);
 
-      return NextResponse.json({ data: project }, { status: 201 });
-    } catch (createErr) {
-      console.warn("[project-insert-warn]", createErr);
-      const cleanRepo = body.githubRepo ? String(body.githubRepo).trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\/$/, "") : null;
-      const [existingPrj] = await db
-        .select()
-        .from(projects)
-        .where(eq(projects.key, cleanKey))
-        .limit(1);
-
-      if (existingPrj) {
-        return NextResponse.json({ data: existingPrj }, { status: 200 });
-      }
-
-      const [directCreated] = await db
-        .insert(projects)
-        .values({
-          workspaceId,
-          ownerId: session.profileId,
-          key: cleanKey,
-          name: body.name.trim(),
-          description: body.description?.trim() || null,
-          targetDate: body.targetDate || null,
-          githubRepo: cleanRepo,
-        })
-        .returning();
-
-      if (directCreated) {
-        try {
-          await db
-            .insert(projectMembers)
-            .values({
-              projectId: directCreated.id,
-              userId: session.profileId,
-              role: "lead",
-            })
-            .onConflictDoNothing();
-        } catch {
-          // ignore
-        }
-      }
-
-      return NextResponse.json({ data: directCreated }, { status: 201 });
+    if (existingInWs) {
+      return NextResponse.json(
+        { error: `پروژه‌ای با کلید ${cleanKey} در این فضای کاری از قبل وجود دارد.` },
+        { status: 409 }
+      );
     }
+
+    const project = await createProject(workspaceId, session.profileId, {
+      workspaceId,
+      name: String(body.name).trim(),
+      key: cleanKey,
+      description: typeof body.description === "string" ? body.description.trim() || null : null,
+      targetDate: typeof body.targetDate === "string" && body.targetDate ? body.targetDate : null,
+      githubRepo: cleanRepo,
+    });
+
+    return NextResponse.json({ data: project }, { status: 201 });
   } catch (err) {
     return errJson(err);
   }
@@ -315,14 +283,7 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     const session = await getSession();
-    const adminEmails = [
-      "amiriartin185@gmil.com",
-      "amiriartin185@gmail.com",
-      "artinamiri185@gmail.com",
-    ];
-
-    const userEmail = session.user.email?.toLowerCase() || "";
-    if (!adminEmails.includes(userEmail)) {
+    if (!isUserAdminEmail(session.user.email)) {
       return NextResponse.json(
         { error: "دسترسی غیرمجاز: تنها مدیرعامل و ادمین ارشد مجاز به حذف پروژه هستند." },
         { status: 403 }
@@ -336,8 +297,22 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "شناسه یا کلید پروژه مشخص نشده است." }, { status: 400 });
     }
 
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(target);
+    let targetId: string | null = isUuid ? target : null;
+    if (!targetId) {
+      const [found] = await db
+        .select({ id: projects.id })
+        .from(projects)
+        .where(eq(projects.key, target.toUpperCase()))
+        .limit(1);
+      targetId = found?.id ?? null;
+    }
+    if (!targetId) {
+      return NextResponse.json({ error: "پروژه یافت نشد." }, { status: 404 });
+    }
+
     const { deleteProjectPermanently } = await import("@/lib/db/queries/project");
-    await deleteProjectPermanently(target);
+    await deleteProjectPermanently(targetId);
 
     return NextResponse.json({ ok: true, deleted: target });
   } catch (err) {

@@ -78,12 +78,13 @@ export async function notify(input: NotifyInput) {
 }
 
 export async function listUserNotifications(userId: string, limit = 20) {
+  const safeLimit = Math.max(1, Math.min(Number.isFinite(limit) ? Math.floor(limit) : 20, 100));
   return db
     .select()
     .from(notifications)
     .where(eq(notifications.userId, userId))
     .orderBy(desc(notifications.createdAt))
-    .limit(Math.min(limit, 100));
+    .limit(safeLimit);
 }
 
 export async function markNotificationRead(notificationId: string, userId: string) {

@@ -18,9 +18,7 @@ const globalForCache = globalThis as unknown as {
 export const serverProjectStateCache =
   globalForCache.serverProjectStateCache ?? new Map<string, ProjectStateCacheItem>();
 
-if (process.env.NODE_ENV !== "production") {
-  globalForCache.serverProjectStateCache = serverProjectStateCache;
-}
+globalForCache.serverProjectStateCache = serverProjectStateCache;
 
 export function invalidateProjectSyncCache(key: string) {
   const normKey = (key || "PM").toUpperCase();

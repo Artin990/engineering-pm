@@ -77,7 +77,11 @@ export default function IssuesPage() {
   const [requestSubmitted, setRequestSubmitted] = useState(false);
   const [requestType, setRequestType] = useState<"blocker" | "help" | "review">("blocker");
   const [requestText, setRequestText] = useState("");
-  const [selected, setSelected] = useState<Issue | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = useMemo(
+    () => (selectedId ? issues.find((i) => i.id === selectedId) ?? null : null),
+    [selectedId, issues]
+  );
 
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -93,9 +97,6 @@ export default function IssuesPage() {
     }
 
     updateIssue(issueId, { status: nextStatus });
-    if (selected && selected.id === issueId) {
-      setSelected({ ...selected, status: nextStatus });
-    }
   };
 
   // Handle creating a new issue
@@ -106,15 +107,54 @@ export default function IssuesPage() {
   // Handle deleting an issue
   const handleDeleteIssue = (issueId: string) => {
     deleteIssue(issueId);
-    if (selected?.id === issueId) {
-      setSelected(null);
+    if (selectedId === issueId) {
+      setSelectedId(null);
     }
   };
 
-  // Handle Request Submission
+  // Handle Request Submission (creates a real blocker/support issue in the project store)
   const handleRequestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!requestText.trim()) return;
+
+    const nextNum =
+      issues && issues.length > 0
+        ? Math.max(
+            ...issues.map((i) => {
+              const m = i.key.match(/-(\d+)$/);
+              return m ? parseInt(m[1], 10) : 0;
+            }),
+            0
+          ) + 1
+        : 1;
+
+    const typeTitleMap = {
+      blocker: "گزارش مانع (Blocker)",
+      help: "درخواست پشتیبانی",
+      review: "درخواست بازبینی",
+    };
+
+    const reqId =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, "0")}`;
+
+    addIssue({
+      id: reqId,
+      key: `${projectKey}-${nextNum}`,
+      title: `[${typeTitleMap[requestType]}] ${requestText.trim().slice(0, 120)}`,
+      description: requestText.trim(),
+      type: requestType === "blocker" ? "bug" : "task",
+      status: requestType === "blocker" ? "blocked" : "todo",
+      priority: requestType === "blocker" ? "urgent" : "high",
+      estimate: 1,
+      assignee: null,
+      labels: [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      prCount: 0,
+      prOpenCount: 0,
+    });
 
     setRequestSubmitted(true);
     setTimeout(() => {
@@ -155,13 +195,13 @@ export default function IssuesPage() {
     if (!issues) return [];
     let out = issues;
 
-    // Filter by My Tasks if selected
+    // Filter by My Tasks if selected (exact match to avoid "علی" matching "علیرضا")
     if (scopeFilter === "my") {
       out = out.filter((i) => {
         if (!i.assignee) return false;
         if (profile.id && i.assignee.id === profile.id) return true;
         if (profile.email && i.assignee.email && i.assignee.email.toLowerCase() === profile.email.toLowerCase()) return true;
-        if (profile.name && i.assignee.displayName && (i.assignee.displayName.includes(profile.name) || profile.name.includes(i.assignee.displayName))) return true;
+        if (profile.name && i.assignee.displayName && i.assignee.displayName.trim().toLowerCase() === profile.name.trim().toLowerCase()) return true;
         if (profile.github && i.assignee.githubLogin && i.assignee.githubLogin.toLowerCase() === profile.github.toLowerCase()) return true;
         return false;
       });
@@ -189,14 +229,14 @@ export default function IssuesPage() {
             PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority)
           );
         case "estimate":
-          return b.estimate - a.estimate;
+          return (b.estimate ?? 0) - (a.estimate ?? 0);
         case "dueDate": {
           if (!a.dueDate) return 1;
           if (!b.dueDate) return -1;
           return a.dueDate.localeCompare(b.dueDate);
         }
         default:
-          return b.updatedAt.localeCompare(a.updatedAt);
+          return (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "");
       }
     });
     return arr;
@@ -356,7 +396,7 @@ export default function IssuesPage() {
             <IssuesBoard
               issues={sorted}
               onIssueMove={handleStatusChange}
-              onIssueClick={setSelected}
+              onIssueClick={(iss) => setSelectedId(iss.id)}
             />
           )}
         </TabsContent>
@@ -367,7 +407,7 @@ export default function IssuesPage() {
             loading={false}
             error={false}
             onRetry={() => {}}
-            onRowClick={setSelected}
+            onRowClick={(iss) => setSelectedId(iss.id)}
             onCreate={() => setCreateOpen(true)}
           />
         </TabsContent>
@@ -376,7 +416,7 @@ export default function IssuesPage() {
       {/* Issue Detail Panel */}
       <IssueDetailPanel
         issue={selected}
-        onClose={() => setSelected(null)}
+        onClose={() => setSelectedId(null)}
         onUpdateIssue={(updates) => {
           if (selected) updateIssue(selected.id, updates);
         }}

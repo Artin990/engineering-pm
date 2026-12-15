@@ -186,8 +186,8 @@ export async function suggestStatusForPr(
 
   let count = 0;
   for (const link of links) {
-    // Only suggest for links that don't have an already-accepted suggestion
-    if (link.suggestionState === "accepted") continue;
+    // Only skip if this exact suggested status was already accepted
+    if (link.suggestionState === "accepted" && link.suggestedStatus === suggested) continue;
     await db
       .update(githubIssueLinks)
       .set({

@@ -4,7 +4,8 @@ import { requireProjectRole } from "@/lib/auth/rbac";
 import { AuthError } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
-import { eq, or, ilike } from "drizzle-orm";
+import { and, eq, or, ilike, isNull } from "drizzle-orm";
+import { isoDate } from "@/lib/validators/project";
 import {
   listProjectIssues,
   getIssueById,
@@ -15,19 +16,22 @@ import { invalidateProjectSyncCache } from "@/lib/project-cache";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function resolveProjectId(keyOrId: string): Promise<string> {
+async function resolveProjectId(keyOrId: string): Promise<string | null> {
   if (UUID_REGEX.test(keyOrId)) return keyOrId;
   const [proj] = await db
     .select({ id: projects.id })
     .from(projects)
-    .where(or(eq(projects.key, keyOrId.toUpperCase()), ilike(projects.key, keyOrId)))
+    .where(and(or(eq(projects.key, keyOrId.toUpperCase()), ilike(projects.key, keyOrId)), isNull(projects.deletedAt)))
     .limit(1);
-  return proj?.id || keyOrId;
+  return proj?.id ?? null;
 }
 
 function errJson(err: unknown) {
   if (err instanceof AuthError) {
     return NextResponse.json({ error: err.message }, { status: err.status });
+  }
+  if (err instanceof SyntaxError) {
+    return NextResponse.json({ error: "فرمت JSON نامعتبر است" }, { status: 400 });
   }
   if (err instanceof z.ZodError) {
     return NextResponse.json(
@@ -46,6 +50,9 @@ export async function GET(
   try {
     const { key } = await params;
     const projectId = await resolveProjectId(key);
+    if (!projectId) {
+      return NextResponse.json({ error: "پروژه یافت نشد." }, { status: 404 });
+    }
     await requireProjectRole(projectId, "viewer");
     const issues = await listProjectIssues(projectId);
     return NextResponse.json({ data: issues });
@@ -61,6 +68,9 @@ export async function PATCH(
   try {
     const { key } = await params;
     const projectId = await resolveProjectId(key);
+    if (!projectId) {
+      return NextResponse.json({ error: "پروژه یافت نشد." }, { status: 404 });
+    }
     const { role } = await requireProjectRole(projectId, "contributor");
 
     const body = await request.json();
@@ -102,6 +112,7 @@ export async function PATCH(
     }
 
     const updated = await updateIssue(issueId, { status });
+    invalidateProjectSyncCache(key);
     return NextResponse.json({ data: updated });
   } catch (err) {
     return errJson(err);
@@ -115,6 +126,9 @@ export async function POST(
   try {
     const { key } = await params;
     const projectId = await resolveProjectId(key);
+    if (!projectId) {
+      return NextResponse.json({ error: "پروژه یافت نشد." }, { status: 404 });
+    }
     const session = await requireProjectRole(projectId, "contributor");
 
     const body = await request.json();
@@ -134,13 +148,20 @@ export async function POST(
       priority: z.enum(["urgent", "high", "medium", "low", "none"]).default("medium"),
       type: z.enum(["task", "bug", "feature", "improvement", "chore", "research"]).default("feature"),
       estimate: z.number().int().min(0).default(1),
-      dueDate: z.string().optional(),
+      dueDate: isoDate.optional(),
       milestoneId: z.string().uuid().optional(),
       cycleId: z.string().uuid().optional(),
       assigneeId: z.string().uuid().optional(),
     });
 
     const validated = createSchema.parse(body);
+
+    if (session.role !== "lead" && (validated.status === "done" || validated.status === "cancelled")) {
+      throw new AuthError(
+        "تأیید نهایی و بستن تسک‌ها فقط در صلاحیت کارفرما است.",
+        403
+      );
+    }
 
     const [proj] = await db
       .select({ id: projects.id, key: projects.key })

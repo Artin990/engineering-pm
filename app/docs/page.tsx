@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, BookOpen, ShieldCheck, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function SwaggerDocsPage() {
+  const [loadError, setLoadError] = useState(false);
+
   useEffect(() => {
     // Dynamically inject Swagger UI CSS and JS
     const cssLink = document.createElement("link");
@@ -34,21 +36,24 @@ export default function SwaggerDocsPage() {
     scriptBundle.onload = () => {
       // @ts-expect-error SwaggerUIBundle is global
       if (window.SwaggerUIBundle) {
-        // @ts-expect-error SwaggerUIBundle is global
-        window.SwaggerUIBundle({
-          url: "/api/openapi.json",
-          dom_id: "#swagger-ui-container",
-          deepLinking: true,
-          presets: [
-            // @ts-expect-error SwaggerUIBundle is global
-            window.SwaggerUIBundle.presets.apis,
-            // @ts-expect-error SwaggerUIBundle is global
-            window.SwaggerUIStandalonePreset,
-          ],
-          layout: "BaseLayout",
-        });
+        try {
+          // @ts-expect-error SwaggerUIBundle is global
+          window.SwaggerUIBundle({
+            url: "/api/openapi.json",
+            dom_id: "#swagger-ui-container",
+            deepLinking: true,
+            presets: [
+              // @ts-expect-error SwaggerUIBundle is global
+              window.SwaggerUIBundle.presets.apis,
+            ],
+            layout: "BaseLayout",
+          });
+        } catch {
+          setLoadError(true);
+        }
       }
     };
+    scriptBundle.onerror = () => setLoadError(true);
     document.body.appendChild(scriptBundle);
 
     return () => {
@@ -80,18 +85,18 @@ export default function SwaggerDocsPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Link href="/api/openapi.json" target="_blank">
-            <Button variant="outline" size="sm" className="text-xs h-8">
+          <Button variant="outline" size="sm" className="text-xs h-8" asChild>
+            <Link href="/api/openapi.json" target="_blank">
               <BookOpen className="w-3.5 h-3.5 mr-1.5" />
               Raw OpenAPI JSON
-            </Button>
-          </Link>
-          <Link href="/projects">
-            <Button size="sm" className="text-xs h-8">
+            </Link>
+          </Button>
+          <Button size="sm" className="text-xs h-8" asChild>
+            <Link href="/projects">
               <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
               بازگشت به داشبورد
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </div>
       </header>
 
@@ -116,7 +121,13 @@ export default function SwaggerDocsPage() {
         </div>
 
         {/* Swagger Root */}
-        <div id="swagger-ui-container" className="bg-card border rounded-2xl p-6 shadow-sm overflow-hidden" />
+        {loadError ? (
+          <div className="bg-card border rounded-2xl p-6 text-sm text-destructive">
+            بارگذاری Swagger UI از CDN با خطا مواجه شد. می‌توانید فایل خام OpenAPI را از لینک بالا مشاهده کنید.
+          </div>
+        ) : (
+          <div id="swagger-ui-container" className="bg-card border rounded-2xl p-6 shadow-sm overflow-hidden" />
+        )}
       </main>
     </div>
   );

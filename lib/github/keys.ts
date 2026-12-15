@@ -2,7 +2,7 @@
  * استخراج کلید ایشوی داخلی (مثل ENG-123) از متن برنچ / پیام کامیت / PR.
  */
 
-const ISSUE_KEY_RE = /\b([A-Z][A-Z0-9]{1,9}-\d{1,7})\b/g;
+const ISSUE_KEY_RE = /\b([A-Z][A-Z0-9]{1,9}-\d{1,7})\b/gi;
 
 /** همه کلیدهای یکتا (با حروف بزرگ) داخل متن. */
 export function extractIssueKeys(text: string | null | undefined): string[] {

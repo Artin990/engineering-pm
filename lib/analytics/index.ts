@@ -216,7 +216,8 @@ export interface BurndownPoint {
 export function cycleBurndown(
   issues: Array<Pick<IssueForAnalytics, "estimate" | "closedAt" | "status">>,
   cycleStart: Date,
-  cycleEnd: Date
+  cycleEnd: Date,
+  now: Date = new Date()
 ): BurndownPoint[] {
   const totalWeight = issues
     .filter((i) => i.status !== "cancelled")
@@ -224,7 +225,7 @@ export function cycleBurndown(
 
   if (totalWeight === 0) return [];
 
-  // وزن بسته‌شده در هر روز (فقط ایشوهای done)
+  // وزن بسته‌شده در هر روز (فقط ایشوهای done در بازه سایکل)
   const closedByDay = new Map<string, number>();
   for (const i of issues) {
     if (i.status !== "done" || !i.closedAt) continue;
@@ -237,10 +238,9 @@ export function cycleBurndown(
     1,
     Math.ceil((cycleEnd.getTime() - cycleStart.getTime()) / 86400000)
   );
-  const now = new Date();
   const lastDay = Math.min(
     totalDays,
-    Math.ceil(Math.max(0, now.getTime() - cycleStart.getTime()) / 86400000)
+    Math.floor(Math.max(0, now.getTime() - cycleStart.getTime()) / 86400000)
   );
 
   const points: BurndownPoint[] = [];

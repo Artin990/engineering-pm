@@ -45,7 +45,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { faDate, faNumber, faPercent, toPersianDigits } from "@/lib/format";
-import type { Member, Issue } from "@/components/features/types";
+import { ISSUE_STATUS_LABEL, type Member, type Issue } from "@/components/features/types";
 
 export type MemberType = "intern" | "employee";
 
@@ -355,10 +355,22 @@ export default function AnalyticsPage({
   const [timeRange, setTimeRange] = useState<"sprint" | "month" | "quarter">("month");
   const [reportModalOpen, setReportModalOpen] = useState(false);
 
-  // Build dynamic profiles from store members
+  // Filter issues by selected timeRange window (sprint=14d, month=30d, quarter=90d)
+  const rangedIssues = useMemo(() => {
+    const days = timeRange === "sprint" ? 14 : timeRange === "month" ? 30 : 90;
+    const cutoff = Date.now() - days * 86400000;
+    return issues.filter((i) => {
+      const refDate = i.updatedAt || i.createdAt;
+      if (!refDate) return true;
+      const t = new Date(refDate).getTime();
+      return !Number.isFinite(t) || t >= cutoff;
+    });
+  }, [issues, timeRange]);
+
+  // Build dynamic profiles from store members using time-range-filtered issues
   const dynamicProfiles = useMemo(() => {
-    return members.map((m) => buildIndividualProfile(m, issues));
-  }, [members, issues]);
+    return members.map((m) => buildIndividualProfile(m, rangedIssues));
+  }, [members, rangedIssues]);
 
   // Profile for non-admin user
   const myProfile = useMemo(() => {
@@ -383,8 +395,8 @@ export default function AnalyticsPage({
       githubLogin: currentUserProfile.github,
       role: "member",
     };
-    return buildIndividualProfile(fallbackMember, issues);
-  }, [isAdmin, dynamicProfiles, currentUserProfile, members, issues]);
+    return buildIndividualProfile(fallbackMember, rangedIssues);
+  }, [isAdmin, dynamicProfiles, currentUserProfile, members, rangedIssues]);
 
   // Selected profile to display
   const currentProfile = useMemo(() => {
@@ -400,14 +412,12 @@ export default function AnalyticsPage({
     return dynamicProfiles.filter((p) => p.type === memberFilter);
   }, [dynamicProfiles, memberFilter]);
 
-  // Team average calculations
-  const teamAverageQuality = useMemo(() => {
-    if (dynamicProfiles.length === 0) return 85;
-    const sum = dynamicProfiles.reduce((s, p) => s + p.qualityScore, 0);
-    return Math.round(sum / dynamicProfiles.length);
+  // Team average calculations (compare overallScore consistently against team average overallScore)
+  const teamAvgScoreNum = useMemo(() => {
+    if (dynamicProfiles.length === 0) return 8.5;
+    const sum = dynamicProfiles.reduce((s, p) => s + p.overallScore, 0);
+    return Math.round((sum / dynamicProfiles.length) * 10) / 10;
   }, [dynamicProfiles]);
-
-  const teamAvgScoreNum = Math.round((teamAverageQuality / 10) * 10) / 10;
   const userScoreNum = currentProfile ? currentProfile.overallScore : teamAvgScoreNum;
   const scoreDiffNum = Math.round((userScoreNum - teamAvgScoreNum) * 10) / 10;
 
@@ -418,8 +428,8 @@ export default function AnalyticsPage({
 
   // Overall Project calculations
   const scopedIssues = useMemo(
-    () => issues.filter((i) => i.status !== "cancelled"),
-    [issues]
+    () => rangedIssues.filter((i) => i.status !== "cancelled"),
+    [rangedIssues]
   );
 
   const totalProjectWeight = useMemo(
@@ -538,17 +548,17 @@ export default function AnalyticsPage({
                 </p>
                 {isAdmin && (
                   <div className="pt-2 flex items-center gap-3">
-                    <Link href={`/projects/${projectKey}/members`}>
-                      <Button size="sm" className="gap-1.5">
+                    <Button size="sm" className="gap-1.5" asChild>
+                      <Link href={`/projects/${projectKey}/members`}>
                         <UserPlus className="w-4 h-4" />
                         مدیریت و افزودن اعضای پروژه
-                      </Button>
-                    </Link>
-                    <Link href="/members">
-                      <Button size="sm" variant="outline" className="gap-1.5">
+                      </Link>
+                    </Button>
+                    <Button size="sm" variant="outline" className="gap-1.5" asChild>
+                      <Link href="/members">
                         دایرکتوری اعضای سازمان
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                   </div>
                 )}
               </div>
@@ -741,12 +751,12 @@ export default function AnalyticsPage({
                       <div className="w-full bg-muted rounded-full h-3.5 overflow-hidden relative">
                         <div
                           className="absolute top-0 bottom-0 w-1 bg-amber-400 z-10"
-                          style={{ right: `${teamAverageQuality}%` }}
+                          style={{ insetInlineStart: `${Math.min(100, Math.max(0, teamAvgScoreNum * 10))}%` }}
                           title={`میانگین تیم: ${formatScore(teamAvgScoreNum)} از ۱۰`}
                         />
                         <div
                           className="bg-gradient-to-l from-primary to-indigo-500 h-full rounded-full transition-all duration-500"
-                          style={{ width: `${currentProfile.qualityScore}%` }}
+                          style={{ width: `${Math.min(100, Math.max(0, currentProfile.overallScore * 10))}%` }}
                         />
                       </div>
                       <div className="flex justify-between text-[11px] text-muted-foreground pt-1">
@@ -1553,7 +1563,7 @@ export default function AnalyticsPage({
                           <td className="p-2.5 text-gray-900 font-medium">{iss.title}</td>
                           <td className="p-2.5">
                             <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${iss.status === "done" ? "bg-emerald-100 text-emerald-800" : iss.status === "in_progress" ? "bg-blue-100 text-blue-800" : "bg-gray-100 text-gray-700"}`}>
-                              {iss.status === "done" ? "تکمیل شده" : iss.status === "in_progress" ? "در حال انجام" : iss.status === "in_review" ? "در حال بررسی" : "در صف"}
+                              {ISSUE_STATUS_LABEL[iss.status] ?? iss.status}
                             </span>
                           </td>
                           <td className="p-2.5 font-mono">{faNumber(iss.estimate || 1)} SP</td>

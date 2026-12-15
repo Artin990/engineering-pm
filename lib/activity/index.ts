@@ -45,7 +45,8 @@ export async function getProjectActivityFeed(
   projectId: string,
   opts: { limit?: number; cursor?: string } = {}
 ) {
-  const limit = Math.min(opts.limit ?? 20, 100);
+  const rawLimit = Number.isFinite(opts.limit) ? Math.floor(opts.limit as number) : 20;
+  const limit = Math.max(1, Math.min(rawLimit, 100));
   const cursorDate = opts.cursor ? new Date(opts.cursor) : null;
 
   if (cursorDate && !Number.isNaN(cursorDate.getTime())) {
@@ -75,9 +76,10 @@ export async function getWorkspaceActivityFeed(
   workspaceId: string,
   opts: { limit?: number; cursor?: string } = {}
 ) {
-  const limit = Math.min(opts.limit ?? 20, 100);
-  if (opts.cursor) {
-    const cursorDate = new Date(opts.cursor);
+  const rawLimit = Number.isFinite(opts.limit) ? Math.floor(opts.limit as number) : 20;
+  const limit = Math.max(1, Math.min(rawLimit, 100));
+  const cursorDate = opts.cursor ? new Date(opts.cursor) : null;
+  if (cursorDate && !Number.isNaN(cursorDate.getTime())) {
     return db
       .select()
       .from(activities)

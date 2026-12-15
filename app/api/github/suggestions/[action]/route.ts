@@ -30,10 +30,15 @@ async function requireLeadForLink(linkId: string): Promise<void> {
   await requireProjectRole(issue.projectId, "contributor");
 }
 
-export async function POST(request: NextRequest) {
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ action: string }> }
+) {
   try {
-    const { pathname } = new URL(request.url);
-    const action = pathname.endsWith("/accept") ? "accept" : "reject";
+    const { action } = await context.params;
+    if (action !== "accept" && action !== "reject") {
+      return NextResponse.json({ error: "invalid action" }, { status: 400 });
+    }
 
     let body: unknown;
     try {

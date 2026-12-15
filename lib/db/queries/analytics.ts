@@ -374,31 +374,26 @@ export async function getCycleBurndown(cycleId: string) {
 export async function getProjectCycleVelocities(projectId: string) {
   const rows = await db
     .select({
-      cycleId: issues.cycleId,
+      cycleId: cycles.id,
+      cycleName: cycles.name,
       totalEstimate: sql<number>`coalesce(sum(${issues.estimate}), 0)`,
     })
     .from(issues)
+    .innerJoin(cycles, eq(cycles.id, issues.cycleId))
     .where(
       and(
         eq(issues.projectId, projectId),
         LIVE_ISSUE,
+        isNull(cycles.deletedAt),
         eq(issues.status, "done"),
         notInArray(issues.status, ["cancelled"])
       )
     )
-    .groupBy(issues.cycleId);
+    .groupBy(cycles.id, cycles.name);
 
-  const cycleRows = await db
-    .select({ id: cycles.id, name: cycles.name })
-    .from(cycles)
-    .where(and(eq(cycles.projectId, projectId), isNull(cycles.deletedAt)));
-
-  const nameById = new Map(cycleRows.map((c) => [c.id, c.name]));
-  return rows
-    .filter((r) => r.cycleId !== null)
-    .map((r) => ({
-      cycleId: r.cycleId as string,
-      cycleName: nameById.get(r.cycleId as string) ?? "",
-      velocity: Number(r.totalEstimate),
-    }));
+  return rows.map((r) => ({
+    cycleId: r.cycleId,
+    cycleName: r.cycleName,
+    velocity: Number(r.totalEstimate),
+  }));
 }

@@ -16,6 +16,7 @@ import { db } from "@/lib/db";
 import { githubRepositories } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { autoLinkBranch, autoLinkIssuePr, suggestStatusForPr } from "./links";
+import { clearInstallationToken } from "./token";
 import { resolveAuthorId } from "./author";
 import {
   deleteBranch,
@@ -147,6 +148,7 @@ async function handleInstallation(
       if (existing) {
         await deleteInstallationByGithubId(existing.workspaceId, installationId);
       }
+      clearInstallationToken(installationId);
       break;
     }
     // suspend/unsuspend: informational only (no column for suspension)
@@ -217,7 +219,8 @@ async function handlePush(
   if (!repo) return;
 
   const ref = str(payload.ref); // "refs/heads/main"
-  const branch = ref.startsWith("refs/heads/") ? ref.slice("refs/heads/".length) : ref;
+  if (!ref.startsWith("refs/heads/")) return;
+  const branch = ref.slice("refs/heads/".length);
   const commits = Array.isArray(payload.commits) ? payload.commits : [];
   const isDelete = bool(payload.deleted);
 
