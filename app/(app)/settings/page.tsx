@@ -593,7 +593,7 @@ export default function UserSettingsPage() {
                       dir="ltr"
                       value={newOrgCode}
                       onChange={(e) => setNewOrgCode(e.target.value.toUpperCase())}
-                      placeholder="مثال: RADAR-185"
+                      placeholder="کد دعوت سازمان"
                       className="pe-9 font-mono uppercase bg-[var(--surface-raised)]"
                     />
                   </div>

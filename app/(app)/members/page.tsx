@@ -57,7 +57,7 @@ import {
 const INITIAL_ORG_MEMBERS: Member[] = [];
 
 export default function OrganizationMembersPage() {
-  const { isAdmin } = useUserRole();
+  const { isAdmin, profile } = useUserRole();
   const [members, setMembers] = useState<Member[]>(INITIAL_ORG_MEMBERS);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
@@ -262,9 +262,25 @@ export default function OrganizationMembersPage() {
     setModalOpen(true);
   };
 
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [modalOpen]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) return;
+    if (!name.trim() || !email.trim()) {
+      setSuccessMsg("نام و ایمیل سازمانی الزامی است.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setSuccessMsg("فرمت ایمیل وارد شده معتبر نیست.");
+      return;
+    }
 
     const payload = {
       id: editingMember ? editingMember.id : undefined,
@@ -686,11 +702,12 @@ export default function OrganizationMembersPage() {
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                              onClick={() => handleDelete(m.id)}
+                              disabled={m.id === profile.id}
+                              onClick={() => m.id !== profile.id && handleDelete(m.id)}
                               className="text-destructive focus:text-destructive"
                             >
                               <Trash2 className="w-3.5 h-3.5 ms-1" />
-                              حذف و اخراج از سازمان
+                              {m.id === profile.id ? "حساب کاربری شما (غیرقابل حذف)" : "حذف و اخراج از سازمان"}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -733,7 +750,7 @@ export default function OrganizationMembersPage() {
                 <p className="text-sm font-semibold text-emerald-500">{successMsg}</p>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4 text-xs sm:text-sm">
+              <form onSubmit={handleSubmit} noValidate className="space-y-4 text-xs sm:text-sm">
                 <div className="space-y-1.5">
                   <label className="font-semibold text-foreground">نام و نام خانوادگی</label>
                   <Input
@@ -774,6 +791,7 @@ export default function OrganizationMembersPage() {
                   <label className="font-semibold text-foreground">نقش در سازمان</label>
                   <Select
                     value={role}
+                    disabled={editingMember?.id === profile.id}
                     onValueChange={(val: "admin" | "member" | "intern") => setRole(val)}
                   >
                     <SelectTrigger className="bg-background">

@@ -113,10 +113,18 @@ export default function SwaggerDocsPage() {
     `;
     document.head.appendChild(styleEl);
 
+    const loadTimeout = setTimeout(() => {
+      // @ts-expect-error SwaggerUIBundle is global
+      if (!window.SwaggerUIBundle) {
+        setLoadError(true);
+      }
+    }, 10000);
+
     const scriptBundle = document.createElement("script");
     scriptBundle.src = "https://unpkg.com/swagger-ui-dist@5.18.2/swagger-ui-bundle.js";
     scriptBundle.async = true;
     scriptBundle.onload = () => {
+      clearTimeout(loadTimeout);
       // @ts-expect-error SwaggerUIBundle is global
       if (window.SwaggerUIBundle) {
         try {
@@ -136,10 +144,14 @@ export default function SwaggerDocsPage() {
         }
       }
     };
-    scriptBundle.onerror = () => setLoadError(true);
+    scriptBundle.onerror = () => {
+      clearTimeout(loadTimeout);
+      setLoadError(true);
+    };
     document.body.appendChild(scriptBundle);
 
     return () => {
+      clearTimeout(loadTimeout);
       if (document.head.contains(cssLink)) document.head.removeChild(cssLink);
       if (document.head.contains(styleEl)) document.head.removeChild(styleEl);
       if (document.body.contains(scriptBundle)) document.body.removeChild(scriptBundle);

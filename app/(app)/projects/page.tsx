@@ -563,15 +563,21 @@ export default function ProjectsPage() {
         <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--border)] bg-[var(--surface)] p-[48px] text-center">
           <Layers className="size-12 text-[var(--text-muted)] mb-3" />
           <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
-            پروژه‌ای با این مشخصات یافت نشد
+            {!isAdmin && projectsList.length === 0
+              ? "هنوز پروژه‌ای به حساب شما تخصیص داده نشده است"
+              : "پروژه‌ای با این مشخصات یافت نشد"}
           </h3>
           <p className="text-[13px] text-[var(--text-muted)] mt-1 max-w-sm">
-            می‌توانید فیلتر جستجو را پاک کنید {isAdmin ? "یا پروژه جدیدی بسازید." : "یا منتظر ایجاد پروژه توسط مدیر باشید."}
+            {!isAdmin && projectsList.length === 0
+              ? "ساخت پروژه جدید فقط در اختیار مدیرعامل است. پس از افزوده‌شدن به یک پروژه، اینجا نمایش داده می‌شود."
+              : `می‌توانید فیلتر جستجو را پاک کنید ${isAdmin ? "یا پروژه جدیدی بسازید." : "یا منتظر ایجاد پروژه توسط مدیر باشید."}`}
           </p>
           <div className="mt-4 flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => { setSearch(""); setStatusFilter("all"); }}>
-              پاک کردن فیلترها
-            </Button>
+            {(search || statusFilter !== "all") && (
+              <Button variant="outline" size="sm" onClick={() => { setSearch(""); setStatusFilter("all"); }}>
+                پاک کردن فیلترها
+              </Button>
+            )}
             {isAdmin && (
               <Button size="sm" onClick={() => setCreateOpen(true)}>
                 ساخت پروژه جدید
@@ -585,17 +591,19 @@ export default function ProjectsPage() {
             const isCompleted = project.status === "completed" || project.status === "archived";
 
             return (
-              <Link
+              <div
                 key={project.id}
-                href={`/projects/${project.key}`}
-                className="group rounded-[10px] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] hover:-translate-y-1 hover:shadow-md"
+                className="group relative rounded-[10px] transition-all duration-200 hover:-translate-y-1 hover:shadow-md"
               >
                 <Card className={`h-full border-[var(--border)] bg-[var(--surface)] group-hover:border-[var(--primary)] transition-all ${
                   isCompleted ? "border-emerald-500/30 bg-emerald-500/[0.03]" : ""
                 }`}>
                   <CardHeader className="pb-[12px]">
                     <div className="flex items-start justify-between gap-[12px]">
-                      <div className="min-w-0 flex-1">
+                      <Link
+                        href={`/projects/${project.key}`}
+                        className="min-w-0 flex-1 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                      >
                         <CardTitle className="flex items-center gap-[8px] text-[16px]">
                           <span className={`rounded-[6px] px-[7px] py-[2px] text-[11px] font-mono font-bold text-white uppercase ${
                             isCompleted ? "bg-emerald-600" : "bg-[var(--primary)]"
@@ -607,7 +615,7 @@ export default function ProjectsPage() {
                         <CardDescription className="mt-[6px] line-clamp-2 text-[13px]">
                           {project.description || "بدون توضیحات ثبت‌شده"}
                         </CardDescription>
-                      </div>
+                      </Link>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {isAdmin && (
                           <>
@@ -615,12 +623,9 @@ export default function ProjectsPage() {
                               <button
                                 type="button"
                                 title="بازیابی به پروژه‌های فعال (مخصوص کارفرما)"
-                                className="p-1.5 rounded-[6px] text-indigo-500 hover:text-indigo-600 hover:bg-indigo-500/10 transition-colors"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  handleRestoreProject(project);
-                                }}
+                                aria-label="بازیابی پروژه"
+                                className="p-1.5 rounded-[6px] text-indigo-500 hover:text-indigo-600 hover:bg-indigo-500/10 transition-colors cursor-pointer"
+                                onClick={() => handleRestoreProject(project)}
                               >
                                 <RotateCcw className="size-4" />
                               </button>
@@ -628,12 +633,9 @@ export default function ProjectsPage() {
                               <button
                                 type="button"
                                 title="تکمیل پروژه و انتقال به بایگانی توسط کارفرما"
-                                className="p-1.5 rounded-[6px] text-emerald-500 hover:text-emerald-600 hover:bg-emerald-500/10 transition-colors"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  handleCompleteProject(project);
-                                }}
+                                aria-label="تکمیل پروژه"
+                                className="p-1.5 rounded-[6px] text-emerald-500 hover:text-emerald-600 hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                                onClick={() => handleCompleteProject(project)}
                               >
                                 <CheckCircle2 className="size-4" />
                               </button>
@@ -642,10 +644,9 @@ export default function ProjectsPage() {
                             <button
                               type="button"
                               title="حذف پروژه (مخصوص مدیرعامل)"
-                              className="p-1.5 rounded-[6px] text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
+                              aria-label="حذف پروژه"
+                              className="p-1.5 rounded-[6px] text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+                              onClick={() => {
                                 setDeleteError("");
                                 setDeleteConfirmText("");
                                 setProjectToDelete(project);
@@ -659,6 +660,7 @@ export default function ProjectsPage() {
                       </div>
                     </div>
                   </CardHeader>
+                  <Link href={`/projects/${project.key}`} className="block focus-visible:outline-none">
                   <CardContent className="space-y-[12px]">
                     <div className="flex flex-wrap items-center gap-[6px]">
                       {isCompleted ? (
@@ -670,21 +672,6 @@ export default function ProjectsPage() {
                         <Badge variant="secondary" className="text-[11px]">
                           {PROJECT_STATUS_LABEL[project.status]}
                         </Badge>
-                      )}
-
-                      {isAdmin && !isCompleted && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            handleCompleteProject(project);
-                          }}
-                          className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-[6px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition-all shadow-2xs"
-                        >
-                          <CheckCircle2 className="size-3 text-emerald-500" />
-                          <span>تکمیل پروژه (کارفرما)</span>
-                        </button>
                       )}
 
                       <Badge
@@ -733,8 +720,9 @@ export default function ProjectsPage() {
                     </span>
                   </div>
                 </CardContent>
+                </Link>
               </Card>
-            </Link>
+            </div>
           );
         })}
       </div>

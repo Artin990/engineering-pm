@@ -44,7 +44,7 @@ export function Sidebar() {
     setCurrentProject(getProjectByKey(currentKey));
   }, [currentKey]);
 
-  const { profile, logout, isAdmin } = useUserRole();
+  const { profile, logout, isAdmin, isLoading } = useUserRole();
   const { t, locale, dir } = useI18n();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -406,8 +406,17 @@ export function Sidebar() {
                 )}
               </span>
               <div className="flex flex-col min-w-0">
-                <span className="text-[12px] font-medium text-[var(--text-primary)] truncate">{profile.name}</span>
-                <span className="text-[10px] text-[var(--text-muted)] truncate">{profile.roleTitle}</span>
+                {isLoading ? (
+                  <>
+                    <span className="h-3 w-20 rounded bg-[var(--border)] animate-pulse" />
+                    <span className="h-2.5 w-14 rounded bg-[var(--border)]/70 animate-pulse mt-1" />
+                  </>
+                ) : (
+                  <>
+                    <span className="text-[12px] font-medium text-[var(--text-primary)] truncate">{profile.name}</span>
+                    <span className="text-[10px] text-[var(--text-muted)] truncate">{profile.roleTitle}</span>
+                  </>
+                )}
               </div>
             </Link>
             <div className="flex items-center gap-1.5 shrink-0 ms-1">

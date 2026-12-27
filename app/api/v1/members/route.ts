@@ -130,6 +130,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (targetProfile.id === session.profileId && role !== "admin" && role !== "owner") {
+      return NextResponse.json(
+        { error: "مدیرعامل نمی‌تواند نقش مدیریتی خود را تنزل دهد." },
+        { status: 400 }
+      );
+    }
+
     const [updated] = await db
       .update(profiles)
       .set({
@@ -191,6 +198,12 @@ export async function DELETE(request: NextRequest) {
     const memberId = searchParams.get("id");
     if (!memberId || !UUID_REGEX.test(memberId)) {
       return NextResponse.json({ error: "شناسه عضو نامعتبر است." }, { status: 400 });
+    }
+    if (memberId === session.profileId) {
+      return NextResponse.json(
+        { error: "امکان حذف حساب کاربری خودتان از سازمان وجود ندارد." },
+        { status: 400 }
+      );
     }
 
     const [adminWs] = await db

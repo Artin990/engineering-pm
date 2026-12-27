@@ -397,6 +397,9 @@ export async function removeOrgMemberAction(
     if (!isUserAdminEmail(userEmail)) {
       return { ok: false, error: "تنها مدیرعامل مجاز به حذف اعضا از سازمان است." };
     }
+    if (targetUserId === session.profileId) {
+      return { ok: false, error: "امکان حذف حساب کاربری خودتان از سازمان وجود ندارد." };
+    }
 
     // یافتن ورک‌اسپیس مدیرعامل و حذف فقط از همان ورک‌اسپیس
     const [adminWs] = await db

@@ -192,7 +192,7 @@ export const openApiSpec = {
     "/api/v1/projects/{key}/archive": {
       post: {
         tags: ["Projects & Lifecycle"],
-        summary: "تایید نهایی و بایگانی پروژه تکمیل‌شده (US7)",
+        summary: "تایید نهایی و بایگانی پروژه تکمیل‌شده",
         description: "تغییر وضعیت پروژه به archived و ثبت در بورد انجام‌شده‌ها پس از تایید مدیرعامل/کارفرما.",
         parameters: [
           {
@@ -238,7 +238,7 @@ export const openApiSpec = {
       },
       post: {
         tags: ["Project Members & RBAC"],
-        summary: "تخصیص عضو با نقش مشخص به پروژه (US5)",
+        summary: "تخصیص عضو با نقش مشخص به پروژه",
         parameters: [
           {
             name: "key",
