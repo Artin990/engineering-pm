@@ -3,164 +3,135 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ======================================================
-   Theme-aware Logo Rules (Explicit fallback for all browsers)
+   Theme-aware Logo Rules
    ====================================================== */
 html.dark .logo-light {
   display: none !important;
 }
-
 html.dark .logo-dark {
   display: block !important;
 }
-
 html:not(.dark) .logo-dark {
   display: none !important;
 }
-
 html:not(.dark) .logo-light {
   display: block !important;
 }
 
 /* ======================================================
-   Peyda Web Font Declarations (woff2, woff, ttf)
+   Estedad Static Web Font Declarations (Persian)
    ====================================================== */
-
 @font-face {
-  font-family: "Peyda";
-  src: url("/fonts/PeydaWeb/woff2/peydaWeb-light.woff2") format("woff2"),
-       url("/fonts/PeydaWeb/woff/peydaWeb-light.woff") format("woff"),
-       url("/fonts/PeydaWeb/peyda-light.ttf") format("truetype");
+  font-family: "Estedad";
+  src: url("/fonts/Estedad/Estedad-Light.ttf") format("truetype");
   font-weight: 300;
   font-style: normal;
   font-display: swap;
 }
-
 @font-face {
-  font-family: "Peyda";
-  src: url("/fonts/PeydaWeb/woff2/PeydaWeb-Regular.woff2") format("woff2"),
-       url("/fonts/PeydaWeb/woff/PeydaWeb-Regular.woff") format("woff"),
-       url("/fonts/PeydaWeb/Peyda-Regular.ttf") format("truetype");
+  font-family: "Estedad";
+  src: url("/fonts/Estedad/Estedad-Regular.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
-
 @font-face {
-  font-family: "Peyda";
-  src: url("/fonts/PeydaWeb/woff2/PeydaWeb-Medium.woff2") format("woff2"),
-       url("/fonts/PeydaWeb/woff/PeydaWeb-Medium.woff") format("woff"),
-       url("/fonts/PeydaWeb/Peyda-Medium.ttf") format("truetype");
+  font-family: "Estedad";
+  src: url("/fonts/Estedad/Estedad-Medium.ttf") format("truetype");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
-
 @font-face {
-  font-family: "Peyda";
-  src: url("/fonts/PeydaWeb/woff2/PeydaWeb-SemiBold.woff2") format("woff2"),
-       url("/fonts/PeydaWeb/woff/PeydaWeb-SemiBold.woff") format("woff"),
-       url("/fonts/PeydaWeb/Peyda-SemiBold.ttf") format("truetype");
+  font-family: "Estedad";
+  src: url("/fonts/Estedad/Estedad-SemiBold.ttf") format("truetype");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
-
 @font-face {
-  font-family: "Peyda";
-  src: url("/fonts/PeydaWeb/woff2/PeydaWeb-Bold.woff2") format("woff2"),
-       url("/fonts/PeydaWeb/woff/PeydaWeb-Bold.woff") format("woff"),
-       url("/fonts/PeydaWeb/Peyda-Bold.ttf") format("truetype");
+  font-family: "Estedad";
+  src: url("/fonts/Estedad/Estedad-Bold.ttf") format("truetype");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
-
 @font-face {
-  font-family: "Peyda";
-  src: url("/fonts/PeydaWeb/woff2/PeydaWeb-ExtraBold.woff2") format("woff2"),
-       url("/fonts/PeydaWeb/woff/PeydaWeb-ExtraBold.woff") format("woff"),
-       url("/fonts/PeydaWeb/Peyda-ExtraBold.ttf") format("truetype");
+  font-family: "Estedad";
+  src: url("/fonts/Estedad/Estedad-ExtraBold.ttf") format("truetype");
   font-weight: 800;
   font-style: normal;
   font-display: swap;
 }
-
 @font-face {
-  font-family: "Peyda";
-  src: url("/fonts/PeydaWeb/woff2/PeydaWeb-Black.woff2") format("woff2"),
-       url("/fonts/PeydaWeb/woff/PeydaWeb-Black.woff") format("woff"),
-       url("/fonts/PeydaWeb/Peyda-Black.ttf") format("truetype");
+  font-family: "Estedad";
+  src: url("/fonts/Estedad/Estedad-Black.ttf") format("truetype");
   font-weight: 900;
   font-style: normal;
   font-display: swap;
 }
 
 /* ======================================================
-   FlowDeck — Warm Obsidian + Sunset Orange + Emerald Mint
-   Design Tokens & Mathematically Nested Squircle Radii
+   FlowDeck — Deep Obsidian + Steel Mist + Golden Amber
+   Mathematically Nested Squircle Corner Radii
    ====================================================== */
 
 :root {
-  --background: #f4f1ec;
+  --background: #f2f4f7;
   --surface: #ffffff;
-  --surface-raised: #ebe6de;
-  --bg-shell: #ebe6de;
-  --bg-rail: #f9f7f3;
+  --surface-raised: #e6eaf0;
+  --bg-shell: #e9ecf2;
+  --bg-canvas: #f2f4f7;
   --bg-card: #ffffff;
-  --bg-recessed: #f0ece5;
-  --text-primary: #14110e;
-  --text-secondary: #3c3630;
-  --text-emphasis: #1f1b17;
-  --text-muted: #787067;
-  --border: rgba(20, 17, 14, 0.1);
-  --border-hairline: rgba(20, 17, 14, 0.08);
-  --border-strong: rgba(20, 17, 14, 0.16);
-  --primary: #ff6a1a;
-  --primary-bright: #ff823a;
-  --primary-deep: #d94e0c;
-  --primary-hover: #f97316;
-  --emerald: #10b981;
-  --emerald-bright: #22c58b;
-  --focus-ring: #ff6a1a;
+  --bg-recessed: #eef1f5;
+  --text-primary: #0f1217;
+  --text-secondary: #3b4250;
+  --text-emphasis: #1a1f28;
+  --text-muted: #6c7586;
+  --border: rgba(15, 18, 23, 0.1);
+  --border-hairline: rgba(15, 18, 23, 0.08);
+  --border-strong: rgba(15, 18, 23, 0.16);
+  --primary: #e59318;
+  --primary-hover: #f5ab35;
+  --accent-gold: #f5b841;
+  --accent-steel: #6d849f;
+  --focus-ring: #6d849f;
 
-  /* Nested Corner Radii Math:
-     R_outer = R_inner + padding/gap */
+  /* Nested Corner Radii Math: R_outer = R_inner + padding/gap */
   --r-shell: 28px;
-  --r-card: 22px;     /* 28 - 6 */
-  --r-inner: 16px;    /* 22 - 6 */
-  --r-control: 12px;  /* 16 - 4 */
+  --r-card: 22px;
+  --r-inner: 16px;
+  --r-control: 12px;
   --r-chip: 9px;
   --radius: 12px;
 
-  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 12px 30px -12px rgba(15, 18, 23, 0.18);
 }
 
 .dark {
-  --background: #0a0806;
-  --surface: #15120f;
-  --surface-raised: #1e1a16;
-  --bg-shell: #0a0806;
-  --bg-rail: #0f0c09;
-  --bg-card: #15120f;
-  --bg-recessed: #1c1814;
-  --text-primary: #f7f4f0;
-  --text-secondary: #c9c2ba;
-  --text-emphasis: #ede8e2;
-  --text-muted: #8b8279;
+  --background: #050507;
+  --surface: #0d0f14;
+  --surface-raised: #161920;
+  --bg-shell: #050507;
+  --bg-canvas: #07080b;
+  --bg-card: #0c0e13;
+  --bg-recessed: #13161d;
+  --text-primary: #f6f7f9;
+  --text-secondary: #b7beca;
+  --text-emphasis: #e7eaf0;
+  --text-muted: #767f8e;
   --border: rgba(255, 255, 255, 0.08);
-  --border-hairline: rgba(255, 255, 255, 0.07);
+  --border-hairline: rgba(255, 255, 255, 0.075);
   --border-strong: rgba(255, 255, 255, 0.15);
-  --primary: #ff6a1a;
-  --primary-bright: #ff823a;
-  --primary-deep: #d94e0c;
-  --primary-hover: #ff7b2e;
-  --emerald: #22c58b;
-  --emerald-bright: #34d399;
-  --focus-ring: #ff7b2e;
+  --primary: #f5b841;
+  --primary-hover: #ffcb63;
+  --accent-gold: #f5b841;
+  --accent-steel: #9db0c7;
+  --focus-ring: #9db0c7;
 }
 
 /* ======================================================
-   Squircle Geometry & Surface Components
+   Signature Glowing Surfaces & Squircle Geometry
    ====================================================== */
 
 .fd-shell {
@@ -173,58 +144,17 @@ html:not(.dark) .logo-light {
   border: 1px solid var(--border-hairline);
   border-radius: var(--r-card);
   corner-shape: squircle;
-  background-image: radial-gradient(
-    110% 80% at 50% 0%,
-    rgba(255, 130, 58, 0.045) 0%,
-    transparent 62%
-  );
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
-}
-
-.dark .fd-card {
-  background-image: radial-gradient(
-    110% 85% at 50% 0%,
-    rgba(255, 120, 48, 0.055) 0%,
-    transparent 58%
-  );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 20px 44px -28px rgba(0, 0, 0, 0.8);
-}
-
-.fd-card-orange {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-card);
-  corner-shape: squircle;
-  border: 1px solid rgba(255, 155, 84, 0.25);
-  background:
-    radial-gradient(95% 80% at 15% 5%, rgba(255, 160, 74, 0.92) 0%, rgba(232, 92, 18, 0.78) 42%, rgba(56, 26, 10, 0.96) 82%, #18110c 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 214, 170, 0.35),
-    0 24px 48px -24px rgba(255, 106, 26, 0.38);
-}
-
-.fd-card-amber {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-inner);
-  corner-shape: squircle;
-  border: 1px solid rgba(255, 164, 92, 0.24);
-  background:
-    radial-gradient(120% 85% at 50% -10%, rgba(255, 158, 72, 0.95) 0%, rgba(226, 98, 22, 0.82) 38%, rgba(62, 30, 12, 0.92) 74%, #17120e 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 220, 180, 0.35);
 }
 
 .fd-inner {
-  background-color: rgba(255, 255, 255, 0.032);
+  background-color: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-hairline);
   border-radius: var(--r-inner);
   corner-shape: squircle;
 }
 
 html:not(.dark) .fd-inner {
-  background-color: rgba(20, 17, 14, 0.035);
+  background-color: rgba(15, 18, 23, 0.035);
 }
 
 .fd-control {
@@ -237,88 +167,118 @@ html:not(.dark) .fd-inner {
   corner-shape: squircle;
 }
 
-.fd-rail-active {
-  border-radius: var(--r-control);
+/* Card 1: Deep black with luminous corner beam (golden-white spotlight + cool steel rim) */
+.fd-card-spotlight {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-card);
   corner-shape: squircle;
-  background: linear-gradient(145deg, #ff8842 0%, #f05a14 100%);
-  color: #ffffff !important;
+  border: 1px solid rgba(173, 198, 224, 0.16);
+  background:
+    radial-gradient(65% 58% at 88% 18%, rgba(255, 240, 196, 0.92) 0%, rgba(235, 152, 24, 0.52) 24%, rgba(56, 32, 6, 0.25) 48%, transparent 72%),
+    radial-gradient(75% 75% at 15% 10%, rgba(145, 175, 212, 0.26) 0%, transparent 60%),
+    radial-gradient(85% 65% at 75% 100%, rgba(125, 156, 196, 0.28) 0%, transparent 65%),
+    #06070a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Card 2: Rich luminous golden-amber atmospheric card */
+.fd-card-gold {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  corner-shape: squircle;
+  border: 1px solid rgba(255, 212, 128, 0.26);
+  background:
+    radial-gradient(90% 85% at 62% 38%, rgba(255, 232, 140, 0.92) 0%, rgba(242, 158, 28, 0.85) 38%, rgba(138, 60, 8, 0.9) 74%, #2d1103 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 225, 195, 0.45),
-    0 10px 24px -6px rgba(255, 106, 26, 0.62);
+    inset 0 1px 0 rgba(255, 244, 200, 0.35),
+    0 20px 50px -24px rgba(245, 166, 35, 0.38);
 }
 
-.fd-btn-orange {
-  border-radius: var(--r-control);
+/* Card 3: Deep black with steel-blue mist across top */
+.fd-card-steel {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-card);
   corner-shape: squircle;
-  background: linear-gradient(135deg, #ff8842 0%, #ee5b14 100%);
-  color: #ffffff;
-  font-weight: 700;
-  border: 1px solid rgba(255, 184, 130, 0.3);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 232, 210, 0.38),
-    0 10px 24px -10px rgba(255, 106, 26, 0.72);
-  transition: transform 150ms ease, filter 150ms ease, box-shadow 150ms ease;
+  border: 1px solid rgba(173, 198, 224, 0.14);
+  background:
+    radial-gradient(95% 70% at 55% 0%, rgba(138, 168, 205, 0.24) 0%, rgba(72, 92, 118, 0.1) 48%, transparent 78%),
+    #07080c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
-.fd-btn-orange:hover {
-  filter: brightness(1.06);
-}
-
-.fd-btn-orange:active {
-  transform: scale(0.985);
-}
-
-.fd-btn-glass {
-  border-radius: var(--r-control);
+/* Bottom Timeline Card */
+.fd-card-timeline {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-card);
   corner-shape: squircle;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #f7f4f0;
-  font-weight: 600;
-  backdrop-filter: blur(10px);
-  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(80% 60% at 50% 0%, rgba(255, 255, 255, 0.03) 0%, transparent 70%),
+    #0d0f13;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-.fd-btn-glass:hover {
-  background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(255, 255, 255, 0.22);
-}
-
-.fd-btn-glass:active {
-  transform: scale(0.985);
-}
-
-.fd-btn-white {
-  border-radius: var(--r-control);
-  corner-shape: squircle;
+html:not(.dark) .fd-card-timeline,
+html:not(.dark) .fd-card-steel {
   background: #ffffff;
-  color: #120e0b;
+  border-color: rgba(15, 18, 23, 0.09);
+  box-shadow: 0 8px 26px -14px rgba(15, 18, 23, 0.12);
+}
+
+/* Frosted white CTA pill */
+.fd-btn-white {
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #0b0d12;
   font-weight: 700;
-  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 8px 24px -10px rgba(255, 255, 255, 0.35);
   transition: transform 150ms ease, background-color 150ms ease;
 }
-
 .fd-btn-white:hover {
-  background: #f3efe9;
+  background: #eceef2;
 }
-
 .fd-btn-white:active {
   transform: scale(0.985);
 }
 
-.fd-emerald-pill {
-  background: rgba(34, 197, 139, 0.14);
-  color: #34d399;
-  border: 1px solid rgba(34, 197, 139, 0.26);
+/* Steel-slate gradient pill CTA (matches "Customize" button in reference) */
+.fd-btn-steel {
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #9eb0c6 0%, #5e6d80 100%);
+  color: #0b0d12;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 10px 24px -12px rgba(140, 168, 200, 0.5);
+  transition: transform 150ms ease, filter 150ms ease;
+}
+.fd-btn-steel:hover {
+  filter: brightness(1.07);
+}
+.fd-btn-steel:active {
+  transform: scale(0.985);
 }
 
-.fd-orange-pill {
-  background: rgba(255, 106, 26, 0.14);
-  color: #ff9457;
-  border: 1px solid rgba(255, 106, 26, 0.26);
+/* Dark glass secondary pill */
+.fd-btn-glass {
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e7eaf0;
+  font-weight: 600;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.fd-btn-glass:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
-/* Smooth page entrance (clears transform at end so fixed modals are never trapped) */
+/* Subtle horizontal entrance */
 @keyframes fdPageIn {
   0% {
     opacity: 0;
@@ -341,7 +301,7 @@ html:not(.dark) .fd-inner {
 }
 
 /* ======================================================
-   Base styles
+   Dual-Language Typography (Plus Jakarta Sans + Estedad)
    ====================================================== */
 
 *,
@@ -350,29 +310,22 @@ html:not(.dark) .fd-inner {
   box-sizing: border-box;
 }
 
-html,
-body,
-button,
-input,
-optgroup,
-select,
-textarea,
-table,
-th,
-td,
-span,
-p,
-div,
-h1, h2, h3, h4, h5, h6,
-label,
-code,
-pre,
-kbd {
-  font-family: var(--font-peyda), "Peyda", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  letter-spacing: 0;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  font-feature-settings: "ss01" on, "ss02" on, "cv01" on;
+html[lang="en"],
+html[lang="en"] body,
+html[lang="en"] button,
+html[lang="en"] input,
+html[lang="en"] select,
+html[lang="en"] textarea {
+  font-family: var(--font-english), "Plus Jakarta Sans", "Estedad", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+html[lang="fa"],
+html[lang="fa"] body,
+html[lang="fa"] button,
+html[lang="fa"] input,
+html[lang="fa"] select,
+html[lang="fa"] textarea {
+  font-family: "Estedad", var(--font-english), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 body {
@@ -381,63 +334,51 @@ body {
   color: var(--text-primary);
   font-size: 14px;
   font-weight: 500;
-  line-height: 1.75;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Ensure numbers in any container always use Peyda */
 .font-mono,
-.font-sans,
-[class*="font-mono"],
-[class*="font-sans"] {
-  font-family: var(--font-peyda), "Peyda", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  font-feature-settings: "ss01" on, "ss02" on, "cv01" on;
+code,
+pre,
+kbd {
+  font-family: var(--font-mono-code), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace !important;
 }
 
-/* RTL Form Controls & Inputs */
-input, textarea, select {
+/* Direction-aware inputs */
+html[dir="rtl"] input,
+html[dir="rtl"] textarea,
+html[dir="rtl"] select {
   direction: rtl;
   text-align: right;
 }
 
-input::placeholder,
-textarea::placeholder,
-input::-webkit-input-placeholder,
-textarea::-webkit-input-placeholder,
-input::-moz-placeholder,
-textarea::-moz-placeholder {
-  color: var(--text-muted);
-  opacity: 0.85;
-  text-align: right !important;
-  direction: rtl !important;
+html[dir="ltr"] input,
+html[dir="ltr"] textarea,
+html[dir="ltr"] select {
+  direction: ltr;
+  text-align: left;
 }
 
-/* Specific LTR override when strictly requested */
 .force-ltr {
   direction: ltr !important;
   text-align: left !important;
 }
 
-.force-ltr::placeholder {
-  direction: ltr !important;
-  text-align: left !important;
-}
-
-/* Custom modern scrollbars */
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.14);
   border-radius: 9999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.24);
 }
@@ -448,7 +389,7 @@ textarea::-moz-placeholder {
   outline-offset: 2px;
 }
 
-/* Apply squircle smoothly to shared Tailwind rounded utilities */
+/* Apply squircle smoothly to Tailwind rounded utilities */
 .rounded-3xl {
   border-radius: var(--r-shell);
   corner-shape: squircle;
@@ -466,14 +407,9 @@ textarea::-moz-placeholder {
   corner-shape: squircle;
 }
 
-/* ======================================================
-   Tailwind v4 theme extension
-   ====================================================== */
-
 @theme {
-  --font-sans: var(--font-peyda), "Peyda", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-peyda: var(--font-peyda), "Peyda", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: var(--font-peyda), "Peyda", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-english), "Estedad", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-mono-code), "JetBrains Mono", monospace;
 
   --color-background: var(--background);
   --color-surface: var(--surface);
@@ -495,57 +431,10 @@ textarea::-moz-placeholder {
   --shadow-md: var(--shadow-md);
 }
 
-/* ======================================================
-   Print & PDF Export Styling (A4 Portrait)
-   ====================================================== */
 @media print {
-  @page {
-    size: A4 portrait;
-    margin: 10mm 12mm 10mm 12mm;
-  }
-
-  body {
-    background-color: #ffffff !important;
-    color: #111827 !important;
-    font-size: 11pt !important;
-    line-height: 1.5 !important;
-  }
-
-  aside,
-  header:not(.print-header),
-  nav,
-  button:not(.print-include),
-  .no-print,
-  [data-no-print="true"] {
-    display: none !important;
-  }
-
-  .print-only {
-    display: block !important;
-  }
-
-  .print-container {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: none !important;
-    box-shadow: none !important;
-    background: #ffffff !important;
-    color: #111827 !important;
-  }
-
-  .print-page-break {
-    page-break-after: always;
-    break-after: page;
-  }
-
-  .print-avoid-break {
-    page-break-inside: avoid;
-    break-inside: avoid;
-  }
+  @page { size: A4 portrait; margin: 10mm 12mm; }
+  body { background: #fff !important; color: #111827 !important; }
+  aside, header:not(.print-header), nav, button:not(.print-include), .no-print { display: none !important; }
+  .print-only { display: block !important; }
 }
-
-.print-only {
-  display: none;
-}
+.print-only { display: none; }

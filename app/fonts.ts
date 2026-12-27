@@ -1,51 +1,19 @@
-import localFont from "next/font/local";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 
 /**
- * فونت اختصاصی Peyda Web بارگذاری شده از فایل‌های محلی woff2
+ * English geometric grotesk font (matches the crisp reference dashboard).
+ * Paired with local Estedad static fonts loaded via @font-face in globals.css for Persian.
  */
-export const peyda = localFont({
-  src: [
-    {
-      path: "./fonts/PeydaWeb/woff2/peydaWeb-extralight.woff2",
-      weight: "200",
-      style: "normal",
-    },
-    {
-      path: "./fonts/PeydaWeb/woff2/peydaWeb-light.woff2",
-      weight: "300",
-      style: "normal",
-    },
-    {
-      path: "./fonts/PeydaWeb/woff2/PeydaWeb-Regular.woff2",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "./fonts/PeydaWeb/woff2/PeydaWeb-Medium.woff2",
-      weight: "500",
-      style: "normal",
-    },
-    {
-      path: "./fonts/PeydaWeb/woff2/PeydaWeb-SemiBold.woff2",
-      weight: "600",
-      style: "normal",
-    },
-    {
-      path: "./fonts/PeydaWeb/woff2/PeydaWeb-Bold.woff2",
-      weight: "700",
-      style: "normal",
-    },
-    {
-      path: "./fonts/PeydaWeb/woff2/PeydaWeb-ExtraBold.woff2",
-      weight: "800",
-      style: "normal",
-    },
-    {
-      path: "./fonts/PeydaWeb/woff2/PeydaWeb-Black.woff2",
-      weight: "900",
-      style: "normal",
-    },
-  ],
-  variable: "--font-peyda",
+export const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700", "800"],
+  variable: "--font-english",
+  display: "swap",
+});
+
+export const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-mono-code",
   display: "swap",
 });

@@ -5,39 +5,25 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
-  Search,
-  RefreshCw,
-  Bell,
-  Moon,
-  Sun,
-  ChevronDown,
   Plus,
+  RefreshCw,
+  ArrowLeft,
+  ArrowRight,
+  Search,
   X,
   AlertCircle,
   CheckCircle2,
   RotateCcw,
   Trash2,
   Award,
-  ArrowUpLeft,
-  ArrowDownRight,
   Layers,
-  Calendar,
-  Cpu,
+  CheckSquare,
   FolderKanban,
-  ArrowUpDown,
+  FileCode2,
 } from "lucide-react";
-import {
-  AreaChart,
-  Area,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { useTheme } from "next-themes";
 
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { JalaliDatePicker } from "@/components/ui/jalali-date-picker";
 import {
   PROJECT_HEALTH_LABEL,
@@ -61,33 +47,9 @@ interface ApiProjectItem {
   targetDate?: string | null;
 }
 
-interface AreaTooltipProps {
-  active?: boolean;
-  payload?: Array<{ value?: number; payload?: { label: string; key: string; status: string } }>;
-}
-
-function CustomAreaTooltip({ active, payload }: AreaTooltipProps) {
-  if (!active || !payload || payload.length === 0) return null;
-  const item = payload[0];
-  const val = typeof item?.value === "number" ? item.value : 0;
-  const meta = item?.payload;
-  return (
-    <div className="rounded-xl bg-white px-3 py-2 text-[#120e0b] shadow-[0_14px_30px_-8px_rgba(0,0,0,0.65)] border border-black/5">
-      <div className="flex items-center justify-between gap-3 text-[10px] font-medium text-[#78716c]">
-        <span>{meta?.key || meta?.label}</span>
-        <span>↗</span>
-      </div>
-      <div className="mt-0.5 text-[13px] font-extrabold tabular-nums">
-        {faNumber(Math.round(val))}٪ پیشرفت
-      </div>
-    </div>
-  );
-}
-
 export default function ProjectsPage() {
-  const { isAdmin, profile } = useUserRole();
+  const { isAdmin } = useUserRole();
   const { locale, dir } = useI18n();
-  const { resolvedTheme, setTheme } = useTheme();
 
   const [mounted, setMounted] = useState(false);
   const [projectsList, setProjectsList] = useState<Project[]>([]);
@@ -95,9 +57,7 @@ export default function ProjectsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<"progress" | "name">("progress");
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [showAllRows, setShowAllRows] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
@@ -111,7 +71,7 @@ export default function ProjectsPage() {
   const [completeSuccessMsg, setCompleteSuccessMsg] = useState("");
   const [completeError, setCompleteError] = useState("");
 
-  // New project form state
+  // Create form state
   const [name, setName] = useState("");
   const [key, setKey] = useState("");
   const [description, setDescription] = useState("");
@@ -121,7 +81,6 @@ export default function ProjectsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const hasHydratedCacheRef = useRef(false);
   const globalChannelRef = useRef<ReturnType<ReturnType<typeof createClient>["channel"]> | null>(null);
 
@@ -129,13 +88,8 @@ export default function ProjectsPage() {
     setMounted(true);
   }, []);
 
-  // Keyboard shortcut (Cmd/Ctrl + Space or K) focuses search
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && (e.key.toLowerCase() === "k" || e.code === "Space")) {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      }
       if (e.key === "Escape") {
         setCreateOpen(false);
         if (!isDeleting) setProjectToDelete(null);
@@ -241,7 +195,7 @@ export default function ProjectsPage() {
         }
       }
     } catch {
-      // Fallback to local cache
+      // Fallback to cache
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -314,7 +268,9 @@ export default function ProjectsPage() {
           )
         );
         setCompleteSuccessMsg(
-          `پروژه «${projectToComplete.name}» با موفقیت تایید و به تکمیل‌شده‌ها منتقل شد.`
+          locale === "fa"
+            ? `پروژه «${projectToComplete.name}» با موفقیت تایید و به تکمیل‌شده‌ها منتقل شد.`
+            : `Project "${projectToComplete.name}" marked as completed.`
         );
         setTimeout(() => setCompleteSuccessMsg(""), 4500);
         setProjectToComplete(null);
@@ -349,7 +305,11 @@ export default function ProjectsPage() {
               : p
           )
         );
-        setCompleteSuccessMsg(`پروژه «${project.name}» به پروژه‌های فعال بازگردانده شد.`);
+        setCompleteSuccessMsg(
+          locale === "fa"
+            ? `پروژه «${project.name}» به پروژه‌های فعال بازگردانده شد.`
+            : `Project "${project.name}" restored to active.`
+        );
         setTimeout(() => setCompleteSuccessMsg(""), 4000);
         fetchProjects(true);
       }
@@ -470,7 +430,7 @@ export default function ProjectsPage() {
         return;
       }
     } catch {
-      // Offline fallback already saved locally
+      // Offline fallback saved locally
     }
 
     globalChannelRef.current?.send({
@@ -490,10 +450,10 @@ export default function ProjectsPage() {
     setCreateOpen(false);
   };
 
-  // Real derived metrics (zero fabricated values)
+  // Real derived data (zero fabricated values)
   const filteredProjects = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = projectsList.filter((p) => {
+    return projectsList.filter((p) => {
       const matchSearch =
         !q ||
         p.name.toLowerCase().includes(q) ||
@@ -509,10 +469,7 @@ export default function ProjectsPage() {
               : p.status === statusFilter;
       return matchSearch && matchStatus;
     });
-    return [...list].sort((a, b) =>
-      sortBy === "progress" ? b.progress - a.progress : a.name.localeCompare(b.name, "fa")
-    );
-  }, [projectsList, search, statusFilter, sortBy]);
+  }, [projectsList, search, statusFilter]);
 
   const activeProjects = useMemo(
     () => projectsList.filter((p) => p.status === "active" || p.status === "planning"),
@@ -532,13 +489,10 @@ export default function ProjectsPage() {
   const totalOpenTasks = useMemo(
     () =>
       projectsList.reduce(
-        (acc, p) => acc + (p.counts?.todo || 0) + (p.counts?.inProgress || 0) + (p.counts?.inReview || 0),
+        (acc, p) =>
+          acc + (p.counts?.todo || 0) + (p.counts?.inProgress || 0) + (p.counts?.inReview || 0),
         0
       ),
-    [projectsList]
-  );
-  const totalDoneTasks = useMemo(
-    () => projectsList.reduce((acc, p) => acc + (p.counts?.done || 0), 0),
     [projectsList]
   );
   const blockedCount = useMemo(
@@ -546,140 +500,134 @@ export default function ProjectsPage() {
     [projectsList]
   );
 
-  // Stacked deck (up to 3 real projects)
-  const deckProjects = useMemo(() => {
-    if (filteredProjects.length === 0) return [];
-    const activeIdx = selectedKey
-      ? filteredProjects.findIndex((p) => p.key === selectedKey)
-      : 0;
-    const frontIdx = activeIdx >= 0 ? activeIdx : 0;
-    const front = filteredProjects[frontIdx];
-    const others = filteredProjects.filter((_, i) => i !== frontIdx).slice(0, 2);
-    return [front, ...others];
-  }, [filteredProjects, selectedKey]);
+  const safeIndex =
+    filteredProjects.length > 0 ? selectedIndex % filteredProjects.length : 0;
+  const focusedProject = filteredProjects[safeIndex] || null;
 
-  const activeProject = deckProjects[0] || null;
+  const peakProject = useMemo(() => {
+    if (projectsList.length === 0) return null;
+    return [...projectsList].sort((a, b) => (b.progress || 0) - (a.progress || 0))[0];
+  }, [projectsList]);
 
-  // Real Recharts data for Hero Area Chart
-  const areaChartData = useMemo(() => {
-    if (filteredProjects.length === 0) {
-      return [];
+  // Real today date formatted by locale
+  const todayLabel = useMemo(() => {
+    const now = new Date();
+    if (locale === "fa") {
+      try {
+        const day = new Intl.DateTimeFormat("fa-IR", { day: "numeric" }).format(now);
+        const month = new Intl.DateTimeFormat("fa-IR", { month: "short" }).format(now);
+        return { day, month };
+      } catch {
+        return { day: String(now.getDate()), month: "—" };
+      }
     }
-    return filteredProjects.map((p) => ({
-      label: p.name.length > 12 ? `${p.name.slice(0, 12)}…` : p.name,
-      key: p.key,
-      progress: Math.round((p.progress || 0) * 100),
-      status: PROJECT_STATUS_LABEL[p.status],
-    }));
-  }, [filteredProjects]);
+    return {
+      day: new Intl.DateTimeFormat("en-US", { day: "numeric" }).format(now),
+      month: new Intl.DateTimeFormat("en-US", { month: "short" }).format(now),
+    };
+  }, [locale]);
 
-  // Real bar comparison data (up to 6 projects)
-  const barProjects = useMemo(() => filteredProjects.slice(0, 6), [filteredProjects]);
-  const visibleRows = showAllRows ? filteredProjects : filteredProjects.slice(0, 4);
+  const timelineCols =
+    locale === "fa"
+      ? ["۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹", "۱۰", "۱۱", "۱۲"]
+      : ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12"];
 
-  const activeRatio =
-    projectsList.length > 0
-      ? Math.round((activeProjects.length / projectsList.length) * 100)
-      : 0;
+  // Compute deterministic bar heights for the Focus/Project Stability card from REAL projects
+  const stabilityBars = useMemo(() => {
+    const count = Math.min(10, Math.max(projectsList.length, 0));
+    if (count === 0) return [];
+    return projectsList.slice(0, 10).map((p, i) => {
+      const pct = Math.round((p.progress || 0) * 100);
+      // Display bar visually with clean floor while keeping true % tooltip
+      return {
+        key: p.key,
+        name: p.name,
+        pct,
+        height: Math.max(22, Math.min(100, pct > 0 ? pct : 22)),
+        isGold: p.health === "at_risk" || p.status === "completed" || i === safeIndex,
+      };
+    });
+  }, [projectsList, safeIndex]);
 
-  const isDark = mounted && resolvedTheme === "dark";
-  const handleLabel = profile.email ? `@${profile.email.split("@")[0]}` : "@workspace";
+  const fmtNum = (n: number) => (locale === "fa" ? faNumber(n) : String(n));
 
   return (
-    <div className="space-y-4 w-full" dir={dir}>
+    <div className="space-y-6 w-full max-w-[1480px] mx-auto" dir={dir}>
       {/* ======================================================
-          TOP UTILITY BAR (Exact reference header)
+          1. EDITORIAL HERO ROW (Exact match to reference)
           ====================================================== */}
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        {/* Search bar with keyboard shortcut pill */}
-        <div className="relative flex-1 min-w-[220px] max-w-[440px]">
-          <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={locale === "fa" ? "جستجوی پروژه یا کلید..." : "Search projects..."}
-            aria-label={locale === "fa" ? "جستجوی پروژه" : "Search projects"}
-            className="fd-control w-full border border-[var(--border-hairline)] bg-[var(--bg-card)] ps-10 pe-24 py-2.5 text-[13px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[#ff6a1a]/50 focus:outline-none transition-colors"
-          />
-          {search ? (
+      <section className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p className="text-[12px] font-medium text-[var(--text-muted)]">
+            {locale === "fa" ? "برنامه روزانه فضای کاری" : "Your workspace plan"}
+          </p>
+          <h1 className="mt-0.5 text-[28px] sm:text-[34px] font-normal tracking-[-0.02em] text-[var(--text-primary)] leading-tight">
+            {locale === "fa" ? "همه چیز در مسیر امروز" : "Stay on Track Today"}
+          </h1>
+        </div>
+
+        {/* Center Status Callout Chip (matches "Keep it going!" pill) */}
+        <div className="flex items-center gap-3 self-start lg:self-center">
+          <div className="fd-control flex size-11 shrink-0 items-center justify-center border border-white/15 bg-gradient-to-br from-white/15 via-white/[0.06] to-transparent shadow-inner">
+            <CheckSquare className="size-5 text-[var(--text-primary)]" />
+          </div>
+          <div>
+            <p className="text-[13px] font-semibold text-[var(--text-primary)] leading-tight">
+              {blockedCount > 0
+                ? locale === "fa"
+                  ? `${fmtNum(blockedCount)} تسک بلاک‌شده`
+                  : `${blockedCount} blocked tasks`
+                : locale === "fa"
+                  ? "ادامه بده، عالیه!"
+                  : "Keep it going!"}
+            </p>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+              {loading
+                ? locale === "fa"
+                  ? "در حال همگام‌سازی..."
+                  : "Syncing workspace..."
+                : locale === "fa"
+                  ? `${fmtNum(activeProjects.length)} پروژه فعال در حال اجراست`
+                  : `${activeProjects.length} active projects running smoothly`}
+            </p>
+          </div>
+        </div>
+
+        {/* End CTAs: Crisp White Pill + Steel-Slate Gradient Pill */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {isAdmin ? (
             <button
               type="button"
-              onClick={() => setSearch("")}
-              aria-label="Clear search"
-              className="absolute end-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              onClick={() => setCreateOpen(true)}
+              className="fd-btn-white inline-flex items-center gap-1.5 px-5 py-2.5 text-[12px] cursor-pointer"
             >
-              <X size={14} />
+              <Plus size={14} />
+              <span>{locale === "fa" ? "افزودن پروژه" : "Add Project"}</span>
             </button>
           ) : (
-            <span
-              dir="ltr"
-              className="hidden sm:inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)] absolute end-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            <Link
+              href="/chat"
+              className="fd-btn-white inline-flex items-center gap-1.5 px-5 py-2.5 text-[12px]"
             >
-              ⌘ + Space
-            </span>
+              <Plus size={14} />
+              <span>{locale === "fa" ? "چت تیمی" : "Team Chat"}</span>
+            </Link>
           )}
-        </div>
-
-        {/* Right utility cluster */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => fetchProjects(true)}
-            disabled={refreshing}
-            title={locale === "fa" ? "بروزرسانی پروژه‌ها" : "Refresh"}
-            aria-label="Refresh projects"
-            className="flex size-10 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <RefreshCw size={15} className={refreshing ? "animate-spin text-[#ff7b2e]" : ""} />
-          </button>
 
           <Link
-            href="/chat"
-            title={locale === "fa" ? "اعلان‌ها و چت تیم" : "Notifications & Chat"}
-            aria-label="Notifications"
-            className="relative flex size-10 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors"
+            href={isAdmin ? "/members" : "/settings"}
+            className="fd-btn-steel inline-flex items-center justify-center px-5 py-2.5 text-[12px]"
           >
-            <Bell size={15} />
-            {blockedCount > 0 && (
-              <span className="absolute end-2.5 top-2.5 size-2 rounded-full bg-[#ff6a1a] ring-2 ring-[var(--bg-card)]" />
-            )}
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => setTheme(isDark ? "light" : "dark")}
-            title={isDark ? "حالت روشن" : "حالت تیره"}
-            aria-label="Toggle theme"
-            className="flex size-10 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            {isDark ? <Sun size={15} /> : <Moon size={15} />}
-          </button>
-
-          <Link
-            href="/settings"
-            className="flex items-center gap-2.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] py-1 ps-1.5 pe-3 hover:border-[var(--border-strong)] transition-colors"
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#ff8842] to-[#e0520d] text-white text-[12px] font-bold overflow-hidden">
-              {profile.avatar && profile.avatar.startsWith("http") ? (
-                <img src={profile.avatar} alt={profile.name} className="size-full object-cover" />
-              ) : (
-                profile.name?.charAt(0) || "ک"
-              )}
-            </span>
-            <span className="hidden sm:flex flex-col leading-tight min-w-0">
-              <span className="truncate max-w-[120px] text-[12px] font-bold text-[var(--text-primary)]">
-                {profile.name}
-              </span>
-              <span className="truncate max-w-[120px] text-[10px] text-[var(--text-muted)]" dir="ltr">
-                {handleLabel}
-              </span>
-            </span>
-            <ChevronDown size={13} className="hidden sm:block text-[var(--text-muted)]" />
+            {isAdmin
+              ? locale === "fa"
+                ? "مدیریت اعضا"
+                : "Customize"
+              : locale === "fa"
+                ? "تنظیمات"
+                : "Settings"}
           </Link>
         </div>
-      </header>
+      </section>
 
       {/* Success Toast */}
       {completeSuccessMsg && (
@@ -690,525 +638,367 @@ export default function ProjectsPage() {
       )}
 
       {/* ======================================================
-          MAIN BENTO GRID (Exact 8 + 4 column architecture)
+          2. DATE & DAILY/PORTFOLIO SUMMARY STRIP
           ====================================================== */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12 items-stretch">
-        {/* LEFT/START 8-COL MAIN AREA */}
-        <div className="xl:col-span-8 flex flex-col gap-4 min-w-0">
-          {/* 1. HERO ORANGE AREA CHART CARD */}
-          <section className="fd-card p-5 flex flex-col justify-between min-h-[300px]">
-            <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
-              <div>
-                <p className="text-[13px] font-medium text-[var(--text-secondary)]">
-                  {locale === "fa" ? "شاخص پیشرفت کل پروژه‌ها" : "Total Progress Overview"}
-                </p>
-                <div className="mt-1 flex flex-wrap items-baseline gap-2.5">
-                  <span className="text-[30px] sm:text-[34px] font-bold tracking-tight text-[var(--text-primary)] tabular-nums leading-none">
-                    {loading ? "—" : `${faNumber(avgProgress)}٪`}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold fd-emerald-pill tabular-nums">
-                    ↑ {faNumber(activeProjects.length)} {locale === "fa" ? "فعال" : "active"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Filter Pill Track (matches 1 year / 6 month / 3 month / 1 month) */}
-              <div className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-1">
-                {[
-                  { key: "all", label: locale === "fa" ? "همه" : "All" },
-                  { key: "active", label: locale === "fa" ? "فعال" : "Active" },
-                  { key: "archived", label: locale === "fa" ? "تکمیل‌شده" : "Done" },
-                ].map((tab) => {
-                  const isAct = statusFilter === tab.key;
-                  return (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      onClick={() => setStatusFilter(tab.key)}
-                      className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-all cursor-pointer ${
-                        isAct
-                          ? "bg-white/[0.12] text-[var(--text-primary)] shadow-xs"
-                          : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Area Chart */}
-            <div className="h-[175px] w-full" dir="ltr">
-              {loading ? (
-                <div className="h-full w-full rounded-2xl bg-white/[0.04] animate-pulse" />
-              ) : areaChartData.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-hairline)] text-center px-4">
-                  <Layers className="size-7 text-[var(--text-muted)] mb-2" />
-                  <p className="text-[13px] font-semibold text-[var(--text-primary)]">
-                    {!isAdmin && projectsList.length === 0
-                      ? "هنوز پروژه‌ای به حساب شما تخصیص داده نشده است"
-                      : "داده‌ای برای رسم نمودار موجود نیست"}
-                  </p>
-                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                    {!isAdmin && projectsList.length === 0
-                      ? "پس از افزوده‌شدن به یک پروژه توسط مدیرعامل، آمار پیشرفت اینجا نمایش داده می‌شود."
-                      : "فیلتر را تغییر دهید یا پروژه جدیدی اضافه کنید."}
-                  </p>
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={areaChartData} margin={{ top: 12, right: 12, left: -24, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="fdOrangeArea" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#ff7b2e" stopOpacity={0.55} />
-                        <stop offset="55%" stopColor="#d9520e" stopOpacity={0.22} />
-                        <stop offset="100%" stopColor="#15120f" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis
-                      dataKey="key"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: "#8b8279", fontSize: 11 }}
-                    />
-                    <YAxis
-                      domain={[0, 100]}
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: "#8b8279", fontSize: 10 }}
-                      tickFormatter={(v) => `${v}%`}
-                    />
-                    <Tooltip
-                      content={<CustomAreaTooltip />}
-                      cursor={{ stroke: "rgba(255,255,255,0.18)", strokeDasharray: "4 4" }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="progress"
-                      stroke="#ff7b2e"
-                      strokeWidth={2.5}
-                      fill="url(#fdOrangeArea)"
-                      activeDot={{
-                        r: 6,
-                        fill: "#ffffff",
-                        stroke: "#ff7b2e",
-                        strokeWidth: 3,
-                      }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-
-            {/* Bottom Emerald Timeline Bar + Legend (exact match to reference) */}
-            <div className="mt-4 space-y-2.5">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-                <div
-                  className="h-full rounded-full bg-gradient-to-l from-[#34d399] to-[#059669] shadow-[0_0_12px_rgba(34,197,139,0.65)] transition-all duration-500"
-                  style={{ width: `${activeRatio}%` }}
-                />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-                <span className="tabular-nums">
-                  {locale === "fa"
-                    ? `مجموع پروژه‌ها: ${faNumber(projectsList.length)} (${faNumber(completedProjects.length)} تکمیل‌شده)`
-                    : `Total projects: ${projectsList.length} (${completedProjects.length} done)`}
-                </span>
-                <div className="flex items-center gap-4">
-                  <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <span className="size-2.5 rounded-[3px] bg-white" />
-                    {locale === "fa" ? "پیشرفت واقعی" : "Actual progress"}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <span className="size-2.5 rounded-[3px] bg-[#22c58b]" />
-                    {locale === "fa" ? "نسبت فعال" : "Active ratio"}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* 2. BOTTOM SPLIT ROW: Sunset Orange Card + Emerald Bar Comparison Card */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-12 flex-1">
-            {/* Sunset Orange Ambient Card (matches "Trusted by Thousands") */}
-            <section className="fd-card-orange p-5 md:col-span-5 flex flex-col justify-between min-h-[268px]">
-              {/* Decorative subtle dark concentric rings */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-16 -end-12 size-44 rounded-full border-[18px] border-black/35 bg-black/20"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-8 -end-4 size-24 rounded-full border-[10px] border-white/10"
-              />
-
-              <div className="relative z-10 space-y-2">
-                <h2 className="text-[20px] font-bold leading-snug text-white">
-                  {isAdmin
-                    ? locale === "fa"
-                      ? "هدایت هوشمند تیم مهندسی"
-                      : "Lead Your Engineering Team"
-                    : locale === "fa"
-                      ? "همراه تیم در FlowDeck"
-                      : "Collaborate in FlowDeck"}
-                </h2>
-                <p className="text-[12px] leading-relaxed text-white/80">
-                  {isAdmin
-                    ? locale === "fa"
-                      ? "پروژه جدید بسازید، مخزن گیت‌هاب متصل کنید و سرعت اسپرینت‌ها را زنده رصد کنید."
-                      : "Create new projects, link GitHub repos, and monitor sprint velocity in real time."
-                    : locale === "fa"
-                      ? "در چت تیمی پیام بفرستید و وضعیت تسک‌های تخصیص‌یافته خود را پیگیری کنید."
-                      : "Connect with your team in chat and track your assigned tasks."}
-                </p>
-
-                {/* Member/Project avatar stack + orange '+' badge */}
-                <div className="pt-2 flex items-center">
-                  <div className="flex -space-x-2 rtl:space-x-reverse">
-                    {projectsList.slice(0, 3).map((p) => (
-                      <span
-                        key={p.id}
-                        title={p.name}
-                        className="flex size-8 items-center justify-center rounded-full border-2 border-[#2a170c] bg-[#1a1410] text-[10px] font-bold text-white uppercase"
-                      >
-                        {p.key.slice(0, 2)}
-                      </span>
-                    ))}
-                    <span className="flex size-8 items-center justify-center rounded-full border-2 border-[#2a170c] bg-[#ff7b2e] text-white">
-                      <Plus size={14} />
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="relative z-10 pt-5">
-                {isAdmin ? (
-                  <button
-                    type="button"
-                    onClick={() => setCreateOpen(true)}
-                    className="fd-btn-white w-full py-2.5 text-[13px] cursor-pointer"
-                  >
-                    {locale === "fa" ? "ایجاد پروژه جدید" : "New Project"}
-                  </button>
-                ) : (
-                  <Link
-                    href="/chat"
-                    className="fd-btn-white flex w-full items-center justify-center py-2.5 text-[13px]"
-                  >
-                    {locale === "fa" ? "ورود به چت تیم" : "Open Team Chat"}
-                  </Link>
-                )}
-              </div>
-            </section>
-
-            {/* Vertical Bar Comparison Card (matches "Investments" card with glowing emerald bar) */}
-            <section className="fd-card p-5 md:col-span-7 flex flex-col justify-between min-h-[268px]">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
-                    {locale === "fa" ? "مقایسه پروژه‌ها" : "Project Progress"}
-                  </h2>
-                  <div className="mt-1 flex items-baseline gap-2">
-                    <span className="text-[22px] font-bold text-[var(--text-primary)] tabular-nums">
-                      {faNumber(totalOpenTasks)}
-                    </span>
-                    <span className="text-[11px] text-[var(--text-muted)]">
-                      {locale === "fa" ? "تسک باز" : "open tasks"}
-                    </span>
-                    <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold fd-emerald-pill tabular-nums">
-                      +{faNumber(totalDoneTasks)} {locale === "fa" ? "انجام‌شده" : "done"}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setSortBy((s) => (s === "progress" ? "name" : "progress"))}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] cursor-pointer"
-                  >
-                    <ArrowUpDown size={11} />
-                    <span>{sortBy === "progress" ? (locale === "fa" ? "پیشرفت" : "Progress") : (locale === "fa" ? "نام" : "Name")}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Custom Vertical Bars (Emerald active bar with glowing pill cap) */}
-              {barProjects.length === 0 ? (
-                <div className="flex flex-1 items-center justify-center text-[12px] text-[var(--text-muted)] py-8">
-                  {locale === "fa" ? "پروژه‌ای برای مقایسه ثبت نشده است." : "No projects to compare yet."}
-                </div>
-              ) : (
-                <div className="mt-4 flex items-end justify-between gap-2.5 h-[160px] pt-8">
-                  {barProjects.map((p, idx) => {
-                    const pct = Math.round((p.progress || 0) * 100);
-                    const isActive = activeProject?.key === p.key || (!activeProject && idx === 0);
-                    const barHeight = Math.max(18, Math.round((pct / 100) * 108));
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => setSelectedKey(p.key)}
-                        className="group flex flex-1 flex-col items-center justify-end gap-2 h-full cursor-pointer focus:outline-none"
-                      >
-                        <span
-                          className={`tabular-nums transition-all ${
-                            isActive
-                              ? "rounded-full bg-gradient-to-r from-[#34d399] to-[#10b981] px-2 py-0.5 text-[10px] font-extrabold text-[#061811] shadow-[0_6px_18px_rgba(34,197,139,0.5)]"
-                              : "text-[10px] font-semibold text-[var(--text-muted)] group-hover:text-[var(--text-primary)]"
-                          }`}
-                        >
-                          {faNumber(pct)}٪
-                        </span>
-                        <div
-                          style={{ height: `${barHeight}px` }}
-                          className={`w-full max-w-[44px] rounded-t-xl border-t transition-all duration-300 ${
-                            isActive
-                              ? "border-[#6ee7b7]/60 bg-gradient-to-b from-[#22c58b] via-[#0e6b4c]/70 to-[#15120f]/10 shadow-[0_-4px_24px_-4px_rgba(34,197,139,0.45)]"
-                              : "border-[#ff823a]/30 bg-gradient-to-b from-[#784323]/65 via-[#3d2517]/40 to-transparent group-hover:from-[#a85a2a]/70"
-                          }`}
-                        />
-                        <span
-                          className={`text-[10px] font-semibold uppercase tracking-wide ${
-                            isActive ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"
-                          }`}
-                        >
-                          {p.key.slice(0, 4)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-5">
+        <div className="flex items-center gap-3.5">
+          <div className="fd-control flex size-12 flex-col items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-card)] leading-none">
+            <span className="text-[15px] font-bold text-[var(--text-primary)] tabular-nums">
+              {todayLabel.day}
+            </span>
+            <span className="mt-0.5 text-[10px] text-[var(--text-muted)]">
+              {todayLabel.month}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <span className="text-[15px] font-normal text-[var(--text-secondary)]">
+              {locale === "fa" ? "وضعیت پروژه‌های شما" : "Your Projects"}
+            </span>
+            <span className="text-[14px] text-[var(--text-muted)] tabular-nums">
+              <strong className="font-semibold text-[var(--text-primary)]">
+                {fmtNum(completedProjects.length)}/{fmtNum(projectsList.length)}
+              </strong>{" "}
+              {locale === "fa" ? "تکمیل‌شده" : "completed"}
+            </span>
           </div>
         </div>
 
-        {/* ======================================================
-            RIGHT/END 4-COL TALL SPOTLIGHT CARD
-            (Stacked Amber Project Cards + Action Buttons + Recent List)
-            ====================================================== */}
-        <aside className="xl:col-span-4 fd-card p-3.5 flex flex-col gap-4 min-w-0">
-          {/* Amber/Orange Ambient Stacked Project Cards */}
-          <div className="fd-card-amber p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-[14px] font-bold text-white">
-                {locale === "fa" ? "پروژه‌های من" : "My projects"}
-              </h2>
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setCreateOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-full bg-white/15 hover:bg-white/25 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md transition-colors cursor-pointer"
-                >
-                  <Plus size={12} />
-                  <span>{locale === "fa" ? "افزودن" : "Add new"}</span>
-                </button>
-              )}
-            </div>
+        {/* Circular prev / next project cycle arrows */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Previous project"
+            onClick={() =>
+              setSelectedIndex((prev) =>
+                filteredProjects.length > 0
+                  ? (prev - 1 + filteredProjects.length) % filteredProjects.length
+                  : 0
+              )
+            }
+            className="fd-control flex size-9 items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+          >
+            {dir === "rtl" ? <ArrowRight size={15} /> : <ArrowLeft size={15} />}
+          </button>
+          <button
+            type="button"
+            aria-label="Next project"
+            onClick={() =>
+              setSelectedIndex((prev) =>
+                filteredProjects.length > 0 ? (prev + 1) % filteredProjects.length : 0
+              )
+            }
+            className="fd-control flex size-9 items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+          >
+            {dir === "rtl" ? <ArrowLeft size={15} /> : <ArrowRight size={15} />}
+          </button>
+        </div>
+      </div>
 
-            {loading ? (
-              <div className="h-[180px] rounded-2xl bg-black/30 animate-pulse" />
-            ) : deckProjects.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/15 bg-black/35 py-10 px-4 text-center">
-                <FolderKanban className="size-8 text-white/70 mb-2" />
-                <p className="text-[13px] font-semibold text-white">
-                  {locale === "fa" ? "پروژه‌ای فعال نیست" : "No projects yet"}
-                </p>
-              </div>
-            ) : (
-              <div className="relative pt-1">
-                {/* Back Stacked Cards (exact fanning deck visual) */}
-                {deckProjects[2] && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedKey(deckProjects[2].key)}
-                    className="mx-6 -mb-8 flex w-[calc(100%-3rem)] items-center justify-between rounded-t-2xl border border-white/15 bg-[#332219]/75 px-4 py-2.5 text-[11px] text-white/75 backdrop-blur-sm hover:bg-[#3f2a1f]/90 transition-colors cursor-pointer"
-                  >
-                    <span className="font-bold uppercase tracking-wider">{deckProjects[2].key}</span>
-                    <span className="tabular-nums">{faNumber(Math.round(deckProjects[2].progress * 100))}٪</span>
-                  </button>
-                )}
-                {deckProjects[1] && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedKey(deckProjects[1].key)}
-                    className="mx-3 -mb-7 flex w-[calc(100%-1.5rem)] items-center justify-between rounded-t-2xl border border-white/15 bg-[#241b16]/85 px-4 py-2.5 text-[11px] text-white/85 backdrop-blur-md hover:bg-[#2c211b] transition-colors cursor-pointer"
-                  >
-                    <span className="font-bold uppercase tracking-wider">{deckProjects[1].key}</span>
-                    <span className="tabular-nums">{faNumber(Math.round(deckProjects[1].progress * 100))}٪</span>
-                  </button>
-                )}
-
-                {/* Front Active Hero Card */}
-                {activeProject && (
-                  <Link
-                    href={`/projects/${activeProject.key}`}
-                    className="relative z-10 block rounded-2xl border border-white/18 bg-gradient-to-br from-[#2a2521]/95 via-[#181512]/98 to-[#0e0c0a] p-5 shadow-[0_18px_36px_-12px_rgba(0,0,0,0.75)] hover:border-white/30 transition-all"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wider text-white">
-                        <span className="size-2 rounded-full bg-[#ff7b2e]" />
-                        {activeProject.key}
-                      </span>
-                      <Cpu size={18} className="text-white/55" />
-                    </div>
-
-                    <p className="mt-5 text-[11px] text-white/60 truncate">
-                      {activeProject.name}
-                    </p>
-                    <div className="mt-1 flex items-center justify-between gap-2">
-                      <span className="text-[28px] font-bold tracking-tight text-white tabular-nums leading-none">
-                        {faNumber(Math.round((activeProject.progress || 0) * 100))}٪
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
-                        {activeProject.status === "completed"
-                          ? "تکمیل‌شده"
-                          : PROJECT_HEALTH_LABEL[activeProject.health]}
-                      </span>
-                    </div>
-                  </Link>
-                )}
-              </div>
-            )}
-
-            {/* Two side-by-side Action Pill Buttons (matches Request / Transfer) */}
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              {activeProject ? (
-                <>
-                  <Link
-                    href={`/projects/${activeProject.key}`}
-                    className="fd-btn-glass flex items-center justify-center gap-1.5 py-2.5 text-[12px]"
-                  >
-                    <ArrowDownRight size={14} />
-                    <span>{locale === "fa" ? "مشاهده" : "Overview"}</span>
-                  </Link>
-                  <Link
-                    href={`/projects/${activeProject.key}/issues`}
-                    className="fd-btn-orange flex items-center justify-center gap-1.5 py-2.5 text-[12px]"
-                  >
-                    <ArrowUpLeft size={14} />
-                    <span>{locale === "fa" ? "بورد تسک‌ها" : "Issues Board"}</span>
-                  </Link>
-                </>
-              ) : isAdmin ? (
-                <button
-                  type="button"
-                  onClick={() => setCreateOpen(true)}
-                  className="fd-btn-orange col-span-2 flex items-center justify-center gap-1.5 py-2.5 text-[12px] cursor-pointer"
-                >
-                  <Plus size={14} />
-                  <span>{locale === "fa" ? "ایجاد اولین پروژه" : "Create First Project"}</span>
-                </button>
-              ) : null}
-            </div>
+      {/* ======================================================
+          3. THREE SIGNATURE GLOWING HERO CARDS
+          ====================================================== */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Card 1 (3 cols): Spotlight Beam Obsidian Card */}
+        <div className="fd-card-spotlight lg:col-span-3 p-5 flex flex-col justify-between min-h-[210px]">
+          <div className="relative z-10 flex items-start justify-between">
+            <span className="text-[13px] font-medium text-white/85">
+              {locale === "fa" ? "پروژه‌های فعال" : "Active Projects"}
+            </span>
+            <button
+              type="button"
+              onClick={() => fetchProjects(true)}
+              disabled={refreshing}
+              title={locale === "fa" ? "بروزرسانی" : "Refresh"}
+              aria-label="Refresh"
+              className="flex size-8 items-center justify-center rounded-full bg-white text-[#0c0e13] shadow-[0_0_24px_rgba(255,240,196,0.75)] hover:scale-105 transition-transform cursor-pointer"
+            >
+              <RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />
+            </button>
           </div>
 
-          {/* Recent Projects List (matches "Recent Transactions" below the deck) */}
-          <div className="flex flex-1 flex-col px-1.5 pb-1">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-[14px] font-semibold text-[var(--text-primary)]">
-                {locale === "fa" ? "لیست پروژه‌ها" : "Recent Projects"}
-              </h3>
-              {filteredProjects.length > 4 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllRows((v) => !v)}
-                  className="text-[11px] font-semibold text-[var(--text-muted)] hover:text-[#ff7b2e] transition-colors cursor-pointer"
-                >
-                  {showAllRows
-                    ? locale === "fa"
-                      ? "نمایش کمتر"
-                      : "Show Less"
-                    : locale === "fa"
-                      ? "مشاهده همه"
-                      : "View All"}
-                </button>
+          <div className="relative z-10">
+            <div className="text-[38px] font-light tracking-[-0.03em] text-white tabular-nums leading-none">
+              {loading ? "—" : `${fmtNum(activeProjects.length)}`}
+              <span className="ms-1.5 text-[16px] font-normal text-white/65">
+                {locale === "fa" ? "پروژه" : "active"}
+              </span>
+            </div>
+            {focusedProject && (
+              <p className="mt-2 truncate text-[11px] text-white/65">
+                {focusedProject.key} · {focusedProject.name}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Card 2 (4 cols): Rich Luminous Golden-Amber Atmosphere Card */}
+        <div className="fd-card-gold lg:col-span-4 p-5 flex flex-col justify-between min-h-[210px]">
+          {/* Subtle vertical frosted glass slat overlay matching reference mood */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 start-1/3 w-12 opacity-25"
+            style={{
+              background:
+                "repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0px, rgba(255,255,255,0.22) 2px, transparent 2px, transparent 6px)",
+            }}
+          />
+
+          <div className="relative z-10 flex items-center justify-between">
+            <span className="text-[13px] font-medium text-white/95 drop-shadow-xs">
+              {locale === "fa" ? "کیفیت و میانگین پیشرفت" : "Completion Quality"}
+            </span>
+          </div>
+
+          <div className="relative z-10 flex items-end justify-between gap-2">
+            <span className="text-[44px] font-light tracking-[-0.03em] text-white tabular-nums leading-none drop-shadow-xs">
+              {loading ? "—" : `${fmtNum(avgProgress)}%`}
+            </span>
+            <span className="text-[12px] font-medium text-white/90 tabular-nums">
+              {locale === "fa"
+                ? `${fmtNum(totalOpenTasks)} تسک باز`
+                : `${totalOpenTasks} open tasks`}
+            </span>
+          </div>
+        </div>
+
+        {/* Card 3 (5 cols): Steel-Blue Mist & Dual-Tone Bar Chart */}
+        <div className="fd-card-steel lg:col-span-5 p-5 flex flex-col justify-between min-h-[210px]">
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-[var(--text-primary)]">
+              {locale === "fa" ? "پایداری و مقایسه پروژه‌ها" : "Project Stability"}
+            </span>
+            <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)] tabular-nums">
+              {locale === "fa"
+                ? `امتیاز میانگین: ${fmtNum(avgProgress)}`
+                : `Current Score: ${avgProgress}`}
+            </span>
+          </div>
+
+          {stabilityBars.length === 0 ? (
+            <div className="flex flex-1 items-center justify-center text-[12px] text-[var(--text-muted)]">
+              {loading
+                ? locale === "fa"
+                  ? "در حال بارگذاری..."
+                  : "Loading..."
+                : locale === "fa"
+                  ? "داده‌ای برای نمودار ثبت نشده است."
+                  : "No project metrics yet."}
+            </div>
+          ) : (
+            <div className="relative mt-4 flex flex-1 items-end justify-between gap-2.5 pt-4">
+              {/* Horizontal dashed baseline */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-[44%] border-t border-dashed border-white/15"
+              />
+
+              {/* Peak floating white pill */}
+              {peakProject && (
+                <span className="absolute start-0 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#0b0d12] shadow-lg">
+                  {locale === "fa" ? `اوج: ${peakProject.key}` : `Peak: ${peakProject.key}`}
+                </span>
               )}
+
+              {stabilityBars.map((bar, idx) => (
+                <button
+                  key={bar.key}
+                  type="button"
+                  title={`${bar.name} (${bar.pct}%)`}
+                  onClick={() => setSelectedIndex(idx)}
+                  className="group relative z-10 flex flex-1 flex-col items-center justify-end h-[118px] cursor-pointer focus:outline-none"
+                >
+                  <div
+                    style={{ height: `${bar.height}%` }}
+                    className={`w-full max-w-[30px] rounded-t-lg border-t transition-all duration-300 ${
+                      bar.isGold
+                        ? "border-[#ffe190]/60 bg-gradient-to-b from-[#f5b841] via-[#b86f12]/65 to-transparent shadow-[0_-4px_18px_-4px_rgba(245,184,65,0.5)]"
+                        : "border-[#b8cee6]/35 bg-gradient-to-b from-[#7f95b0]/55 via-[#3f4b5c]/30 to-transparent group-hover:from-[#9db4cf]/70"
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ======================================================
+          4. BOTTOM FULL-WIDTH TIMELINE CARD (Exact match)
+          ====================================================== */}
+      <section className="fd-card-timeline p-5 sm:p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h2 className="text-[16px] font-medium text-[var(--text-primary)]">
+              {locale === "fa" ? "تایم‌لاین پروژه‌ها" : "Project Timeline"}
+            </h2>
+            <span className="text-[12px] text-[var(--text-muted)] tabular-nums">
+              {locale === "fa"
+                ? `${fmtNum(filteredProjects.length)} پروژه ثبت‌شده`
+                : `${filteredProjects.length} projects total`}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Compact search */}
+            <div className="relative">
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={locale === "fa" ? "جستجوی پروژه..." : "Search..."}
+                className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] ps-8 pe-3 py-1.5 text-[12px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none w-44 sm:w-52"
+              />
             </div>
 
-            {loading ? (
-              <div className="space-y-2">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="fd-inner h-16 animate-pulse" />
-                ))}
-              </div>
-            ) : visibleRows.length === 0 ? (
-              <div className="fd-inner flex flex-1 flex-col items-center justify-center py-8 text-center text-[12px] text-[var(--text-muted)]">
-                <p>
-                  {search
-                    ? "پروژه‌ای با این جستجو یافت نشد."
-                    : "هنوز پروژه‌ای ثبت نشده است."}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {visibleRows.map((project) => {
-                  const isCompleted =
-                    project.status === "completed" || project.status === "archived";
-                  const isSel = activeProject?.key === project.key;
-                  const pct = Math.round((project.progress || 0) * 100);
-                  return (
-                    <div
-                      key={project.id}
-                      onClick={() => setSelectedKey(project.key)}
-                      className={`fd-inner flex items-center justify-between gap-2.5 p-2.5 transition-all cursor-pointer ${
-                        isSel
-                          ? "border-[#ff7b2e]/40 bg-white/[0.06]"
-                          : "hover:bg-white/[0.045]"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className={`fd-control flex size-10 shrink-0 items-center justify-center text-[11px] font-bold uppercase ${
-                            isCompleted
-                              ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/25"
-                              : "bg-white/[0.06] text-white border border-white/10"
-                          }`}
-                        >
-                          {project.key.slice(0, 3)}
-                        </span>
-                        <div className="min-w-0">
-                          <Link
-                            href={`/projects/${project.key}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="block truncate text-[13px] font-semibold text-[var(--text-primary)] hover:text-[#ff823a] transition-colors"
-                          >
-                            {project.name}
-                          </Link>
-                          <p className="truncate text-[10px] text-[var(--text-muted)] flex items-center gap-1">
-                            <Calendar size={10} />
-                            {project.targetDate
-                              ? faDate(project.targetDate)
-                              : PROJECT_STATUS_LABEL[project.status]}
-                          </p>
-                        </div>
-                      </div>
+            {/* Filter pills */}
+            <div className="inline-flex items-center gap-0.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-1 text-[11px]">
+              {[
+                { key: "all", label: locale === "fa" ? "همه" : "All" },
+                { key: "active", label: locale === "fa" ? "فعال" : "Active" },
+                { key: "archived", label: locale === "fa" ? "تکمیل‌شده" : "Done" },
+              ].map((tItem) => (
+                <button
+                  key={tItem.key}
+                  type="button"
+                  onClick={() => setStatusFilter(tItem.key)}
+                  className={`rounded-full px-3 py-1 font-medium transition-colors cursor-pointer ${
+                    statusFilter === tItem.key
+                      ? "bg-white text-[#0b0d12] font-semibold"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {tItem.label}
+                </button>
+              ))}
+            </div>
 
-                      <div className="flex items-center gap-1 shrink-0">
-                        <span
-                          className={`text-[12px] font-bold tabular-nums px-1.5 ${
-                            isCompleted || project.health === "on_track"
-                              ? "text-[#34d399]"
-                              : "text-[#ff823a]"
-                          }`}
-                        >
-                          {isCompleted ? "۱۰۰٪" : `${faNumber(pct)}٪`}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="text-[12px] font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[#f5b841] transition-colors cursor-pointer"
+              >
+                {locale === "fa" ? "افزودن پروژه" : "Add a Project"}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Faint vertical column header */}
+        <div className="hidden md:grid grid-cols-12 gap-2 pb-3 text-center text-[10px] font-medium text-[var(--text-muted)]/70">
+          {timelineCols.map((c) => (
+            <span key={c}>{c}</span>
+          ))}
+        </div>
+
+        {/* Swimlane Body with vertical faint gridlines */}
+        <div className="relative min-h-[190px]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden md:grid grid-cols-12 gap-2 absolute inset-0"
+          >
+            {timelineCols.map((c) => (
+              <div key={c} className="border-s border-white/[0.04] first:border-s-0" />
+            ))}
+          </div>
+
+          {loading ? (
+            <div className="relative z-10 space-y-3 py-2">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="h-12 rounded-full bg-white/[0.05] animate-pulse w-3/4"
+                />
+              ))}
+            </div>
+          ) : filteredProjects.length === 0 ? (
+            <div className="relative z-10 flex flex-col items-center justify-center py-12 text-center">
+              <Layers className="size-8 text-[var(--text-muted)] mb-2" />
+              <p className="text-[14px] font-semibold text-[var(--text-primary)]">
+                {!isAdmin && projectsList.length === 0
+                  ? locale === "fa"
+                    ? "هنوز پروژه‌ای به حساب شما تخصیص داده نشده است"
+                    : "No projects assigned to your account yet"
+                  : locale === "fa"
+                    ? "پروژه‌ای با این مشخصات یافت نشد"
+                    : "No matching projects found"}
+              </p>
+              <p className="mt-1 text-[12px] text-[var(--text-muted)] max-w-sm">
+                {!isAdmin && projectsList.length === 0
+                  ? locale === "fa"
+                    ? "پس از اضافه‌شدن به یک پروژه توسط مدیرعامل، اینجا نمایش داده می‌شود."
+                    : "Once an admin adds you to a project, it will appear here."
+                  : locale === "fa"
+                    ? "فیلتر را پاک کنید یا پروژه جدیدی بسازید."
+                    : "Clear your filters or create a new project."}
+              </p>
+            </div>
+          ) : (
+            <div className="relative z-10 space-y-3 py-2">
+              {filteredProjects.map((project, idx) => {
+                const isCompleted =
+                  project.status === "completed" || project.status === "archived";
+                const pct = Math.round((project.progress || 0) * 100);
+                // Subtle horizontal swimlane stagger matching the reference timeline pills
+                const offsetPct = [0, 18, 34, 8, 26][idx % 5];
+                const dotColor = isCompleted
+                  ? "bg-emerald-400"
+                  : project.health === "at_risk"
+                    ? "bg-rose-400"
+                    : project.health === "off_track"
+                      ? "bg-amber-400"
+                      : "bg-[#60a5fa]";
+
+                return (
+                  <div
+                    key={project.id}
+                    className="flex items-center"
+                    style={{
+                      paddingInlineStart: `clamp(0px, ${offsetPct}%, 28%)`,
+                    }}
+                  >
+                    <div className="flex w-full md:w-auto md:min-w-[380px] max-w-full items-center justify-between gap-4 rounded-full border border-white/[0.1] bg-[#161920]/90 px-3 py-2 backdrop-blur-md shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)] hover:border-white/25 transition-colors">
+                      <Link
+                        href={`/projects/${project.key}`}
+                        className="flex items-center gap-3 min-w-0 flex-1"
+                      >
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-[var(--text-primary)]">
+                          {project.githubRepo ? (
+                            <FileCode2 size={14} />
+                          ) : (
+                            <FolderKanban size={14} />
+                          )}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-[13px] font-medium text-[var(--text-primary)]">
+                            {project.name}
+                          </span>
+                          <span className="block truncate text-[10px] text-[var(--text-muted)]">
+                            <span className="font-mono uppercase">{project.key}</span>
+                            {project.targetDate ? ` · ${faDate(project.targetDate)}` : ""}
+                            {` · ${fmtNum(pct)}%`}
+                          </span>
+                        </span>
+                      </Link>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+                          <span className={`size-1.5 rounded-full ${dotColor}`} />
+                          {isCompleted
+                            ? PROJECT_STATUS_LABEL.completed
+                            : PROJECT_HEALTH_LABEL[project.health]}
                         </span>
 
                         {isAdmin && (
-                          <div
-                            className="flex items-center"
-                            onClick={(e) => e.stopPropagation()}
-                          >
+                          <div className="flex items-center">
                             {isCompleted ? (
                               <button
                                 type="button"
-                                title="بازیابی به فعال"
+                                title="بازیابی پروژه"
                                 aria-label="بازیابی پروژه"
                                 onClick={() => handleRestoreProject(project)}
-                                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[#34d399] hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                                className="rounded-full p-1.5 text-[var(--text-muted)] hover:bg-emerald-500/10 hover:text-emerald-400 transition-colors cursor-pointer"
                               >
                                 <RotateCcw size={13} />
                               </button>
@@ -1218,7 +1008,7 @@ export default function ProjectsPage() {
                                 title="تکمیل پروژه"
                                 aria-label="تکمیل پروژه"
                                 onClick={() => handleCompleteProject(project)}
-                                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[#34d399] hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                                className="rounded-full p-1.5 text-[var(--text-muted)] hover:bg-emerald-500/10 hover:text-emerald-400 transition-colors cursor-pointer"
                               >
                                 <CheckCircle2 size={13} />
                               </button>
@@ -1232,7 +1022,7 @@ export default function ProjectsPage() {
                                 setDeleteConfirmText("");
                                 setProjectToDelete(project);
                               }}
-                              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                              className="rounded-full p-1.5 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-400 transition-colors cursor-pointer"
                             >
                               <Trash2 size={13} />
                             </button>
@@ -1240,13 +1030,13 @@ export default function ProjectsPage() {
                         )}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </aside>
-      </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* ======================================================
           PORTALED MODALS (Full-screen blur, never trapped)
@@ -1261,7 +1051,7 @@ export default function ProjectsPage() {
             onClick={() => setCreateOpen(false)}
           >
             <div
-              className="fd-card w-full max-w-[500px] p-6 shadow-2xl border border-white/10"
+              className="fd-card w-full max-w-[500px] border border-white/12 p-6 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
               dir="rtl"
             >
@@ -1273,7 +1063,7 @@ export default function ProjectsPage() {
                   type="button"
                   onClick={() => setCreateOpen(false)}
                   aria-label="بستن"
-                  className="fd-control p-1.5 text-[var(--text-muted)] hover:bg-white/[0.06] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="fd-control p-1.5 text-[var(--text-muted)] hover:bg-white/[0.06] cursor-pointer"
                 >
                   <X size={18} />
                 </button>
@@ -1289,7 +1079,7 @@ export default function ProjectsPage() {
               <form onSubmit={handleCreateProject} className="mt-4 space-y-4">
                 <div>
                   <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-                    نام پروژه <span className="text-[#ff6a1a]">*</span>
+                    نام پروژه <span className="text-[#f5b841]">*</span>
                   </label>
                   <Input
                     value={name}
@@ -1306,7 +1096,7 @@ export default function ProjectsPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-                      کلید پروژه (لاتین) <span className="text-[#ff6a1a]">*</span>
+                      کلید پروژه (لاتین) <span className="text-[#f5b841]">*</span>
                     </label>
                     <Input
                       value={key}
@@ -1315,7 +1105,7 @@ export default function ProjectsPage() {
                         if (error) setError("");
                       }}
                       placeholder="مثال: PAY"
-                      className="uppercase text-start bg-[var(--bg-recessed)] border-[var(--border-hairline)]"
+                      className="uppercase font-mono text-start bg-[var(--bg-recessed)] border-[var(--border-hairline)]"
                       maxLength={6}
                     />
                   </div>
@@ -1341,7 +1131,7 @@ export default function ProjectsPage() {
                     onChange={(e) => setDescription(e.target.value)}
                     rows={2}
                     placeholder="شرح مختصری از اهداف و دستاوردهای پروژه..."
-                    className="fd-control w-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-2.5 text-[13px] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff6a1a] resize-none"
+                    className="fd-control w-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-2.5 text-[13px] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9db0c7] resize-none"
                   />
                 </div>
 
@@ -1353,7 +1143,7 @@ export default function ProjectsPage() {
                     value={githubRepo}
                     onChange={(e) => setGithubRepo(e.target.value)}
                     placeholder="مثال: Artin990/engineering-pm"
-                    className="text-start bg-[var(--bg-recessed)] border-[var(--border-hairline)]"
+                    className="font-mono text-start bg-[var(--bg-recessed)] border-[var(--border-hairline)]"
                     dir="ltr"
                   />
                 </div>
@@ -1378,7 +1168,7 @@ export default function ProjectsPage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="fd-btn-orange inline-flex items-center gap-1.5 px-5 py-2 text-[12px] disabled:opacity-50 cursor-pointer"
+                    className="fd-btn-white inline-flex items-center gap-1.5 px-5 py-2 text-[12px] disabled:opacity-50 cursor-pointer"
                   >
                     <Plus size={15} />
                     {saving ? "در حال ایجاد…" : "ایجاد پروژه"}
@@ -1436,7 +1226,7 @@ export default function ProjectsPage() {
                   onChange={(e) => setDeleteConfirmText(e.target.value)}
                   placeholder={projectToDelete.key}
                   disabled={isDeleting}
-                  className="text-start bg-[var(--bg-recessed)] border-[var(--border-hairline)]"
+                  className="font-mono text-start bg-[var(--bg-recessed)] border-[var(--border-hairline)]"
                   dir="ltr"
                   autoFocus
                 />
@@ -1575,7 +1365,7 @@ export default function ProjectsPage() {
                   type="button"
                   disabled={isCompleting}
                   onClick={confirmCompleteProject}
-                  className="fd-btn-orange inline-flex items-center gap-1.5 px-5 py-2 text-[12px] cursor-pointer"
+                  className="fd-btn-white inline-flex items-center gap-1.5 px-5 py-2 text-[12px] cursor-pointer"
                 >
                   <CheckCircle2 className="size-4" />
                   {isCompleting ? "در حال ثبت..." : "تایید نهایی"}
