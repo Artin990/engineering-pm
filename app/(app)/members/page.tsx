@@ -179,7 +179,11 @@ export default function OrganizationMembersPage() {
 
   useEffect(() => {
     fetchMembers();
-    const interval = setInterval(fetchMembers, 3000);
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        fetchMembers();
+      }
+    }, 30000);
     return () => clearInterval(interval);
   }, []);
 

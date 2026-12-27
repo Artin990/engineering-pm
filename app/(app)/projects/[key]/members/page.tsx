@@ -324,7 +324,11 @@ export default function MembersPage() {
 
   useEffect(() => {
     loadData(true);
-    const interval = setInterval(() => loadData(false), 4000);
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        loadData(false);
+      }
+    }, 30000);
 
     let supabaseClient: ReturnType<typeof createClient> | null = null;
     let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null = null;

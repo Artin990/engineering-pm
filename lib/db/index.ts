@@ -8,6 +8,8 @@ const connectionString = process.env.SUPABASE_DB_URL ?? process.env.DATABASE_URL
 // postgres.js — pooling via Supabase Transaction mode (port 6543) or direct (5432)
 const client = postgres(connectionString, {
   max: 10,
+  idle_timeout: 20,
+  connect_timeout: 10,
   prepare: false, // required for Supabase Transaction mode
 });
 

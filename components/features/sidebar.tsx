@@ -80,7 +80,15 @@ export function Sidebar() {
     };
 
     updateChatCounts();
-    const interval = setInterval(updateChatCounts, 3500);
+    const interval = setInterval(() => {
+      if (
+        pathname !== "/chat" &&
+        typeof document !== "undefined" &&
+        document.visibilityState === "visible"
+      ) {
+        updateChatCounts();
+      }
+    }, 30000);
 
     const onChatRead = () => {
       setChatUnreadCount(0);

@@ -270,10 +270,12 @@ export default function ProjectsPage() {
     // Initial fetch
     fetchProjects(false);
 
-    // Silent background polling
+    // Silent background polling (only when tab visible; Realtime handles instant updates)
     const interval = setInterval(() => {
-      fetchProjects(true);
-    }, 4000);
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        fetchProjects(true);
+      }
+    }, 30000);
 
     let supabaseClient: ReturnType<typeof createClient> | null = null;
     let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null = null;

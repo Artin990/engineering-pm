@@ -112,8 +112,12 @@ export default function ChatPage() {
   useEffect(() => {
     fetchChat();
 
-    // 1. Polling every 1.8s
-    const interval = setInterval(fetchChat, 1800);
+    // 1. Background polling every 8s (only when tab visible; Realtime handles instant updates)
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        fetchChat();
+      }
+    }, 8000);
 
     // 2. Supabase Realtime channel (reuse same client instance for cleanup!)
     let supabaseClient: ReturnType<typeof createClient> | null = null;

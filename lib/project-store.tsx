@@ -203,7 +203,11 @@ export function ProjectStoreProvider({
     }
 
     syncFromServer();
-    const pollInterval = setInterval(syncFromServer, 3000);
+    const pollInterval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        syncFromServer();
+      }
+    }, 20000);
 
     // 3. Supabase Realtime Channel
     try {
