@@ -11,7 +11,7 @@ const Input = React.forwardRef<
       type={type}
       dir={dir}
       className={cn(
-        "flex h-10 w-full rounded-[10px] border border-[var(--border)] bg-[var(--background)] px-3.5 py-2 text-[13px] sm:text-[14px] leading-normal font-medium text-[var(--text-primary)] text-start shadow-xs transition-colors placeholder:text-[var(--text-muted)] placeholder:text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50",
+        "fd-control flex h-10 w-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-3.5 py-2 text-[13px] leading-normal font-medium text-[var(--text-primary)] text-start transition-colors placeholder:text-[var(--text-muted)] placeholder:text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5b841]/70 focus-visible:border-transparent disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       ref={ref}

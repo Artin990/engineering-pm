@@ -8,7 +8,6 @@ import { useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Mail, Lock, AlertCircle, Loader2, CheckCircle2, Sparkles } from "lucide-react";
 import { GithubIcon } from "@/components/ui/github-icon";
 import { Input } from "@/components/ui/input";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageToggle } from "@/components/language-toggle";
 import { FlowDeckLoader } from "@/components/FlowDeckLoader";
 import { createClient } from "@/lib/supabase/client";
@@ -211,7 +210,6 @@ function LoginForm() {
       {/* Top controls */}
       <div className="fixed top-5 start-5 z-20 flex items-center gap-2">
         <LanguageToggle />
-        <ThemeToggle />
       </div>
 
       <div className="fd-shell relative z-10 grid w-full max-w-[980px] grid-cols-1 overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-card)] shadow-[0_32px_90px_-30px_rgba(0,0,0,0.85)] lg:grid-cols-12">

@@ -240,3 +240,30 @@ export const ISSUE_STATUS_ORDER: IssueStatus[] = [
   "done",
   "cancelled",
 ];
+
+/* ============================================================
+   English / Locale-aware Label Helpers
+   ============================================================ */
+
+export const PROJECT_STATUS_LABEL_EN: Record<ProjectStatus, string> = {
+  planning: "Planning",
+  active: "Active",
+  on_hold: "On Hold",
+  completed: "Completed",
+  archived: "Archived",
+};
+
+export const PROJECT_HEALTH_LABEL_EN: Record<ProjectHealth, string> = {
+  on_track: "On Track",
+  at_risk: "At Risk",
+  off_track: "Off Track",
+  blocked: "Blocked",
+};
+
+export function getProjectStatusLabel(status: ProjectStatus, locale: "fa" | "en"): string {
+  return locale === "en" ? PROJECT_STATUS_LABEL_EN[status] : PROJECT_STATUS_LABEL[status];
+}
+
+export function getProjectHealthLabel(health: ProjectHealth, locale: "fa" | "en"): string {
+  return locale === "en" ? PROJECT_HEALTH_LABEL_EN[health] : PROJECT_HEALTH_LABEL[health];
+}

@@ -10,8 +10,6 @@ import {
   Languages,
   LogOut,
   Menu,
-  Moon,
-  Sun,
   X,
   UserPlus,
   LayoutGrid,
@@ -23,7 +21,6 @@ import {
   BarChart3,
   Settings,
 } from "lucide-react";
-import { useTheme } from "next-themes";
 import { GithubIcon } from "@/components/ui/github-icon";
 import { useUserRole } from "@/lib/role-context";
 import { useI18n } from "@/lib/i18n/context";
@@ -40,16 +37,10 @@ export function Sidebar() {
 
   const { profile, logout, isAdmin } = useUserRole();
   const { t, locale, dir, toggleLocale } = useI18n();
-  const { resolvedTheme, setTheme } = useTheme();
   const triggerRipple = useTransitionStore((s) => s.triggerRipple);
 
-  const [mounted, setMounted] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [chatUnreadCount, setChatUnreadCount] = useState<number>(0);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -111,8 +102,6 @@ export function Sidebar() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen]);
-
-  const isDark = mounted && resolvedTheme === "dark";
 
   const topLinks = [
     {
@@ -231,16 +220,6 @@ export function Sidebar() {
             >
               <Languages size={14} />
               <span>{locale === "fa" ? "EN" : "FA"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => triggerRipple("theme", () => setTheme(isDark ? "light" : "dark"))}
-              title={isDark ? "حالت روشن" : "حالت تیره"}
-              aria-label="Toggle theme"
-              className="hidden sm:flex size-9 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-all duration-200 cursor-pointer"
-            >
-              {isDark ? <Sun size={15} /> : <Moon size={15} />}
             </button>
 
             {isAdmin && (
@@ -397,14 +376,6 @@ export function Sidebar() {
           </nav>
 
           <div className="mt-auto border-t border-[var(--border-hairline)] pt-3 space-y-1">
-            <button
-              type="button"
-              onClick={() => triggerRipple("theme", () => setTheme(isDark ? "light" : "dark"))}
-              className="fd-control flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-secondary)] hover:bg-white/[0.05] cursor-pointer"
-            >
-              {isDark ? <Sun size={15} /> : <Moon size={15} />}
-              <span>{isDark ? (locale === "fa" ? "حالت روشن" : "Light mode") : (locale === "fa" ? "حالت تیره" : "Dark mode")}</span>
-            </button>
             <Link
               href="/settings"
               onClick={() => setMobileOpen(false)}

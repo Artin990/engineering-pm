@@ -25,11 +25,11 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { JalaliDatePicker } from "@/components/ui/jalali-date-picker";
 import {
-  PROJECT_HEALTH_LABEL,
-  PROJECT_STATUS_LABEL,
+  getProjectHealthLabel,
+  getProjectStatusLabel,
   type Project,
 } from "@/components/features/types";
-import { faNumber, faDate } from "@/lib/format";
+import { faNumber, formatLocaleDate } from "@/lib/format";
 import { useUserRole } from "@/lib/role-context";
 import { useI18n } from "@/lib/i18n/context";
 import { deleteProjectAction } from "@/app/actions/issues";
@@ -804,16 +804,21 @@ export default function ProjectsPage() {
                   type="button"
                   title={`${bar.name} (${bar.pct}%)`}
                   onClick={() => setSelectedIndex(idx)}
-                  className="group relative z-10 flex flex-1 flex-col items-center justify-end h-[118px] cursor-pointer focus:outline-none"
+                  className="group relative z-10 flex flex-1 flex-col items-center justify-end gap-1.5 h-[132px] cursor-pointer focus:outline-none"
                 >
-                  <div
-                    style={{ height: `${bar.height}%` }}
-                    className={`w-full max-w-[30px] rounded-t-lg border-t transition-all duration-300 ${
-                      bar.isGold
-                        ? "border-[#ffe190]/60 bg-gradient-to-b from-[#f5b841] via-[#b86f12]/65 to-transparent shadow-[0_-4px_18px_-4px_rgba(245,184,65,0.5)]"
-                        : "border-[#b8cee6]/35 bg-gradient-to-b from-[#7f95b0]/55 via-[#3f4b5c]/30 to-transparent group-hover:from-[#9db4cf]/70"
-                    }`}
-                  />
+                  <div className="flex w-full flex-1 items-end justify-center">
+                    <div
+                      style={{ height: `${bar.height}%` }}
+                      className={`w-full max-w-[34px] rounded-t-lg border-t transition-all duration-300 ${
+                        bar.isGold
+                          ? "border-[#ffe190]/60 bg-gradient-to-b from-[#f5b841] via-[#b86f12]/65 to-transparent shadow-[0_-4px_18px_-4px_rgba(245,184,65,0.5)]"
+                          : "border-[#b8cee6]/35 bg-gradient-to-b from-[#7f95b0]/55 via-[#3f4b5c]/30 to-transparent group-hover:from-[#9db4cf]/70"
+                      }`}
+                    />
+                  </div>
+                  <span className="text-[10px] font-semibold text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors tabular-nums">
+                    {bar.key}
+                  </span>
                 </button>
               ))}
             </div>
@@ -975,7 +980,7 @@ export default function ProjectsPage() {
                           </span>
                           <span className="block truncate text-[10px] text-[var(--text-muted)]">
                             <span className="font-mono uppercase">{project.key}</span>
-                            {project.targetDate ? ` · ${faDate(project.targetDate)}` : ""}
+                            {project.targetDate ? ` · ${formatLocaleDate(project.targetDate, locale)}` : ""}
                             {` · ${fmtNum(pct)}%`}
                           </span>
                         </span>
@@ -985,8 +990,8 @@ export default function ProjectsPage() {
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
                           <span className={`size-1.5 rounded-full ${dotColor}`} />
                           {isCompleted
-                            ? PROJECT_STATUS_LABEL.completed
-                            : PROJECT_HEALTH_LABEL[project.health]}
+                            ? getProjectStatusLabel("completed", locale)
+                            : getProjectHealthLabel(project.health, locale)}
                         </span>
 
                         {isAdmin && (

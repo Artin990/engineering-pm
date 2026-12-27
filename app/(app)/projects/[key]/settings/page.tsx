@@ -33,8 +33,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { getProjectByKey } from "@/components/features/__fixtures__/mock-data";
-import { faNumber, faDate } from "@/lib/format";
+import { faNumber, formatLocaleDate } from "@/lib/format";
 import { useUserRole } from "@/lib/role-context";
+import { useI18n } from "@/lib/i18n/context";
 import { useProjectStore, removeProjectFromLocalStorage } from "@/lib/project-store";
 import { deleteUserAccountAction } from "@/app/actions/auth";
 import { deleteProjectAction } from "@/app/actions/issues";
@@ -52,6 +53,7 @@ export default function ProjectSettingsPage({
   const project = storeProject || fallbackProject;
 
   const { isAdmin, profile, logout } = useUserRole();
+  const { locale, dir } = useI18n();
 
   const [name, setName] = useState(project?.name || fallbackProject.name);
   const [description, setDescription] = useState(project?.description || "");
@@ -171,55 +173,67 @@ export default function ProjectSettingsPage({
   };
 
   return (
-    <section aria-label="تنظیمات پروژه" className="space-y-[24px] max-w-4xl mx-auto">
+    <section
+      aria-label={locale === "fa" ? "تنظیمات پروژه" : "Project settings"}
+      className="space-y-6 max-w-4xl mx-auto"
+      dir={dir}
+    >
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[20px] font-bold text-[var(--text-primary)]">
-            تنظیمات پروژه — {project.key}
+          <h1 className="text-[22px] font-semibold text-[var(--text-primary)]">
+            {locale === "fa" ? `تنظیمات پروژه — ${project.key}` : `${project.key} — Project Settings`}
           </h1>
           <p className="text-[13px] text-[var(--text-muted)] mt-1">
-            مدیریت اطلاعات پایه، دسترسی اعضا و تنظیمات پیشرفته
+            {locale === "fa"
+              ? "مدیریت اطلاعات پایه، دسترسی اعضا و تنظیمات پیشرفته"
+              : "Manage project details, member access, and advanced settings"}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Badge
             variant={isAdmin ? "default" : "secondary"}
-            className="gap-1 py-1 px-2.5 text-[12px]"
+            className="gap-1.5 py-1 px-3 text-[12px] rounded-full"
           >
-            {isAdmin ? <Shield size={14} className="text-amber-400" /> : <Lock size={14} />}
-            نقش فعال: {profile.roleTitle}
+            {isAdmin ? <Shield size={13} className="text-[#0b0d12]" /> : <Lock size={13} />}
+            {locale === "fa" ? `نقش فعال: ${profile.roleTitle}` : `Role: ${isAdmin ? "Admin" : "Member"}`}
           </Badge>
         </div>
       </header>
 
       {/* Role Restriction Banner for Normal Users */}
       {!isAdmin && (
-        <div className="rounded-[12px] border border-blue-500/20 bg-blue-500/10 p-4 text-[13px] text-blue-600 dark:text-blue-400 flex items-start gap-3">
-          <Lock className="size-5 shrink-0 mt-0.5" />
+        <div className="fd-inner border border-white/10 p-4 text-[13px] text-[var(--text-secondary)] flex items-start gap-3">
+          <Lock className="size-5 shrink-0 mt-0.5 text-[#9db0c7]" />
           <div className="space-y-1">
-            <p className="font-bold">دسترسی فقط خواندنی (نقش: کاربر عادی)</p>
+            <p className="font-bold text-[var(--text-primary)]">
+              {locale === "fa" ? "دسترسی فقط خواندنی (نقش: کاربر عادی)" : "Read-only access (Member)"}
+            </p>
             <p className="text-[12px] text-[var(--text-muted)]">
-              شما به عنوان کاربر عادی به این پروژه دسترسی دارید. امکان ویرایش اطلاعات پایه، افزودن/حذف اعضا و حذف پروژه صرفاً برای <strong>مدیرعامل و ادمین ارشد</strong> امکان‌پذیر است. شما می‌توانید تسک‌های خود را در بخش ایشوها پیگیری و ثبت کنید.
+              {locale === "fa"
+                ? "امکان ویرایش اطلاعات پایه، افزودن/حذف اعضا و حذف پروژه صرفاً برای مدیرعامل و ادمین ارشد امکان‌پذیر است."
+                : "Editing project settings, managing members, and deleting this project are restricted to workspace admins."}
             </p>
           </div>
         </div>
       )}
 
       {/* Basic Info */}
-      <Card>
+      <Card className="fd-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-[8px] text-[16px]">
             <Settings className="size-4 text-[var(--primary)]" />
-            اطلاعات پایه پروژه
+            {locale === "fa" ? "اطلاعات پایه پروژه" : "Basic Project Info"}
           </CardTitle>
           <CardDescription>
-            نام، توضیحات و تاریخ هدف برای محاسبات پیشرفت
+            {locale === "fa"
+              ? "نام، توضیحات و تاریخ هدف برای محاسبات پیشرفت"
+              : "Project name, description, and target date for progress tracking"}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="grid gap-[16px] max-w-lg">
             <label className="grid gap-[6px] text-[13px] font-medium">
-              نام پروژه
+              {locale === "fa" ? "نام پروژه" : "Project Name"}
               <Input
                 value={name}
                 onChange={(e) => {
@@ -227,15 +241,15 @@ export default function ProjectSettingsPage({
                   setFormDirty(true);
                 }}
                 disabled={!isAdmin}
-                className={!isAdmin ? "opacity-75 cursor-not-allowed bg-[var(--surface-raised)]" : ""}
+                className={`fd-control bg-[var(--bg-recessed)] border-[var(--border-hairline)] ${!isAdmin ? "opacity-75 cursor-not-allowed" : ""}`}
               />
             </label>
             <label className="grid gap-[6px] text-[13px] font-medium">
-              کد پروژه (لاتین)
-              <Input value={project.key} dir="ltr" className="font-mono uppercase" disabled />
+              {locale === "fa" ? "کد پروژه (لاتین)" : "Project Key"}
+              <Input value={project.key} dir="ltr" className="fd-control font-mono uppercase bg-[var(--bg-recessed)] border-[var(--border-hairline)]" disabled />
             </label>
             <label className="grid gap-[6px] text-[13px] font-medium">
-              توضیحات
+              {locale === "fa" ? "توضیحات" : "Description"}
               <textarea
                 value={description}
                 onChange={(e) => {
@@ -244,17 +258,19 @@ export default function ProjectSettingsPage({
                 }}
                 disabled={!isAdmin}
                 rows={2}
-                className={`w-full rounded-[10px] border border-[var(--border)] bg-[var(--background)] p-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] resize-none ${
-                  !isAdmin ? "opacity-75 cursor-not-allowed bg-[var(--surface-raised)]" : ""
+                className={`fd-control w-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5b841] resize-none ${
+                  !isAdmin ? "opacity-75 cursor-not-allowed" : ""
                 }`}
               />
             </label>
             <label className="grid gap-[6px] text-[13px] font-medium">
               <div className="flex items-center justify-between">
-                <span>تاریخ هدف (سررسید پروژه)</span>
+                <span>{locale === "fa" ? "تاریخ هدف (سررسید پروژه)" : "Target Date"}</span>
                 {targetDate && (
-                  <span className="text-[12px] font-normal text-[var(--primary)]">
-                    تقویم شمسی: {faDate(targetDate)}
+                  <span className="text-[12px] font-normal text-[#f5b841]">
+                    {locale === "fa"
+                      ? `تقویم شمسی: ${formatLocaleDate(targetDate, "fa")}`
+                      : formatLocaleDate(targetDate, "en")}
                   </span>
                 )}
               </div>
@@ -271,11 +287,13 @@ export default function ProjectSettingsPage({
             </label>
             {isAdmin && (
               <div className="flex items-center gap-3 pt-2">
-                <Button type="submit">ذخیره تغییرات</Button>
+                <Button type="submit">
+                  {locale === "fa" ? "ذخیره تغییرات" : "Save Changes"}
+                </Button>
                 {saved && (
-                  <span className="flex items-center gap-1.5 text-[13px] font-medium text-emerald-600 dark:text-emerald-400 animate-in fade-in">
+                  <span className="flex items-center gap-1.5 text-[13px] font-medium text-emerald-400 animate-in fade-in">
                     <Check size={16} />
-                    تغییرات با موفقیت ذخیره شد
+                    {locale === "fa" ? "تغییرات با موفقیت ذخیره شد" : "Changes saved successfully"}
                   </span>
                 )}
               </div>
@@ -291,21 +309,25 @@ export default function ProjectSettingsPage({
             <div>
               <CardTitle className="flex items-center gap-[8px] text-[16px]">
                 <Users className="size-4 text-[var(--primary)]" />
-                اعضای پروژه ({faNumber(members.length)})
+                {locale === "fa"
+                  ? `اعضای پروژه (${faNumber(members.length)})`
+                  : `Project Members (${members.length})`}
               </CardTitle>
               <CardDescription className="mt-1">
-                افرادی که به این پروژه دسترسی دارند
+                {locale === "fa"
+                  ? "افرادی که به این پروژه دسترسی دارند"
+                  : "People with access to this project"}
               </CardDescription>
             </div>
             {isAdmin && (
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="outline" onClick={() => setInviteModalOpen(true)} className="gap-1.5">
                   <LinkIcon size={14} />
-                  تولید لینک دعوت
+                  {locale === "fa" ? "تولید لینک دعوت" : "Generate Invite Link"}
                 </Button>
                 <Button size="sm" onClick={() => setAddMemberOpen(true)} className="gap-1.5">
                   <UserPlus size={14} />
-                  افزودن مستقیم
+                  {locale === "fa" ? "افزودن مستقیم" : "Add Member"}
                 </Button>
               </div>
             )}
@@ -314,7 +336,9 @@ export default function ProjectSettingsPage({
         <CardContent className="space-y-[10px]">
           {members.length === 0 ? (
             <p className="text-[13px] text-[var(--text-muted)] py-4 text-center">
-              هنوز عضوی به این پروژه افزوده نشده است. از دکمه‌های بالا برای دعوت یا افزودن اعضا استفاده کنید.
+              {locale === "fa"
+                ? "هنوز عضوی به این پروژه افزوده نشده است. از دکمه‌های بالا برای دعوت یا افزودن اعضا استفاده کنید."
+                : "No members added to this project yet. Use the buttons above to invite or add members."}
             </p>
           ) : (
             members.map((m) => (

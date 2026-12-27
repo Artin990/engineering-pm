@@ -25,11 +25,11 @@ export default function RootLayout({
     <html
       lang="fa"
       dir="rtl"
-      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+      className={`dark ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
-      <body className="antialiased">
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+      <body className="antialiased bg-[#050507] text-[#f6f7f9]">
+        <ThemeProvider attribute="class" forcedTheme="dark" defaultTheme="dark" enableSystem={false}>
           <I18nProvider>
             <RoleProvider>
               {children}

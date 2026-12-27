@@ -110,3 +110,29 @@ export function faRelativeTime(date: Date | string | number | null | undefined):
 export function formatIssueKey(prefix: string, seq: number): string {
   return `${prefix.toUpperCase()}-${seq}`;
 }
+
+/** Locale-aware number formatting (Persian digits in FA, Latin digits in EN). */
+export function formatLocaleNumber(value: number | bigint, locale: "fa" | "en"): string {
+  if (locale === "en") return value.toLocaleString("en-US");
+  return faNumber(value);
+}
+
+/** Locale-aware date formatting (Jalali in FA, Gregorian in EN). */
+export function formatLocaleDate(
+  date: Date | string | number | null | undefined,
+  locale: "fa" | "en"
+): string {
+  if (!date) return "-";
+  if (locale === "fa") return faDate(date);
+  try {
+    const d = date instanceof Date ? date : new Date(date);
+    if (isNaN(d.getTime())) return String(date);
+    return new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    }).format(d);
+  } catch {
+    return String(date);
+  }
+}
