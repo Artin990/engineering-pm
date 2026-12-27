@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen w-full bg-[var(--bg-shell)] flex flex-col">
       <Sidebar />
-      <main className="fd-page-in flex-1 min-w-0 w-full px-4 py-5 sm:px-6 lg:px-9 lg:py-6">
+      <main className="flex-1 min-w-0 w-full px-4 py-5 sm:px-6 lg:px-9 lg:py-6">
         {children}
       </main>
     </div>

@@ -27,6 +27,7 @@ import { useTheme } from "next-themes";
 import { GithubIcon } from "@/components/ui/github-icon";
 import { useUserRole } from "@/lib/role-context";
 import { useI18n } from "@/lib/i18n/context";
+import { useTransitionStore } from "@/lib/transition-store";
 
 /**
  * Top Horizontal Navigation Bar matching the deep obsidian + golden-amber reference.
@@ -40,6 +41,7 @@ export function Sidebar() {
   const { profile, logout, isAdmin } = useUserRole();
   const { t, locale, dir, toggleLocale } = useI18n();
   const { resolvedTheme, setTheme } = useTheme();
+  const triggerRipple = useTransitionStore((s) => s.triggerRipple);
 
   const [mounted, setMounted] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -133,11 +135,6 @@ export function Sidebar() {
       active: pathname === "/chat",
       dot: chatUnreadCount > 0,
     },
-    {
-      href: "/docs",
-      label: locale === "fa" ? "مستندات" : "Docs",
-      active: pathname === "/docs",
-    },
   ];
 
   const projectLinks = currentKey
@@ -227,10 +224,10 @@ export function Sidebar() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={toggleLocale}
+              onClick={() => triggerRipple("lang", () => toggleLocale())}
               title={locale === "fa" ? "Switch to English" : "تغییر به فارسی"}
               aria-label="Toggle language"
-              className="flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              className="flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-all duration-200 cursor-pointer"
             >
               <Languages size={14} />
               <span>{locale === "fa" ? "EN" : "FA"}</span>
@@ -238,10 +235,10 @@ export function Sidebar() {
 
             <button
               type="button"
-              onClick={() => setTheme(isDark ? "light" : "dark")}
+              onClick={() => triggerRipple("theme", () => setTheme(isDark ? "light" : "dark"))}
               title={isDark ? "حالت روشن" : "حالت تیره"}
               aria-label="Toggle theme"
-              className="hidden sm:flex size-9 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              className="hidden sm:flex size-9 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-all duration-200 cursor-pointer"
             >
               {isDark ? <Sun size={15} /> : <Moon size={15} />}
             </button>
@@ -402,7 +399,7 @@ export function Sidebar() {
           <div className="mt-auto border-t border-[var(--border-hairline)] pt-3 space-y-1">
             <button
               type="button"
-              onClick={() => setTheme(isDark ? "light" : "dark")}
+              onClick={() => triggerRipple("theme", () => setTheme(isDark ? "light" : "dark"))}
               className="fd-control flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-secondary)] hover:bg-white/[0.05] cursor-pointer"
             >
               {isDark ? <Sun size={15} /> : <Moon size={15} />}

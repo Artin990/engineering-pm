@@ -6,6 +6,7 @@ import "./globals.css";
 
 import { RoleProvider } from "@/lib/role-context";
 import { I18nProvider } from "@/lib/i18n/context";
+import { RippleTransitionOverlay } from "@/components/ui/ripple-transition-overlay";
 
 export const metadata: Metadata = {
   title: "FlowDeck — Engineering & Project Management",
@@ -30,7 +31,10 @@ export default function RootLayout({
       <body className="antialiased">
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
           <I18nProvider>
-            <RoleProvider>{children}</RoleProvider>
+            <RoleProvider>
+              {children}
+              <RippleTransitionOverlay />
+            </RoleProvider>
           </I18nProvider>
         </ThemeProvider>
       </body>
