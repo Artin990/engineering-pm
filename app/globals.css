@@ -21,7 +21,6 @@ html:not(.dark) .logo-light {
   display: block !important;
 }
 
-
 /* ======================================================
    Peyda Web Font Declarations (woff2, woff, ttf)
    ====================================================== */
@@ -97,39 +96,248 @@ html:not(.dark) .logo-light {
 }
 
 /* ======================================================
-   FlowDeck — Design Tokens (Dark/Light)
+   FlowDeck — Warm Obsidian + Sunset Orange + Emerald Mint
+   Design Tokens & Mathematically Nested Squircle Radii
    ====================================================== */
 
 :root {
-  --background: #ffffff;
-  --surface: #f4f4f5;
-  --surface-raised: #e4e4e7;
-  --text-primary: #000000;
-  --text-secondary: #0e0e10;
-  --text-emphasis: #333333;
-  --text-muted: #71717a;
-  --border: #e4e4e7;
-  --primary: #155dfc;
-  --primary-hover: #0389ff;
-  --focus-ring: #155dfc;
+  --background: #f4f1ec;
+  --surface: #ffffff;
+  --surface-raised: #ebe6de;
+  --bg-shell: #ebe6de;
+  --bg-rail: #f9f7f3;
+  --bg-card: #ffffff;
+  --bg-recessed: #f0ece5;
+  --text-primary: #14110e;
+  --text-secondary: #3c3630;
+  --text-emphasis: #1f1b17;
+  --text-muted: #787067;
+  --border: rgba(20, 17, 14, 0.1);
+  --border-hairline: rgba(20, 17, 14, 0.08);
+  --border-strong: rgba(20, 17, 14, 0.16);
+  --primary: #ff6a1a;
+  --primary-bright: #ff823a;
+  --primary-deep: #d94e0c;
+  --primary-hover: #f97316;
+  --emerald: #10b981;
+  --emerald-bright: #22c58b;
+  --focus-ring: #ff6a1a;
 
-  --radius: 10px;
-  --shadow-md: rgba(0, 0, 0, 0.15) 0 1px 5px 0,
-    rgba(0, 0, 0, 0.1) 0 0 1px 1px;
+  /* Nested Corner Radii Math:
+     R_outer = R_inner + padding/gap */
+  --r-shell: 28px;
+  --r-card: 22px;     /* 28 - 6 */
+  --r-inner: 16px;    /* 22 - 6 */
+  --r-control: 12px;  /* 16 - 4 */
+  --r-chip: 9px;
+  --radius: 12px;
+
+  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.25);
 }
 
 .dark {
-  --background: #000000;
-  --surface: #18181b;
-  --surface-raised: #27272a;
-  --text-primary: #ffffff;
-  --text-secondary: #e4e4e7;
-  --text-emphasis: #eeeeee;
-  --text-muted: #71717a;
-  --border: #333333;
-  --primary: #155dfc;
-  --primary-hover: #0389ff;
-  --focus-ring: #0389ff;
+  --background: #0a0806;
+  --surface: #15120f;
+  --surface-raised: #1e1a16;
+  --bg-shell: #0a0806;
+  --bg-rail: #0f0c09;
+  --bg-card: #15120f;
+  --bg-recessed: #1c1814;
+  --text-primary: #f7f4f0;
+  --text-secondary: #c9c2ba;
+  --text-emphasis: #ede8e2;
+  --text-muted: #8b8279;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-hairline: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --primary: #ff6a1a;
+  --primary-bright: #ff823a;
+  --primary-deep: #d94e0c;
+  --primary-hover: #ff7b2e;
+  --emerald: #22c58b;
+  --emerald-bright: #34d399;
+  --focus-ring: #ff7b2e;
+}
+
+/* ======================================================
+   Squircle Geometry & Surface Components
+   ====================================================== */
+
+.fd-shell {
+  border-radius: var(--r-shell);
+  corner-shape: squircle;
+}
+
+.fd-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--r-card);
+  corner-shape: squircle;
+  background-image: radial-gradient(
+    110% 80% at 50% 0%,
+    rgba(255, 130, 58, 0.045) 0%,
+    transparent 62%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+.dark .fd-card {
+  background-image: radial-gradient(
+    110% 85% at 50% 0%,
+    rgba(255, 120, 48, 0.055) 0%,
+    transparent 58%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 20px 44px -28px rgba(0, 0, 0, 0.8);
+}
+
+.fd-card-orange {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  corner-shape: squircle;
+  border: 1px solid rgba(255, 155, 84, 0.25);
+  background:
+    radial-gradient(95% 80% at 15% 5%, rgba(255, 160, 74, 0.92) 0%, rgba(232, 92, 18, 0.78) 42%, rgba(56, 26, 10, 0.96) 82%, #18110c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 214, 170, 0.35),
+    0 24px 48px -24px rgba(255, 106, 26, 0.38);
+}
+
+.fd-card-amber {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-inner);
+  corner-shape: squircle;
+  border: 1px solid rgba(255, 164, 92, 0.24);
+  background:
+    radial-gradient(120% 85% at 50% -10%, rgba(255, 158, 72, 0.95) 0%, rgba(226, 98, 22, 0.82) 38%, rgba(62, 30, 12, 0.92) 74%, #17120e 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 180, 0.35);
+}
+
+.fd-inner {
+  background-color: rgba(255, 255, 255, 0.032);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--r-inner);
+  corner-shape: squircle;
+}
+
+html:not(.dark) .fd-inner {
+  background-color: rgba(20, 17, 14, 0.035);
+}
+
+.fd-control {
+  border-radius: var(--r-control);
+  corner-shape: squircle;
+}
+
+.fd-chip {
+  border-radius: var(--r-chip);
+  corner-shape: squircle;
+}
+
+.fd-rail-active {
+  border-radius: var(--r-control);
+  corner-shape: squircle;
+  background: linear-gradient(145deg, #ff8842 0%, #f05a14 100%);
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 225, 195, 0.45),
+    0 10px 24px -6px rgba(255, 106, 26, 0.62);
+}
+
+.fd-btn-orange {
+  border-radius: var(--r-control);
+  corner-shape: squircle;
+  background: linear-gradient(135deg, #ff8842 0%, #ee5b14 100%);
+  color: #ffffff;
+  font-weight: 700;
+  border: 1px solid rgba(255, 184, 130, 0.3);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 210, 0.38),
+    0 10px 24px -10px rgba(255, 106, 26, 0.72);
+  transition: transform 150ms ease, filter 150ms ease, box-shadow 150ms ease;
+}
+
+.fd-btn-orange:hover {
+  filter: brightness(1.06);
+}
+
+.fd-btn-orange:active {
+  transform: scale(0.985);
+}
+
+.fd-btn-glass {
+  border-radius: var(--r-control);
+  corner-shape: squircle;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f7f4f0;
+  font-weight: 600;
+  backdrop-filter: blur(10px);
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.fd-btn-glass:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.fd-btn-glass:active {
+  transform: scale(0.985);
+}
+
+.fd-btn-white {
+  border-radius: var(--r-control);
+  corner-shape: squircle;
+  background: #ffffff;
+  color: #120e0b;
+  font-weight: 700;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.55);
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.fd-btn-white:hover {
+  background: #f3efe9;
+}
+
+.fd-btn-white:active {
+  transform: scale(0.985);
+}
+
+.fd-emerald-pill {
+  background: rgba(34, 197, 139, 0.14);
+  color: #34d399;
+  border: 1px solid rgba(34, 197, 139, 0.26);
+}
+
+.fd-orange-pill {
+  background: rgba(255, 106, 26, 0.14);
+  color: #ff9457;
+  border: 1px solid rgba(255, 106, 26, 0.26);
+}
+
+/* Smooth page entrance (clears transform at end so fixed modals are never trapped) */
+@keyframes fdPageIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.fd-page-in {
+  animation: fdPageIn 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-page-in {
+    animation: none;
+  }
 }
 
 /* ======================================================
@@ -169,12 +377,12 @@ kbd {
 
 body {
   margin: 0;
-  background-color: var(--background);
+  background-color: var(--bg-shell);
   color: var(--text-primary);
   font-size: 14px;
   font-weight: 500;
-  line-height: 1.8;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  line-height: 1.75;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 /* Ensure numbers in any container always use Peyda */
@@ -199,7 +407,7 @@ textarea::-webkit-input-placeholder,
 input::-moz-placeholder,
 textarea::-moz-placeholder {
   color: var(--text-muted);
-  opacity: 0.8;
+  opacity: 0.85;
   text-align: right !important;
   direction: rtl !important;
 }
@@ -226,18 +434,36 @@ textarea::-moz-placeholder {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+  background: rgba(255, 255, 255, 0.24);
 }
 
-/* Focus ring — پررنگ و همیشه قابل مشاهده */
+/* Focus ring */
 *:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+/* Apply squircle smoothly to shared Tailwind rounded utilities */
+.rounded-3xl {
+  border-radius: var(--r-shell);
+  corner-shape: squircle;
+}
+.rounded-2xl {
+  border-radius: var(--r-card);
+  corner-shape: squircle;
+}
+.rounded-xl {
+  border-radius: var(--r-inner);
+  corner-shape: squircle;
+}
+.rounded-lg {
+  border-radius: var(--r-control);
+  corner-shape: squircle;
 }
 
 /* ======================================================
@@ -261,10 +487,10 @@ textarea::-moz-placeholder {
   --color-primary-hover: var(--primary-hover);
   --color-ring: var(--focus-ring);
 
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 16px;
+  --radius-sm: 9px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
 
   --shadow-md: var(--shadow-md);
 }
@@ -285,7 +511,6 @@ textarea::-moz-placeholder {
     line-height: 1.5 !important;
   }
 
-  /* Hide app navigation, sidebar, interactive controls during print */
   aside,
   header:not(.print-header),
   nav,

@@ -3,79 +3,82 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname, useParams } from "next/navigation";
 import {
-  FolderKanban,
+  Home,
+  LayoutGrid,
+  Users,
+  MessageSquare,
+  BookOpen,
+  Settings,
+  LogOut,
   CheckSquare,
   Layers,
   Map,
+  Target,
   Activity,
   BarChart3,
-  Settings,
-  Layers3,
-  Target,
-  PanelRightClose,
-  PanelRightOpen,
-  Shield,
-  User,
-  Users,
-  MessageSquare,
   Menu,
   X,
+  Moon,
+  Sun,
+  Languages,
 } from "lucide-react";
+import { useTheme } from "next-themes";
 import { GithubIcon } from "@/components/ui/github-icon";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { LanguageToggle } from "@/components/language-toggle";
 import { useUserRole } from "@/lib/role-context";
 import { useI18n } from "@/lib/i18n/context";
-import { getProjectByKey } from "@/components/features/__fixtures__/mock-data";
 
 /**
- * Sidebar اصلی اپلیکیشن FlowDeck — واکنش‌گرا و دوزبانه (FA/EN).
+ * Slim warm-obsidian icon rail sidebar matching the FlowDeck dashboard reference.
+ * Desktop: fixed 74px icon rail with Sunset Orange active squircle tile.
+ * Mobile: compact header bar + smooth ease-in/out slide drawer.
  */
 export function Sidebar() {
   const pathname = usePathname();
   const params = useParams<{ key?: string }>();
-  const currentKey = (params?.key || "PM").toUpperCase();
-  const [currentProject, setCurrentProject] = useState<ReturnType<typeof getProjectByKey>>(undefined);
+  const currentKey = (params?.key || "").toUpperCase();
 
-  useEffect(() => {
-    setCurrentProject(getProjectByKey(currentKey));
-  }, [currentKey]);
+  const { profile, logout, isAdmin } = useUserRole();
+  const { t, locale, dir, toggleLocale } = useI18n();
+  const { resolvedTheme, setTheme } = useTheme();
 
-  const { profile, logout, isAdmin, isLoading } = useUserRole();
-  const { t, locale, dir } = useI18n();
-  const [collapsed, setCollapsed] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [chatUnreadCount, setChatUnreadCount] = useState<number>(0);
-  const [chatTotalCount, setChatTotalCount] = useState<number>(0);
 
-  // Sync and track Chat unread message count
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Track unread chat messages (throttled + visibility-aware)
   useEffect(() => {
     let cancelled = false;
-    let latestTotal = 0;
 
     const updateChatCounts = async () => {
       try {
         const res = await fetch("/api/v1/chat");
         if (res.ok && !cancelled) {
           const json = await res.json();
-          const total = typeof json.totalCount === "number" ? json.totalCount : (Array.isArray(json.messages) ? json.messages.length : 0);
-          latestTotal = total;
-          setChatTotalCount(total);
+          const total =
+            typeof json.totalCount === "number"
+              ? json.totalCount
+              : Array.isArray(json.messages)
+                ? json.messages.length
+                : 0;
 
           if (pathname === "/chat") {
             setChatUnreadCount(0);
             localStorage.setItem("flowdeck_chat_last_read_count", String(total));
           } else {
-            const lastRead = Number(localStorage.getItem("flowdeck_chat_last_read_count") || "0");
-            const unread = Math.max(0, total - lastRead);
-            setChatUnreadCount(unread);
+            const lastRead = Number(
+              localStorage.getItem("flowdeck_chat_last_read_count") || "0"
+            );
+            setChatUnreadCount(Math.max(0, total - lastRead));
           }
         }
       } catch {
-        // ignore
+        // ignore transient network errors
       }
     };
 
@@ -90,12 +93,7 @@ export function Sidebar() {
       }
     }, 30000);
 
-    const onChatRead = () => {
-      setChatUnreadCount(0);
-      if (latestTotal > 0) {
-        localStorage.setItem("flowdeck_chat_last_read_count", String(latestTotal));
-      }
-    };
+    const onChatRead = () => setChatUnreadCount(0);
     window.addEventListener("flowdeck_chat_read", onChatRead);
 
     return () => {
@@ -106,448 +104,409 @@ export function Sidebar() {
   }, [pathname]);
 
   useEffect(() => {
-    const saved = localStorage.getItem("sidebar_collapsed");
-    if (saved !== null) {
-      setCollapsed(saved === "true");
-    }
-  }, []);
-
-  // Close mobile drawer on route changes
-  useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
 
-  const toggleCollapsed = () => {
-    const next = !collapsed;
-    setCollapsed(next);
-    localStorage.setItem("sidebar_collapsed", String(next));
-  };
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
 
-  const chatBadgeText =
-    chatUnreadCount > 0
-      ? `${chatUnreadCount} ${locale === "fa" ? "جدید" : "New"}`
-      : chatTotalCount > 0
-      ? `${chatTotalCount} ${locale === "fa" ? "پیام" : "msgs"}`
-      : locale === "fa" ? "زنده" : "Live";
+  const isDark = mounted && resolvedTheme === "dark";
 
-  const navLinks = [
-    { href: "/projects", label: t.nav.projects, icon: FolderKanban, exact: true },
-    ...(isAdmin ? [{ href: "/members", label: t.nav.members, icon: Users, exact: true }] : []),
+  const mainNav = [
+    {
+      href: "/projects",
+      label: locale === "fa" ? "داشبورد پروژه‌ها" : "Projects",
+      icon: Home,
+      active: pathname === "/projects",
+    },
+    ...(isAdmin
+      ? [
+          {
+            href: "/members",
+            label: t.nav.members,
+            icon: Users,
+            active: pathname === "/members",
+          },
+        ]
+      : []),
     {
       href: "/chat",
       label: t.nav.chat,
       icon: MessageSquare,
-      badge: chatBadgeText,
-      hasUnread: chatUnreadCount > 0,
-      exact: true,
+      active: pathname === "/chat",
+      hasDot: chatUnreadCount > 0,
+    },
+    {
+      href: "/docs",
+      label: locale === "fa" ? "مستندات API" : "API Docs",
+      icon: BookOpen,
+      active: pathname === "/docs",
     },
   ];
 
-  const projectLinks = params?.key
+  const projectNav = currentKey
     ? [
-        { href: `/projects/${currentKey}`, label: locale === "fa" ? "نمای کلی" : "Overview", icon: Layers3, exact: true },
-        { href: `/projects/${currentKey}/issues`, label: t.nav.tasks, icon: CheckSquare },
-        { href: `/projects/${currentKey}/cycles`, label: locale === "fa" ? "سایکل‌ها" : "Cycles", icon: Layers },
-        { href: `/projects/${currentKey}/roadmap`, label: locale === "fa" ? "رودمپ" : "Roadmap", icon: Map },
-        { href: `/projects/${currentKey}/milestones`, label: locale === "fa" ? "مایلستون‌ها" : "Milestones", icon: Target },
-        { href: `/projects/${currentKey}/github`, label: "GitHub", icon: GithubIcon },
-        { href: `/projects/${currentKey}/members`, label: t.nav.members, icon: Users },
-        { href: `/projects/${currentKey}/activity`, label: locale === "fa" ? "فعالیت" : "Activity", icon: Activity },
-        { href: `/projects/${currentKey}/analytics`, label: t.nav.analytics, icon: BarChart3 },
-        { href: `/projects/${currentKey}/settings`, label: t.nav.settings, icon: Settings },
+        {
+          href: `/projects/${currentKey}`,
+          label: locale === "fa" ? "نمای کلی" : "Overview",
+          icon: LayoutGrid,
+          exact: true,
+        },
+        {
+          href: `/projects/${currentKey}/issues`,
+          label: t.nav.tasks,
+          icon: CheckSquare,
+        },
+        {
+          href: `/projects/${currentKey}/cycles`,
+          label: locale === "fa" ? "سایکل‌ها" : "Cycles",
+          icon: Layers,
+        },
+        {
+          href: `/projects/${currentKey}/roadmap`,
+          label: locale === "fa" ? "رودمپ" : "Roadmap",
+          icon: Map,
+        },
+        {
+          href: `/projects/${currentKey}/milestones`,
+          label: locale === "fa" ? "مایلستون‌ها" : "Milestones",
+          icon: Target,
+        },
+        {
+          href: `/projects/${currentKey}/github`,
+          label: "GitHub",
+          icon: GithubIcon,
+        },
+        {
+          href: `/projects/${currentKey}/members`,
+          label: t.nav.members,
+          icon: Users,
+        },
+        {
+          href: `/projects/${currentKey}/activity`,
+          label: locale === "fa" ? "فعالیت" : "Activity",
+          icon: Activity,
+        },
+        {
+          href: `/projects/${currentKey}/analytics`,
+          label: t.nav.analytics,
+          icon: BarChart3,
+        },
+        {
+          href: `/projects/${currentKey}/settings`,
+          label: t.nav.settings,
+          icon: Settings,
+        },
       ]
     : [];
 
-  const renderNavContent = (isMobile = false) => (
-    <>
-      {/* App Header */}
-      <div className={`mb-[16px] flex items-center ${!isMobile && collapsed ? "flex-col gap-2" : "justify-between"}`}>
-        <Link
-          href="/projects"
-          className="flex items-center gap-[10px] text-[15px] font-bold text-[var(--text-primary)] transition-opacity hover:opacity-85"
-          title={`FlowDeck — ${t.common.tagline}`}
-          onClick={() => isMobile && setMobileOpen(false)}
-        >
-          {!isMobile && collapsed ? (
-            <div className="relative size-9 shrink-0 overflow-hidden rounded-[8px] bg-transparent p-1 shadow-xs border border-[var(--border)]">
-              <Image
-                src="/Flow-Deck-Logo.png"
-                alt="FlowDeck"
-                fill
-                sizes="36px"
-                className="object-contain object-left logo-light dark:hidden"
-              />
-              <Image
-                src="/Flow-Deck-Logo-for-dark-mode.png"
-                alt="FlowDeck"
-                fill
-                sizes="36px"
-                className="object-contain object-left logo-dark hidden dark:block"
-              />
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <div className="relative h-8 w-32 shrink-0">
-                <Image
-                  src="/Flow-Deck-Logo.png"
-                  alt="FlowDeck Logo"
-                  fill
-                  sizes="130px"
-                  className="object-contain object-right logo-light dark:hidden"
-                  priority
-                />
-                <Image
-                  src="/Flow-Deck-Logo-for-dark-mode.png"
-                  alt="FlowDeck Logo"
-                  fill
-                  sizes="130px"
-                  className="object-contain object-right logo-dark hidden dark:block"
-                  priority
-                />
-              </div>
-            </div>
-          )}
-        </Link>
-        <div className="flex items-center gap-1">
-          {!isMobile && (
-            <button
-              onClick={toggleCollapsed}
-              type="button"
-              className="flex size-8 items-center justify-center rounded-[8px] text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)] transition-colors"
-              title={collapsed ? (locale === "fa" ? "باز کردن سایدبار" : "Expand sidebar") : (locale === "fa" ? "بستن سایدبار" : "Collapse sidebar")}
-            >
-              {collapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
-            </button>
-          )}
-          {isMobile && (
-            <button
-              onClick={() => setMobileOpen(false)}
-              type="button"
-              className="flex size-8 items-center justify-center rounded-[8px] text-[var(--text-muted)] hover:bg-[var(--surface-raised)] transition-colors"
-            >
-              <X size={18} />
-            </button>
-          )}
-          {(isMobile || !collapsed) && (
-            <>
-              <LanguageToggle />
-              <ThemeToggle />
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Role Pill */}
-      {isMobile || !collapsed ? (
-        <div className="mb-[12px] rounded-[8px] border border-[var(--border)] bg-[var(--surface-raised)] p-2">
-          <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] mb-1.5">
-            <span className="flex items-center gap-1">
-              {isAdmin ? <Shield size={12} className="text-amber-500" /> : <User size={12} className="text-blue-500" />}
-              {locale === "fa" ? "سطح دسترسی" : "Access Level"}
-            </span>
-            <span
-              className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                isAdmin
-                  ? "bg-amber-500/10 text-amber-500 border border-amber-500/20"
-                  : "bg-blue-500/10 text-blue-500 border border-blue-500/20"
-              }`}
-            >
-              {isAdmin ? (locale === "fa" ? "مدیرعامل" : "Super Admin") : (locale === "fa" ? "عضو عادی" : "Member")}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-bold text-[var(--text-primary)]">
-              {profile.roleTitle}
-            </span>
-          </div>
-        </div>
-      ) : (
-        <div className="mb-[12px] flex justify-center">
-          <div
-            className={`flex size-8 items-center justify-center rounded-[8px] ${
-              isAdmin
-                ? "bg-amber-500/10 text-amber-500 border border-amber-500/20"
-                : "bg-blue-500/10 text-blue-500 border border-blue-500/20"
-            }`}
-            title={`سطح دسترسی: ${isAdmin ? "مدیر کل" : "عضو عادی"}`}
-          >
-            {isAdmin ? <Shield size={14} /> : <User size={14} />}
-          </div>
-        </div>
-      )}
-
-      {/* Project Active Pill */}
-      {params?.key && (
-        isMobile || !collapsed ? (
-          <div className="mb-[16px] rounded-[10px] border border-[var(--border)] bg-[var(--surface-raised)] p-[10px]">
-            <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] mb-[4px]">
-              <span>پروژه فعال</span>
-              <span className="font-mono text-[10px] uppercase bg-[var(--surface)] px-1.5 py-0.5 rounded border border-[var(--border)]">
-                {currentKey}
-              </span>
-            </div>
-            <Link
-              href={`/projects/${currentKey}`}
-              onClick={() => isMobile && setMobileOpen(false)}
-              className="flex items-center justify-between rounded-[6px] text-[13px] font-semibold text-[var(--text-primary)] hover:text-[var(--primary)] transition-colors"
-            >
-              <span className="truncate">{currentProject?.name || `پروژه ${currentKey}`}</span>
-              <span className="text-[11px] text-[var(--text-muted)]">
-                {Math.round((currentProject?.progress || 0) * 100)}%
-              </span>
-            </Link>
-          </div>
-        ) : (
-          <div className="mb-[16px] flex justify-center">
-            <Link
-              href={`/projects/${currentKey}`}
-              title={`پروژه: ${currentKey}`}
-              className="flex size-9 items-center justify-center rounded-[8px] bg-[var(--surface-raised)] font-mono text-[11px] font-bold text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white transition-colors"
-            >
-              {currentKey.slice(0, 2)}
-            </Link>
-          </div>
-        )
-      )}
-
-      {/* Navigation Links */}
-      <nav aria-label="ناوبری اصلی" className="flex-1 space-y-[4px] overflow-y-auto pr-[2px]">
-        {(isMobile || !collapsed) && (
-          <div className="text-[11px] font-semibold text-[var(--text-muted)] px-[12px] py-[4px]">
-            بخش‌های اصلی
-          </div>
-        )}
-
-        {navLinks.map((item) => {
-          const active = pathname === item.href;
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              title={!isMobile && collapsed ? `${item.label}${item.badge ? ` (${item.badge})` : ""}` : undefined}
-              onClick={() => isMobile && setMobileOpen(false)}
-              className={`flex items-center ${!isMobile && collapsed ? "justify-center relative" : "justify-between"} rounded-[10px] px-[12px] py-[8px] text-[13px] font-medium transition-colors ${
-                active
-                  ? "bg-[var(--primary)] text-white shadow-sm"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--surface-raised)]"
-              }`}
-            >
-              <span className="flex items-center gap-[8px] relative">
-                <Icon size={16} />
-                {(isMobile || !collapsed) && item.label}
-                {!isMobile && collapsed && item.hasUnread && (
-                  <span className="absolute -top-1 -right-1 size-2 rounded-full bg-emerald-500 ring-2 ring-[var(--surface)] animate-pulse" />
-                )}
-              </span>
-              {(isMobile || !collapsed) && item.badge && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-mono transition-colors ${
-                    item.hasUnread
-                      ? "bg-emerald-500 text-white font-bold animate-pulse shadow-xs"
-                      : active
-                      ? "bg-white/20 text-white"
-                      : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                  }`}
-                >
-                  {item.badge}
-                </span>
-              )}
-            </Link>
-          );
-        })}
-
-        {/* Current Project Sub-links */}
-        {params?.key && projectLinks.length > 0 && (
-          <div className="pt-[8px] pb-[4px]">
-            {(isMobile || !collapsed) && (
-              <div className="text-[11px] font-semibold text-[var(--text-muted)] px-[12px] py-[4px] flex items-center justify-between">
-                <span>منوی پروژه ({currentKey})</span>
-              </div>
-            )}
-
-            <div className="space-y-[2px] mt-1">
-              {projectLinks.map((item) => {
-                const active = item.exact
-                  ? pathname === item.href
-                  : pathname === item.href || pathname.startsWith(item.href + "/");
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    title={!isMobile && collapsed ? item.label : undefined}
-                    onClick={() => isMobile && setMobileOpen(false)}
-                    className={`flex items-center ${!isMobile && collapsed ? "justify-center" : "gap-[8px]"} rounded-[8px] px-[12px] py-[7px] text-[13px] font-medium transition-colors ${
-                      active
-                        ? "bg-[var(--primary)] text-white shadow-sm"
-                        : "text-[var(--text-secondary)] hover:bg-[var(--surface-raised)]"
-                    }`}
-                  >
-                    <Icon size={16} />
-                    {(isMobile || !collapsed) && <span>{item.label}</span>}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </nav>
-
-      {/* Footer User Info */}
-      <footer className="border-t border-[var(--border)] pt-[12px] text-[12px] space-y-[8px]">
-        {isMobile || !collapsed ? (
-          <div className="flex items-center justify-between rounded-[8px] bg-[var(--surface-raised)] p-[8px]">
-            <Link
-              href="/settings"
-              onClick={() => isMobile && setMobileOpen(false)}
-              className="flex items-center gap-[8px] min-w-0 hover:opacity-85 transition-opacity flex-1"
-              title="مشاهده و ویرایش مشخصات حساب کاربری"
-            >
-              <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-white text-[12px] font-bold overflow-hidden border border-[var(--border)] ${isAdmin ? "bg-[var(--primary)]" : "bg-blue-600"}`}>
-                {profile.avatar && profile.avatar.startsWith("http") ? (
-                  <img src={profile.avatar} alt={profile.name} className="size-full object-cover" />
-                ) : (
-                  profile.name?.charAt(0) || "ک"
-                )}
-              </span>
-              <div className="flex flex-col min-w-0">
-                {isLoading ? (
-                  <>
-                    <span className="h-3 w-20 rounded bg-[var(--border)] animate-pulse" />
-                    <span className="h-2.5 w-14 rounded bg-[var(--border)]/70 animate-pulse mt-1" />
-                  </>
-                ) : (
-                  <>
-                    <span className="text-[12px] font-medium text-[var(--text-primary)] truncate">{profile.name}</span>
-                    <span className="text-[10px] text-[var(--text-muted)] truncate">{profile.roleTitle}</span>
-                  </>
-                )}
-              </div>
-            </Link>
-            <div className="flex items-center gap-1.5 shrink-0 ms-1">
-              <Link
-                href="/settings"
-                onClick={() => isMobile && setMobileOpen(false)}
-                title={locale === "fa" ? "تنظیمات پروفایل" : "Profile Settings"}
-                className="p-1.5 rounded text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--surface)] transition-colors"
-              >
-                <Settings size={14} />
-              </Link>
-              <button
-                type="button"
-                onClick={async () => {
-                  await logout();
-                  window.location.href = "/login";
-                }}
-                className="text-[11px] text-[var(--primary)] hover:underline cursor-pointer"
-              >
-                {t.nav.logout}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex justify-center">
-            <Link
-              href="/settings"
-              className={`flex size-8 items-center justify-center rounded-full text-white text-[12px] font-bold overflow-hidden border border-[var(--border)] hover:ring-2 hover:ring-[var(--primary)] transition-all ${isAdmin ? "bg-[var(--primary)]" : "bg-blue-600"}`}
-              title={`${t.nav.settings}: ${profile.name} (${profile.roleTitle})`}
-            >
-              {profile.avatar && profile.avatar.startsWith("http") ? (
-                <img src={profile.avatar} alt={profile.name} className="size-full object-cover" />
-              ) : (
-                profile.name?.charAt(0) || "U"
-              )}
-            </Link>
-          </div>
-        )}
-        {(isMobile || !collapsed) && (
-          <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] px-[4px]">
-            <span>{t.nav.version}</span>
-            <span className="inline-flex items-center gap-1">
-              <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              {locale === "fa" ? "متصل به سوپابیس" : "Supabase Connected"}
-            </span>
-          </div>
-        )}
-      </footer>
-    </>
-  );
-
   return (
     <>
-      {/* 1. Mobile Top Bar with Hamburger Button (lg:hidden) */}
-      <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 shadow-xs">
+      {/* Mobile Compact Header */}
+      <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-rail)]/95 px-4 py-2.5 backdrop-blur-md">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="flex size-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-primary)] hover:bg-[var(--surface)] transition-colors"
-            title={locale === "fa" ? "باز کردن منو" : "Open menu"}
+            aria-label={locale === "fa" ? "باز کردن منو" : "Open menu"}
+            className="fd-control flex size-9 items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-recessed)] text-[var(--text-primary)] cursor-pointer"
           >
-            <Menu size={20} />
+            <Menu size={18} />
           </button>
           <Link href="/projects" className="flex items-center gap-2">
-            <div className="relative h-6 w-24">
-              <Image
-                src="/Flow-Deck-Logo.png"
-                alt="FlowDeck"
-                fill
-                sizes="100px"
-                className="object-contain object-right logo-light dark:hidden"
-              />
-              <Image
-                src="/Flow-Deck-Logo-for-dark-mode.png"
-                alt="FlowDeck"
-                fill
-                sizes="100px"
-                className="object-contain object-right logo-dark hidden dark:block"
-              />
-            </div>
+            <img
+              src="/flowdeck-mark.png"
+              alt="FlowDeck"
+              className="size-7 object-contain dark:invert-0 invert"
+            />
+            <span className="text-[14px] font-bold text-[var(--text-primary)]">
+              FlowDeck
+            </span>
           </Link>
         </div>
 
-        <div className="flex items-center gap-2">
-          <LanguageToggle />
-          <ThemeToggle />
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleLocale}
+            aria-label="Toggle language"
+            className="fd-control flex size-8 items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-recessed)] text-[11px] font-bold text-[var(--text-secondary)] cursor-pointer"
+          >
+            {locale === "fa" ? "EN" : "فا"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setTheme(isDark ? "light" : "dark")}
+            aria-label="Toggle theme"
+            className="fd-control flex size-8 items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-recessed)] text-[var(--text-secondary)] cursor-pointer"
+          >
+            {isDark ? <Sun size={14} /> : <Moon size={14} />}
+          </button>
           <Link
             href="/settings"
-            className="flex size-8 items-center justify-center rounded-full bg-[var(--primary)] text-white text-[11px] font-bold"
+            className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-[#ff8842] to-[#e0520d] text-white text-[11px] font-bold overflow-hidden"
           >
-            {profile.name?.charAt(0) || "U"}
+            {profile.avatar && profile.avatar.startsWith("http") ? (
+              <img src={profile.avatar} alt={profile.name} className="size-full object-cover" />
+            ) : (
+              profile.name?.charAt(0) || "ک"
+            )}
           </Link>
         </div>
       </header>
 
-      {/* 2. Mobile Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          {/* Backdrop overlay */}
-          <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-200"
-            onClick={() => setMobileOpen(false)}
-          />
-
-          {/* Drawer Sidebar */}
-          <aside
-            className={`fixed inset-y-0 ${dir === "rtl" ? "right-0 border-l" : "left-0 border-r"} z-50 w-[285px] h-full flex flex-col border-[var(--border)] bg-[var(--surface)] p-[16px] text-start shadow-2xl animate-in ${dir === "rtl" ? "slide-in-from-right" : "slide-in-from-left"} duration-200 overflow-y-auto`}
-            onClick={(e) => e.stopPropagation()}
-            dir={dir}
-          >
-            {renderNavContent(true)}
-          </aside>
-        </div>
-      )}
-
-      {/* 3. Desktop Sidebar (hidden on mobile, flex on lg) */}
-      <aside
-        className={`hidden lg:flex sticky top-0 h-screen shrink-0 flex-col ${dir === "rtl" ? "border-l" : "border-r"} border-[var(--border)] bg-[var(--surface)] text-start z-30 transition-all duration-300 ease-in-out ${
-          collapsed ? "w-[72px] p-[10px]" : "w-[260px] p-[16px]"
+      {/* Mobile Animated Drawer */}
+      <div
+        aria-hidden={!mobileOpen}
+        className={`fixed inset-0 z-50 lg:hidden transition-[visibility] duration-300 ${
+          mobileOpen ? "visible pointer-events-auto" : "invisible pointer-events-none"
         }`}
       >
-        {renderNavContent(false)}
+        <div
+          className={`fixed inset-0 bg-black/75 backdrop-blur-xs transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            mobileOpen ? "opacity-100" : "opacity-0"
+          }`}
+          onClick={() => setMobileOpen(false)}
+        />
+        <aside
+          dir={dir}
+          className={`fixed inset-y-0 start-0 z-10 flex h-full w-[268px] flex-col border-e border-[var(--border-hairline)] bg-[var(--bg-rail)] p-4 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none overflow-y-auto ${
+            mobileOpen
+              ? "translate-x-0"
+              : dir === "rtl"
+                ? "translate-x-full"
+                : "-translate-x-full"
+          }`}
+        >
+          <div className="mb-5 flex items-center justify-between">
+            <Link
+              href="/projects"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-2.5"
+            >
+              <div className="fd-control flex size-9 items-center justify-center bg-[var(--bg-recessed)] border border-[var(--border-hairline)] p-1.5">
+                <img
+                  src="/flowdeck-mark.png"
+                  alt="FlowDeck"
+                  className="size-full object-contain dark:invert-0 invert"
+                />
+              </div>
+              <span className="text-[15px] font-bold text-[var(--text-primary)]">
+                FlowDeck
+              </span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close menu"
+              className="fd-control flex size-8 items-center justify-center text-[var(--text-muted)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <nav className="flex-1 space-y-1.5" aria-label="Mobile navigation">
+            {mainNav.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center justify-between px-3 py-2.5 text-[13px] font-medium transition-all ${
+                    item.active
+                      ? "fd-rail-active"
+                      : "fd-control text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon size={17} />
+                    <span>{item.label}</span>
+                  </span>
+                  {item.hasDot && (
+                    <span className="size-2 rounded-full bg-[#ff6a1a]" />
+                  )}
+                </Link>
+              );
+            })}
+
+            {projectNav.length > 0 && (
+              <div className="pt-4 mt-4 border-t border-[var(--border-hairline)] space-y-1">
+                <div className="px-3 pb-1 text-[11px] font-semibold text-[var(--text-muted)]">
+                  {locale === "fa" ? `پروژه (${currentKey})` : `Project (${currentKey})`}
+                </div>
+                {projectNav.map((item) => {
+                  const Icon = item.icon;
+                  const active = item.exact
+                    ? pathname === item.href
+                    : pathname === item.href || pathname.startsWith(item.href + "/");
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={`flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium transition-all ${
+                        active
+                          ? "fd-rail-active"
+                          : "fd-control text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      <Icon size={16} />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </nav>
+
+          <div className="mt-auto border-t border-[var(--border-hairline)] pt-3 space-y-1">
+            <Link
+              href="/settings"
+              onClick={() => setMobileOpen(false)}
+              className="fd-control flex items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-primary)]"
+            >
+              <Settings size={16} />
+              <span>{t.nav.settings}</span>
+            </Link>
+            <button
+              type="button"
+              onClick={async () => {
+                await logout();
+                window.location.href = "/login";
+              }}
+              className="fd-control flex w-full items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-rose-400 cursor-pointer"
+            >
+              <LogOut size={16} />
+              <span>{t.nav.logout}</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      {/* Desktop Slim Icon Rail (Exact reference geometry: 74px, glowing orange active squircle) */}
+      <aside className="hidden lg:flex lg:h-full w-[74px] shrink-0 flex-col items-center border-e border-[var(--border-hairline)] bg-[var(--bg-rail)] py-5 justify-between z-30">
+        {/* Top: FlowDeck Brand Logo Mark + Nav Icons */}
+        <div className="flex flex-col items-center gap-6 w-full px-2.5">
+          <Link
+            href="/projects"
+            title={`FlowDeck — ${t.common.tagline}`}
+            aria-label="FlowDeck Home"
+            className="fd-control flex size-11 items-center justify-center bg-gradient-to-br from-[#1f2922] to-[#111512] border border-emerald-500/20 p-2 shadow-inner hover:scale-105 transition-transform"
+          >
+            <img
+              src="/flowdeck-mark.png"
+              alt="FlowDeck"
+              className="size-full object-contain dark:invert-0 invert"
+            />
+          </Link>
+
+          <nav
+            aria-label={locale === "fa" ? "ناوبری اصلی" : "Main navigation"}
+            className="flex flex-col items-center gap-2 w-full"
+          >
+            {mainNav.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  title={item.label}
+                  aria-label={item.label}
+                  aria-current={item.active ? "page" : undefined}
+                  className={`relative flex size-11 items-center justify-center transition-all duration-200 ${
+                    item.active
+                      ? "fd-rail-active"
+                      : "fd-control text-[var(--text-muted)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <Icon size={18} strokeWidth={item.active ? 2.2 : 1.8} />
+                  {item.hasDot && (
+                    <span className="absolute end-2 top-2 size-2 rounded-full bg-[#ff6a1a] ring-2 ring-[var(--bg-rail)]" />
+                  )}
+                </Link>
+              );
+            })}
+
+            {projectNav.length > 0 && (
+              <div className="mt-2 pt-3 border-t border-[var(--border-hairline)] flex flex-col items-center gap-1.5 w-full max-h-[42vh] overflow-y-auto">
+                {projectNav.map((item) => {
+                  const Icon = item.icon;
+                  const active = item.exact
+                    ? pathname === item.href
+                    : pathname === item.href || pathname.startsWith(item.href + "/");
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      title={item.label}
+                      aria-label={item.label}
+                      className={`flex size-9 shrink-0 items-center justify-center transition-all ${
+                        active
+                          ? "fd-rail-active"
+                          : "fd-control text-[var(--text-muted)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      <Icon size={16} strokeWidth={active ? 2.2 : 1.8} />
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </nav>
+        </div>
+
+        {/* Bottom pinned utility icons: Language, Theme, Settings, Sign Out */}
+        <div className="flex flex-col items-center gap-1.5 w-full px-2.5 pt-3 border-t border-[var(--border-hairline)]">
+          <button
+            type="button"
+            onClick={toggleLocale}
+            title={locale === "fa" ? "English" : "فارسی"}
+            aria-label="Toggle language"
+            className="fd-control flex size-9 items-center justify-center text-[var(--text-muted)] hover:bg-white/[0.06] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+          >
+            <Languages size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setTheme(isDark ? "light" : "dark")}
+            title={isDark ? "حالت روشن" : "حالت تیره"}
+            aria-label="Toggle theme"
+            className="fd-control flex size-9 items-center justify-center text-[var(--text-muted)] hover:bg-white/[0.06] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+          >
+            {isDark ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+          <Link
+            href="/settings"
+            title={t.nav.settings}
+            aria-label={t.nav.settings}
+            className={`flex size-9 items-center justify-center transition-colors ${
+              pathname === "/settings"
+                ? "fd-rail-active"
+                : "fd-control text-[var(--text-muted)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <Settings size={16} />
+          </Link>
+          <button
+            type="button"
+            onClick={async () => {
+              await logout();
+              window.location.href = "/login";
+            }}
+            title={t.nav.logout}
+            aria-label={t.nav.logout}
+            className="fd-control flex size-9 items-center justify-center text-[var(--text-muted)] hover:bg-white/[0.06] hover:text-rose-400 transition-colors cursor-pointer"
+          >
+            <LogOut size={16} />
+          </button>
+        </div>
       </aside>
     </>
   );

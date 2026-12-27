@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 /**
- * Main app shell — RTL sidebar + content area.
+ * Main app shell — fixed slim icon rail + independently scrolling warm-obsidian canvas.
  * Server-side auth guard (defense-in-depth alongside middleware.ts).
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -19,9 +19,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex min-h-screen flex-col lg:flex-row bg-[var(--background)]">
+    <div className="min-h-screen w-full bg-[var(--bg-shell)] lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row">
       <Sidebar />
-      <main className="flex-1 min-w-0 overflow-y-auto p-3 sm:p-5 lg:p-7">
+      <main className="fd-page-in flex-1 min-w-0 bg-[var(--bg-shell)] lg:h-full lg:overflow-y-auto px-3 py-3 sm:px-5 sm:py-4 lg:px-6 lg:py-4">
         {children}
       </main>
     </div>

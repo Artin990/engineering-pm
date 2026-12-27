@@ -11,9 +11,9 @@ export const metadata: Metadata = {
   title: "FlowDeck — سامانه مدیریت مهندسی و هوش پروژه",
   description: "سامانه یکپارچه مدیریت پروژه، مدیریت مهندسی و هوش گیت‌هاب FlowDeck",
   icons: {
-    icon: "/Flow-Deck-Logo.png",
-    shortcut: "/Flow-Deck-Logo.png",
-    apple: "/Flow-Deck-Logo.png",
+    icon: "/flowdeck-icon.png",
+    shortcut: "/flowdeck-icon.png",
+    apple: "/flowdeck-icon.png",
   },
 };
 
@@ -23,7 +23,7 @@ export default function RootLayout({
   return (
     <html lang="fa" dir="rtl" className={`${peyda.variable} ${peyda.className}`} suppressHydrationWarning>
       <body className={`${peyda.className} antialiased`}>
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
           <I18nProvider>
             <RoleProvider>{children}</RoleProvider>
           </I18nProvider>
