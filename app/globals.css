@@ -458,10 +458,18 @@ html[dir="ltr"] select {
   background: rgba(255, 255, 255, 0.24);
 }
 
-/* Focus ring */
-*:focus-visible {
-  outline: 2px solid var(--focus-ring);
+/* Focus ring (skip inputs/textareas/selects that handle their own ring cleanly) */
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid rgba(157, 176, 199, 0.7);
   outline-offset: 2px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
 }
 
 /* Apply squircle smoothly to Tailwind rounded utilities */

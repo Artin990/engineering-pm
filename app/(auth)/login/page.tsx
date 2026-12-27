@@ -5,9 +5,18 @@ import { Suspense, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Mail, Lock, AlertCircle, Loader2, CheckCircle2, Sparkles } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Mail,
+  Lock,
+  AlertCircle,
+  Loader2,
+  CheckCircle2,
+  ArrowLeft,
+  ArrowRight,
+} from "lucide-react";
 import { GithubIcon } from "@/components/ui/github-icon";
-import { Input } from "@/components/ui/input";
 import { LanguageToggle } from "@/components/language-toggle";
 import { FlowDeckLoader } from "@/components/FlowDeckLoader";
 import { createClient } from "@/lib/supabase/client";
@@ -82,7 +91,7 @@ function LoginForm() {
       });
 
       if (authError) {
-        let msg = "خطا در ورود به حساب کاربری.";
+        let msg = locale === "fa" ? "خطا در ورود به حساب کاربری." : "Failed to sign in.";
         if (authError.message.includes("Invalid login credentials")) {
           msg = locale === "fa" ? "ایمیل یا رمز عبور اشتباه است." : "Invalid email or password.";
         } else if (authError.message.includes("Email not confirmed")) {
@@ -169,7 +178,9 @@ function LoginForm() {
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!forgotEmail.trim()) {
-      setForgotError("لطفاً ایمیل خود را وارد نمایید.");
+      setForgotError(
+        locale === "fa" ? "لطفاً ایمیل خود را وارد نمایید." : "Please enter your email."
+      );
       return;
     }
 
@@ -184,127 +195,88 @@ function LoginForm() {
       if (resetErr) setForgotError(resetErr.message);
       else setForgotSuccess(true);
     } catch {
-      setForgotError("خطا در ارسال ایمیل بازیابی رمز عبور.");
+      setForgotError(
+        locale === "fa" ? "خطا در ارسال ایمیل بازیابی رمز عبور." : "Failed to send reset email."
+      );
     } finally {
       setForgotLoading(false);
     }
   };
 
+  const ArrowIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
+
   return (
     <main
-      className="relative flex min-h-screen w-full items-center justify-center bg-[var(--bg-shell)] p-4 sm:p-6 overflow-hidden"
       dir={dir}
+      className="relative flex min-h-screen w-full items-center justify-center px-4 py-10 sm:px-6"
+      style={{
+        background:
+          "radial-gradient(50% 45% at 78% 14%, rgba(245, 184, 65, 0.11) 0%, transparent 70%), radial-gradient(48% 50% at 18% 88%, rgba(125, 156, 196, 0.1) 0%, transparent 70%), #050507",
+      }}
     >
-      {/* Ambient spotlight glows matching the dashboard reference */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 -end-40 h-[420px] w-[420px] rounded-full opacity-35 blur-3xl"
-        style={{ background: "radial-gradient(circle, #f5b841 0%, transparent 70%)" }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-44 -start-44 h-[460px] w-[460px] rounded-full opacity-25 blur-3xl"
-        style={{ background: "radial-gradient(circle, #6d849f 0%, transparent 70%)" }}
-      />
-
-      {/* Top controls */}
-      <div className="fixed top-5 start-5 z-20 flex items-center gap-2">
+      {/* Top Language Pill */}
+      <div className="fixed top-5 end-5 z-20">
         <LanguageToggle />
       </div>
 
-      <div className="fd-shell relative z-10 grid w-full max-w-[980px] grid-cols-1 overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-card)] shadow-[0_32px_90px_-30px_rgba(0,0,0,0.85)] lg:grid-cols-12">
-        {/* Visual Atmosphere Panel (matches glowing gold/steel reference cards) */}
-        <section className="fd-card-gold relative hidden flex-col justify-between p-9 lg:col-span-5 lg:flex rounded-none border-0">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 end-10 w-16 opacity-20"
-            style={{
-              background:
-                "repeating-linear-gradient(90deg, rgba(255,255,255,0.28) 0px, rgba(255,255,255,0.28) 2px, transparent 2px, transparent 7px)",
-            }}
-          />
-
-          <div className="relative z-10 flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl border border-white/25 bg-black/35 backdrop-blur-md">
-              <img
-                src="/flowdeck-mark.png"
-                alt="FlowDeck"
-                className="size-6 object-contain"
-              />
-            </div>
-            <span className="text-[18px] font-bold tracking-tight text-white">FlowDeck</span>
-          </div>
-
-          <div className="relative z-10 space-y-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/25 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-              <Sparkles size={12} />
-              {locale === "fa" ? "مدیریت هوشمند مهندسی" : "Engineering Intelligence"}
-            </span>
-            <h2 className="text-[30px] font-light leading-[1.2] tracking-[-0.02em] text-white">
-              {locale === "fa"
-                ? "همه پروژه‌ها، در یک مسیر شفاف."
-                : "Stay on track across every sprint."}
-            </h2>
-            <p className="text-[13px] leading-relaxed text-white/85">
-              {locale === "fa"
-                ? "پایش زنده اسپرینت‌ها، بورد تسک‌ها، اتصال مستقیم به گیت‌هاب و هماهنگی تیمی در یک فضای کاری یکپارچه."
-                : "Real-time sprint tracking, Kanban boards, GitHub sync, and team messaging inside one calm workspace."}
-            </p>
-          </div>
-
-          <div className="relative z-10 flex items-center justify-between text-[11px] text-white/80">
-            <span>FlowDeck Workspace</span>
-            <span className="font-mono">v1.0</span>
-          </div>
-        </section>
-
-        {/* Auth Form Column */}
-        <section className="flex flex-col justify-center p-6 sm:p-10 lg:col-span-7 bg-[var(--bg-card)]">
-          <div className="mx-auto w-full max-w-sm">
-            {/* Mobile logo */}
-            <div className="mb-6 flex items-center gap-2.5 lg:hidden">
-              <div className="fd-control flex size-9 items-center justify-center border border-[#f5b841]/30 bg-[#f5b841]/10">
-                <img
-                  src="/flowdeck-mark.png"
-                  alt="FlowDeck"
-                  className="size-6 object-contain dark:invert-0 invert"
-                />
+      {/* Outer Frame (Nested radii: R_outer = 28px, padding = 10px, R_inner = 18px) */}
+      <div className="fd-shell relative z-10 grid w-full max-w-[940px] grid-cols-1 gap-2.5 border border-white/[0.08] bg-[#0a0c10] p-2.5 shadow-[0_32px_90px_-30px_rgba(0,0,0,0.92)] lg:grid-cols-12">
+        {/* Form Column */}
+        <section className="flex flex-col justify-center rounded-[18px] bg-[#0d0f14] px-6 py-9 sm:px-10 sm:py-11 lg:col-span-7">
+          <div className="mx-auto w-full max-w-[360px]">
+            {/* Brand Header */}
+            <div className="mb-7 flex items-center gap-3">
+              <div
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl"
+                style={{
+                  background:
+                    "radial-gradient(90% 90% at 30% 25%, rgba(245,184,65,0.28) 0%, rgba(16,18,24,0.96) 75%)",
+                  border: "1px solid rgba(245,184,65,0.3)",
+                }}
+              >
+                <img src="/flowdeck-mark.png" alt="FlowDeck" className="size-6 object-contain" />
               </div>
-              <span className="text-[16px] font-bold text-[var(--text-primary)]">FlowDeck</span>
+              <div>
+                <p className="text-[15px] font-bold tracking-tight text-white leading-none">
+                  FlowDeck
+                </p>
+                <p className="mt-1 text-[11px] text-[#767f8e] leading-none">
+                  {locale === "fa" ? "فضای کاری مهندسی" : "Engineering Workspace"}
+                </p>
+              </div>
             </div>
 
             <div className="mb-6">
-              <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-                {t.auth.loginTitle}
+              <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-white leading-snug">
+                {locale === "fa" ? "ورود به حساب کاربری" : "Welcome back"}
               </h1>
-              <p className="mt-1 text-[13px] text-[var(--text-muted)]">
-                {t.auth.loginSubtitle}
+              <p className="mt-1.5 text-[13px] text-[#7e8797]">
+                {locale === "fa"
+                  ? "برای ادامه مدیریت پروژه‌ها وارد حساب خود شوید."
+                  : "Sign in to stay on track across your projects."}
               </p>
             </div>
 
-            {/* GitHub OAuth Button */}
+            {/* GitHub OAuth */}
             <button
               type="button"
               onClick={handleGithubOAuth}
               disabled={oauthLoading || loading}
-              className="fd-btn-glass flex w-full items-center justify-center gap-2.5 py-2.5 text-[13px] cursor-pointer disabled:opacity-50"
+              className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-white/[0.1] bg-white/[0.04] px-4 text-[13px] font-semibold text-[#f3f4f6] transition-all hover:border-white/20 hover:bg-white/[0.08] disabled:opacity-50 cursor-pointer"
             >
               {oauthLoading ? <Loader2 className="size-4 animate-spin" /> : <GithubIcon size={17} />}
-              <span>{locale === "fa" ? "ورود با حساب GitHub" : "Continue with GitHub"}</span>
+              <span>{locale === "fa" ? "ورود با GitHub" : "Continue with GitHub"}</span>
             </button>
 
-            <div className="relative my-5 text-center text-[11px] text-[var(--text-muted)]">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-[var(--border-hairline)]" />
-              </div>
-              <span className="relative bg-[var(--bg-card)] px-3">
-                {locale === "fa" ? "یا با ایمیل و رمز عبور" : "Or with email & password"}
-              </span>
+            <div className="relative my-5 flex items-center gap-3 text-[11px] text-[#6d7686]">
+              <span className="h-px flex-1 bg-white/[0.07]" />
+              <span>{locale === "fa" ? "یا با ایمیل" : "or with email"}</span>
+              <span className="h-px flex-1 bg-white/[0.07]" />
             </div>
 
             {error && (
-              <div className="mb-4 fd-control flex items-start gap-2 bg-rose-500/10 border border-rose-500/25 p-3 text-[12px] text-rose-400">
-                <AlertCircle className="size-4 shrink-0 mt-0.5" />
+              <div className="mb-4 flex items-start gap-2 rounded-xl border border-rose-500/25 bg-rose-500/10 p-3 text-[12px] text-rose-300">
+                <AlertCircle className="size-4 shrink-0 mt-0.5 text-rose-400" />
                 <span>{error}</span>
               </div>
             )}
@@ -313,13 +285,13 @@ function LoginForm() {
               <div>
                 <label
                   htmlFor="email"
-                  className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1.5"
+                  className="mb-1.5 block text-[12px] font-medium text-[#b7beca]"
                 >
                   {t.auth.emailLabel}
                 </label>
-                <div className="relative">
-                  <Mail className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 size-4 text-[var(--text-muted)]" />
-                  <Input
+                <div className="relative" dir="ltr">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-[#6d7686]" />
+                  <input
                     id="email"
                     name="email"
                     type="email"
@@ -330,19 +302,19 @@ function LoginForm() {
                       setEmail(e.target.value);
                       if (error) setError("");
                     }}
-                    placeholder={t.auth.emailPlaceholder}
-                    className="fd-control pe-9 bg-[var(--bg-recessed)] border-[var(--border-hairline)] focus-visible:ring-[#f5b841]"
+                    placeholder="name@company.com"
                     autoFocus
                     required
+                    className="h-11 w-full rounded-xl border border-white/[0.09] bg-[#13161d] pl-10 pr-3.5 text-left text-[13px] font-medium text-white placeholder-[#5c6472] transition-colors focus:border-[#f5b841]/60 focus:ring-1 focus:ring-[#f5b841]/40 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="mb-1.5 flex items-center justify-between">
                   <label
                     htmlFor="password"
-                    className="block text-[12px] font-medium text-[var(--text-secondary)]"
+                    className="block text-[12px] font-medium text-[#b7beca]"
                   >
                     {t.auth.passwordLabel}
                   </label>
@@ -353,12 +325,28 @@ function LoginForm() {
                       setForgotSuccess(false);
                       setForgotError("");
                     }}
-                    className="text-[11px] font-medium text-[#f5b841] hover:underline cursor-pointer"
+                    className="text-[11px] font-medium text-[#f5b841] hover:text-[#ffcb63] transition-colors cursor-pointer"
                   >
                     {locale === "fa" ? "فراموشی رمز؟" : "Forgot password?"}
                   </button>
                 </div>
-                <div className="relative">
+                <div className="relative" dir="ltr">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-[#6d7686]" />
+                  <input
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    dir="ltr"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) setError("");
+                    }}
+                    placeholder="••••••••"
+                    required
+                    className="h-11 w-full rounded-xl border border-white/[0.09] bg-[#13161d] pl-10 pr-10 text-left text-[13px] font-medium text-white placeholder-[#5c6472] transition-colors focus:border-[#f5b841]/60 focus:ring-1 focus:ring-[#f5b841]/40 focus:outline-none"
+                  />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
@@ -371,48 +359,27 @@ function LoginForm() {
                           ? "نمایش رمز"
                           : "Show password"
                     }
-                    className="absolute end-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#6d7686] hover:text-white transition-colors cursor-pointer"
                   >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
-                  <Input
-                    id="password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    dir="ltr"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (error) setError("");
-                    }}
-                    placeholder={t.auth.passwordPlaceholder}
-                    className="fd-control pe-9 bg-[var(--bg-recessed)] border-[var(--border-hairline)] focus-visible:ring-[#f5b841]"
-                    required
-                  />
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <label className="flex w-fit items-center gap-2 text-[12px] text-[#8d96a6] cursor-pointer select-none">
                 <input
                   type="checkbox"
-                  id="remember"
                   name="remember"
                   defaultChecked
-                  className="size-4 rounded border-[var(--border-hairline)] accent-[#f5b841]"
+                  className="size-4 rounded border-white/15 bg-[#13161d] accent-[#f5b841]"
                 />
-                <label
-                  htmlFor="remember"
-                  className="text-[12px] text-[var(--text-muted)] cursor-pointer select-none"
-                >
-                  {locale === "fa" ? "مرا به خاطر بسپار" : "Remember me"}
-                </label>
-              </div>
+                <span>{locale === "fa" ? "مرا به خاطر بسپار" : "Remember me"}</span>
+              </label>
 
               <button
                 type="submit"
                 disabled={loading || oauthLoading}
-                className="fd-btn-white mt-2 flex w-full items-center justify-center gap-2 py-2.5 text-[13px] disabled:opacity-50 cursor-pointer"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white text-[13px] font-bold text-[#0b0d12] shadow-[0_12px_30px_-14px_rgba(255,255,255,0.45)] transition-all hover:bg-[#eef0f3] active:scale-[0.985] disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -420,22 +387,72 @@ function LoginForm() {
                     <span>{t.common.loading}</span>
                   </>
                 ) : (
-                  t.auth.loginButton
+                  <>
+                    <span>{t.auth.loginButton}</span>
+                    <ArrowIcon size={15} />
+                  </>
                 )}
               </button>
             </form>
 
-            <p className="mt-6 text-center text-[12px] text-[var(--text-muted)]">
+            <p className="mt-6 text-center text-[12px] text-[#767f8e]">
               {t.auth.noAccount}{" "}
-              <Link href="/register" className="font-semibold text-[var(--text-primary)] hover:text-[#f5b841] transition-colors">
+              <Link
+                href="/register"
+                className="font-semibold text-white hover:text-[#f5b841] transition-colors"
+              >
                 {t.auth.createAccountLink}
               </Link>
             </p>
           </div>
         </section>
+
+        {/* Visual Atmosphere Panel (Nested rounded-[18px] inside p-2.5 outer frame) */}
+        <section
+          className="relative hidden flex-col justify-between overflow-hidden rounded-[18px] border border-white/[0.1] p-8 lg:col-span-5 lg:flex"
+          style={{
+            background:
+              "radial-gradient(75% 60% at 80% 18%, rgba(255, 224, 140, 0.85) 0%, rgba(226, 138, 18, 0.55) 28%, rgba(44, 22, 6, 0.35) 55%, transparent 78%), radial-gradient(80% 70% at 18% 92%, rgba(125, 156, 196, 0.3) 0%, transparent 65%), #090b0f",
+          }}
+        >
+          {/* Subtle vertical frosted glass slats */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 start-8 w-14 opacity-20"
+            style={{
+              background:
+                "repeating-linear-gradient(90deg, rgba(255,255,255,0.3) 0px, rgba(255,255,255,0.3) 2px, transparent 2px, transparent 6px)",
+            }}
+          />
+
+          <div className="relative z-10 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/35 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+              <span className="size-1.5 rounded-full bg-[#f5b841]" />
+              {locale === "fa" ? "نسخه زنده" : "Live Workspace"}
+            </span>
+          </div>
+
+          <div className="relative z-10 space-y-3 text-start">
+            <h2 className="text-[28px] font-light leading-[1.25] tracking-[-0.02em] text-white">
+              {locale === "fa"
+                ? "همه پروژه‌ها، در یک مسیر شفاف."
+                : "Stay on track across every sprint."}
+            </h2>
+            <p className="text-[13px] leading-relaxed text-white/75">
+              {locale === "fa"
+                ? "مدیریت اسپرینت‌ها، بورد تسک‌ها، اتصال مستقیم به گیت‌هاب و هماهنگی تیمی در یک فضای آرام و متمرکز."
+                : "Sprint boards, GitHub sync, analytics, and team chat unified in one focused obsidian workspace."}
+            </p>
+          </div>
+
+          <div className="relative z-10 flex items-center justify-between border-t border-white/15 pt-4 text-[11px] text-white/65">
+            <span>FlowDeck</span>
+            <span className="font-mono">v1.0</span>
+          </div>
+        </section>
       </div>
 
-      {/* Forgot Password Modal (Portaled) */}
+      {/* Forgot Password Modal */}
       {mounted &&
         showForgotModal &&
         createPortal(
@@ -448,7 +465,7 @@ function LoginForm() {
               onClick={(e) => e.stopPropagation()}
               dir={dir}
             >
-              <div className="flex items-center gap-2 mb-3 text-[var(--text-primary)]">
+              <div className="mb-3 flex items-center gap-2 text-white">
                 <Lock className="size-4 text-[#f5b841]" />
                 <h2 className="text-[16px] font-bold">
                   {locale === "fa" ? "بازیابی رمز عبور" : "Reset password"}
@@ -457,7 +474,7 @@ function LoginForm() {
 
               {forgotSuccess ? (
                 <div className="space-y-4">
-                  <div className="fd-control flex items-start gap-2 bg-emerald-500/10 border border-emerald-500/25 p-3 text-[12px] text-emerald-400">
+                  <div className="flex items-start gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 text-[12px] text-emerald-300">
                     <CheckCircle2 className="size-4 shrink-0 mt-0.5" />
                     <span>
                       {locale === "fa"
@@ -475,32 +492,32 @@ function LoginForm() {
                 </div>
               ) : (
                 <form onSubmit={handleForgotPassword} noValidate className="space-y-4">
-                  <p className="text-[12px] text-[var(--text-muted)] leading-relaxed">
+                  <p className="text-[12px] text-[#7e8797] leading-relaxed">
                     {locale === "fa"
                       ? "ایمیل حساب خود را وارد کنید تا لینک بازیابی ارسال شود."
                       : "Enter your account email to receive a reset link."}
                   </p>
                   {forgotError && (
-                    <div className="fd-control flex items-start gap-2 bg-rose-500/10 border border-rose-500/25 p-2.5 text-[12px] text-rose-400">
+                    <div className="flex items-start gap-2 rounded-xl border border-rose-500/25 bg-rose-500/10 p-2.5 text-[12px] text-rose-300">
                       <AlertCircle className="size-4 shrink-0 mt-0.5" />
                       <span>{forgotError}</span>
                     </div>
                   )}
-                  <Input
+                  <input
                     type="email"
                     dir="ltr"
                     value={forgotEmail}
                     onChange={(e) => setForgotEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="fd-control bg-[var(--bg-recessed)] border-[var(--border-hairline)]"
                     autoFocus
                     required
+                    className="h-11 w-full rounded-xl border border-white/[0.09] bg-[#13161d] px-3.5 text-left text-[13px] text-white placeholder-[#5c6472] focus:border-[#f5b841]/60 focus:ring-1 focus:ring-[#f5b841]/40 focus:outline-none"
                   />
                   <div className="flex items-center gap-2 pt-1">
                     <button
                       type="submit"
                       disabled={forgotLoading}
-                      className="fd-btn-white flex-1 py-2 text-[12px] disabled:opacity-50 cursor-pointer"
+                      className="fd-btn-white flex-1 py-2.5 text-[12px] disabled:opacity-50 cursor-pointer"
                     >
                       {forgotLoading
                         ? locale === "fa"
@@ -514,7 +531,7 @@ function LoginForm() {
                       type="button"
                       onClick={() => setShowForgotModal(false)}
                       disabled={forgotLoading}
-                      className="fd-btn-glass px-4 py-2 text-[12px] cursor-pointer"
+                      className="fd-btn-glass px-4 py-2.5 text-[12px] cursor-pointer"
                     >
                       {locale === "fa" ? "انصراف" : "Cancel"}
                     </button>
