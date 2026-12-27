@@ -172,8 +172,9 @@ export default function ProjectsPage() {
         const saved = localStorage.getItem("flowdeck_projects_list");
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) {
+          if (Array.isArray(parsed)) {
             setProjectsList(parsed);
+            setLoading(false);
           } else if (!isBackground) {
             setLoading(true);
           }
@@ -188,6 +189,15 @@ export default function ProjectsPage() {
     // 2. Fetch from API to sync with DB
     try {
       const res = await fetch("/api/v1/projects");
+      if (res.status === 401) {
+        try {
+          localStorage.removeItem("flowdeck_projects_list");
+        } catch {
+          // ignore
+        }
+        window.location.href = "/login?redirectTo=/projects";
+        return;
+      }
       if (res.ok) {
         const json = await res.json();
         if (json.data && Array.isArray(json.data)) {
@@ -538,7 +548,7 @@ export default function ProjectsPage() {
           }`}
         >
           <Archive className="size-3.5" />
-          پروژه‌های بایگانی / تکمیل‌شده (US7) ({faNumber(projectsList.filter((p) => p.status === "archived" || p.status === "completed").length)})
+          پروژه‌های بایگانی / تکمیل‌شده ({faNumber(projectsList.filter((p) => p.status === "archived" || p.status === "completed").length)})
         </button>
       </div>
 
@@ -617,7 +627,7 @@ export default function ProjectsPage() {
                             ) : (
                               <button
                                 type="button"
-                                title="تکمیل پروژه و انتقال به بایگانی توسط کارفرما (US7)"
+                                title="تکمیل پروژه و انتقال به بایگانی توسط کارفرما"
                                 className="p-1.5 rounded-[6px] text-emerald-500 hover:text-emerald-600 hover:bg-emerald-500/10 transition-colors"
                                 onClick={(e) => {
                                   e.preventDefault();

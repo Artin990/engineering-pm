@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { desc, isNull, eq, and, ilike } from "drizzle-orm";
+import { desc, isNull, eq, and, ilike, inArray } from "drizzle-orm";
 import { AuthError, getSession } from "@/lib/auth/session";
 import { requireWorkspaceRole } from "@/lib/auth/rbac";
 import { isUserAdminEmail } from "@/lib/auth/admin-check";
@@ -66,59 +66,71 @@ export async function GET(request: NextRequest) {
       const candidateUserIds = new Set<string>();
       if (userId) candidateUserIds.add(userId);
 
-      if (userEmail) {
-        const profRows = await db
-          .select({ id: profiles.id })
-          .from(profiles)
-          .where(ilike(profiles.email, userEmail));
+      // الف) واکشی هم‌زمان پروفایل‌ها و دعوت‌نامه‌های ایمیلی در انتظار
+      const [profRows, pendingInvites] = await Promise.all([
+        userEmail
+          ? db
+              .select({ id: profiles.id })
+              .from(profiles)
+              .where(ilike(profiles.email, userEmail))
+          : Promise.resolve([]),
+        userEmail && userId
+          ? db
+              .select({
+                id: projectInvitations.id,
+                projectId: projectInvitations.projectId,
+                role: projectInvitations.role,
+              })
+              .from(projectInvitations)
+              .where(
+                and(
+                  ilike(projectInvitations.email, userEmail),
+                  isNull(projectInvitations.acceptedAt)
+                )
+              )
+              .catch((invErr) => {
+                console.warn("[auto-claim-in-projects-route-warn]", invErr);
+                return [];
+              })
+          : Promise.resolve([]),
+      ]);
 
-        for (const prof of profRows) {
-          if (prof.id) candidateUserIds.add(prof.id);
-        }
+      for (const prof of profRows) {
+        if (prof.id) candidateUserIds.add(prof.id);
       }
 
-      // الف) خودکارسازی و اتصال دعوت‌نامه‌های ایمیلی در انتظار
-      if (userEmail && userId) {
+      if (userId && pendingInvites.length > 0) {
         try {
-          const pendingInvites = await db
-            .select({
-              id: projectInvitations.id,
-              projectId: projectInvitations.projectId,
-              role: projectInvitations.role,
+          await Promise.all(
+            pendingInvites.map(async (inv) => {
+              await db
+                .insert(projectMembers)
+                .values({
+                  projectId: inv.projectId,
+                  userId: userId,
+                  role: inv.role,
+                })
+                .onConflictDoNothing();
+
+              await db
+                .update(projectInvitations)
+                .set({ acceptedAt: new Date(), status: "accepted" })
+                .where(eq(projectInvitations.id, inv.id));
             })
-            .from(projectInvitations)
-            .where(
-              and(
-                ilike(projectInvitations.email, userEmail),
-                isNull(projectInvitations.acceptedAt)
-              )
-            );
-
-          for (const inv of pendingInvites) {
-            await db
-              .insert(projectMembers)
-              .values({
-                projectId: inv.projectId,
-                userId: userId,
-                role: inv.role,
-              })
-              .onConflictDoNothing();
-
-            await db
-              .update(projectInvitations)
-              .set({ acceptedAt: new Date(), status: "accepted" })
-              .where(eq(projectInvitations.id, inv.id));
-          }
+          );
         } catch (invErr) {
           console.warn("[auto-claim-in-projects-route-warn]", invErr);
         }
       }
 
-      const assignedList: (typeof projects.$inferSelect)[] = [];
+      const idList = Array.from(candidateUserIds);
+      if (idList.length === 0) {
+        return NextResponse.json({ data: [] });
+      }
 
-      // ب) واکشی پروژه‌ها از روی project_members
-      for (const cId of Array.from(candidateUserIds)) {
-        const rows = await db
+      // ب و ج) واکشی هم‌زمان پروژه‌های عضویت‌شده و مالکیت‌شده
+      const [memberRows, ownedRows] = await Promise.all([
+        db
           .select({
             id: projects.id,
             workspaceId: projects.workspaceId,
@@ -140,22 +152,17 @@ export async function GET(request: NextRequest) {
           })
           .from(projectMembers)
           .innerJoin(projects, eq(projectMembers.projectId, projects.id))
-          .where(and(eq(projectMembers.userId, cId), isNull(projects.deletedAt)))
-          .orderBy(desc(projects.createdAt));
-
-        assignedList.push(...rows);
-      }
-
-      // ج) واکشی پروژه‌هایی که کاربر مالک آن است
-      for (const cId of Array.from(candidateUserIds)) {
-        const owned = await db
+          .where(and(inArray(projectMembers.userId, idList), isNull(projects.deletedAt)))
+          .orderBy(desc(projects.createdAt)),
+        db
           .select()
           .from(projects)
-          .where(and(eq(projects.ownerId, cId), isNull(projects.deletedAt)));
-        assignedList.push(...owned);
-      }
+          .where(and(inArray(projects.ownerId, idList), isNull(projects.deletedAt))),
+      ]);
 
-      const unique = Array.from(new Map(assignedList.map((p) => [p.id, p])).values());
+      const unique = Array.from(
+        new Map([...memberRows, ...ownedRows].map((p) => [p.id, p])).values()
+      );
       return NextResponse.json({ data: unique });
     } catch (memErr) {
       console.warn("[assigned-projects-err]", memErr);

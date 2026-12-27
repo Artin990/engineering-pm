@@ -15,7 +15,7 @@ export default function SwaggerDocsPage() {
     cssLink.href = "https://unpkg.com/swagger-ui-dist@5.18.2/swagger-ui.css";
     document.head.appendChild(cssLink);
 
-    // Custom overrides for sleek dark/light theme
+    // Custom overrides for sleek dark/light theme with accessible dark-mode contrast
     const styleEl = document.createElement("style");
     styleEl.innerHTML = `
       .swagger-ui .topbar { display: none !important; }
@@ -27,6 +27,89 @@ export default function SwaggerDocsPage() {
       .swagger-ui .btn { border-radius: 8px !important; font-weight: 500 !important; }
       .swagger-ui input[type=text], .swagger-ui textarea { border-radius: 8px !important; }
       .swagger-ui select { border-radius: 8px !important; }
+
+      /* Dark mode high-contrast overrides */
+      html.dark .swagger-ui,
+      html.dark .swagger-ui .info .title,
+      html.dark .swagger-ui .info p,
+      html.dark .swagger-ui .info li,
+      html.dark .swagger-ui .info table,
+      html.dark .swagger-ui .opblock-tag,
+      html.dark .swagger-ui .opblock-tag a,
+      html.dark .swagger-ui .opblock-tag span,
+      html.dark .swagger-ui h1,
+      html.dark .swagger-ui h2,
+      html.dark .swagger-ui h3,
+      html.dark .swagger-ui h4,
+      html.dark .swagger-ui h5,
+      html.dark .swagger-ui label,
+      html.dark .swagger-ui .parameter__name,
+      html.dark .swagger-ui .response-col_status,
+      html.dark .swagger-ui .model-title,
+      html.dark .swagger-ui .model,
+      html.dark .swagger-ui section.models h4 {
+        color: #f4f4f5 !important;
+      }
+      html.dark .swagger-ui .opblock-tag {
+        border-bottom-color: #27272a !important;
+      }
+      html.dark .swagger-ui .opblock-tag small,
+      html.dark .swagger-ui .opblock-description-wrapper p,
+      html.dark .swagger-ui .opblock-summary-description,
+      html.dark .swagger-ui .response-col_description,
+      html.dark .swagger-ui .parameter__in,
+      html.dark .swagger-ui table thead tr th,
+      html.dark .swagger-ui table thead tr td,
+      html.dark .swagger-ui .tab li button.tablinks {
+        color: #a1a1aa !important;
+      }
+      html.dark .swagger-ui .opblock-summary-path,
+      html.dark .swagger-ui .opblock-summary-path__deprecated {
+        color: #e4e4e7 !important;
+      }
+      html.dark .swagger-ui .opblock-tag svg,
+      html.dark .swagger-ui .opblock-summary-control svg,
+      html.dark .swagger-ui .expand-operation svg,
+      html.dark .swagger-ui .arrow {
+        fill: #e4e4e7 !important;
+      }
+      html.dark .swagger-ui .opblock {
+        background: #18181b !important;
+        border-color: #27272a !important;
+      }
+      html.dark .swagger-ui .opblock .opblock-section-header {
+        background: #27272a !important;
+        color: #f4f4f5 !important;
+      }
+      html.dark .swagger-ui .opblock-body,
+      html.dark .swagger-ui .responses-inner,
+      html.dark .swagger-ui section.models {
+        background: #09090b !important;
+        border-color: #27272a !important;
+      }
+      html.dark .swagger-ui .btn {
+        color: #f4f4f5 !important;
+        border-color: #3f3f46 !important;
+        background: #27272a !important;
+      }
+      html.dark .swagger-ui .btn.execute {
+        background: #155dfc !important;
+        border-color: #155dfc !important;
+        color: #ffffff !important;
+      }
+      html.dark .swagger-ui input[type=text],
+      html.dark .swagger-ui textarea,
+      html.dark .swagger-ui select {
+        background: #09090b !important;
+        color: #f4f4f5 !important;
+        border-color: #3f3f46 !important;
+      }
+      html.dark .swagger-ui .microlight,
+      html.dark .swagger-ui pre {
+        background: #09090b !important;
+        color: #e4e4e7 !important;
+        border: 1px solid #27272a !important;
+      }
     `;
     document.head.appendChild(styleEl);
 

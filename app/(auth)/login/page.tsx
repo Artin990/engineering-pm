@@ -239,7 +239,7 @@ function LoginForm() {
         )}
 
         {/* Login Form */}
-        <form onSubmit={handleLogin} className="space-y-4">
+        <form onSubmit={handleLogin} noValidate className="space-y-4">
           <div>
             <label htmlFor="email" className="block text-[13px] font-medium text-[var(--text-primary)] mb-1">
               {t.auth.emailLabel}
@@ -358,7 +358,7 @@ function LoginForm() {
                 </Button>
               </div>
             ) : (
-              <form onSubmit={handleForgotPassword} className="space-y-4">
+              <form onSubmit={handleForgotPassword} noValidate className="space-y-4">
                 <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
                   ایمیل حساب کاربری خود را وارد کنید تا لینک بازیابی کلمه عبور برای شما ارسال شود.
                 </p>

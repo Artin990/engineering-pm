@@ -39,7 +39,7 @@ import {
 } from "@/app/actions/organization";
 
 export default function UserSettingsPage() {
-  const { profile, isAdmin, updateProfile, logout } = useUserRole();
+  const { profile, isAdmin, isLoading, updateProfile, logout } = useUserRole();
   const { t, locale, setLocale } = useI18n();
   const supabase = useMemo(() => createClient(), []);
 
@@ -253,6 +253,15 @@ export default function UserSettingsPage() {
     (github.trim()
       ? `https://github.com/${github.trim().replace(/^@/, "")}.png`
       : null);
+
+  if (isLoading) {
+    return (
+      <div className="max-w-4xl mx-auto py-16 flex items-center justify-center gap-2 text-sm text-[var(--text-muted)]">
+        <Loader2 className="size-5 animate-spin text-[var(--primary)]" />
+        <span>در حال بارگذاری اطلاعات حساب…</span>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-16">

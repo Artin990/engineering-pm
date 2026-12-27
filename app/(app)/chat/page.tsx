@@ -72,6 +72,18 @@ export default function ChatPage() {
   const fetchChat = async () => {
     try {
       const res = await fetch("/api/v1/chat");
+      if (res.status === 401) {
+        setMessages([]);
+        try {
+          localStorage.removeItem("flowdeck_cached_chat_messages");
+          localStorage.removeItem("flowdeck_chat_last_read_count");
+          localStorage.removeItem("flowdeck_chat_last_read_timestamp");
+        } catch {
+          // ignore
+        }
+        window.location.href = "/login?redirectTo=/chat";
+        return;
+      }
       if (res.ok) {
         const json = await res.json();
         if (Array.isArray(json.messages)) {
@@ -98,20 +110,6 @@ export default function ChatPage() {
   };
 
   useEffect(() => {
-    // Hydrate cached messages on client mount (avoids SSR hydration mismatch)
-    try {
-      const saved = localStorage.getItem("flowdeck_cached_chat_messages");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setMessages(parsed);
-          prevMsgCountRef.current = parsed.length;
-        }
-      }
-    } catch {
-      // ignore
-    }
-
     fetchChat();
 
     // 1. Polling every 1.8s

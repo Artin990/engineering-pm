@@ -99,9 +99,13 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
           setIsLoading(false);
           return;
         } else if (mounted) {
-          // در صورتی که نشستی در سوپابیس وجود ندارد، سشن لوکال را پاک کن
+          // در صورتی که نشستی در سوپابیس وجود ندارد، سشن و کش لوکال را پاک کن
           localStorage.removeItem("flowdeck_user_session");
           localStorage.removeItem("flowdeck_active_role");
+          localStorage.removeItem("flowdeck_cached_chat_messages");
+          localStorage.removeItem("flowdeck_chat_last_read_count");
+          localStorage.removeItem("flowdeck_chat_last_read_timestamp");
+          localStorage.removeItem("flowdeck_projects_list");
           deleteCookie("flowdeck_active_role");
           deleteCookie("flowdeck_user_email");
           deleteCookie("flowdeck_user_id");

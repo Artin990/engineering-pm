@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowRight, Home, LayoutGrid, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -12,28 +11,21 @@ export default function NotFound() {
 
       <div className="relative z-10 max-w-lg w-full text-center space-y-6">
         {/* Logo */}
-        <div className="flex items-center justify-center gap-3">
-          <div className="relative w-12 h-12 rounded-2xl overflow-hidden border border-border shadow-md bg-card/60 backdrop-blur-md flex items-center justify-center">
-            <Image
+        <div className="flex items-center justify-center">
+          <div className="relative h-12 w-48 flex items-center justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
               src="/Flow-Deck-Logo.png"
               alt="FlowDeck Logo"
-              width={48}
-              height={48}
-              className="object-contain logo-light dark:hidden"
-              priority
+              className="h-12 w-auto object-contain logo-light dark:hidden"
             />
-            <Image
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
               src="/Flow-Deck-Logo-for-dark-mode.png"
               alt="FlowDeck Logo"
-              width={48}
-              height={48}
-              className="object-contain logo-dark hidden dark:block"
-              priority
+              className="h-12 w-auto object-contain logo-dark hidden dark:block"
             />
           </div>
-          <span className="text-xl font-bold tracking-tight text-foreground">
-            FlowDeck
-          </span>
         </div>
 
         {/* 404 Visual badge */}

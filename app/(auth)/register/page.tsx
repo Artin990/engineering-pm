@@ -258,6 +258,12 @@ function RegisterForm() {
           <p className="mt-1 text-[13px] text-[var(--text-muted)]">
             {t.auth.registerSubtitle}
           </p>
+          <p className="mt-2 text-[12px] text-[var(--text-muted)]">
+            قبلاً حساب کاربری داشته‌اید؟{" "}
+            <Link href="/login" className="font-semibold text-[var(--primary)] hover:underline">
+              وارد شوید
+            </Link>
+          </p>
         </div>
 
         {isCeoPendingVerification ? (
@@ -266,7 +272,7 @@ function RegisterForm() {
               <ShieldCheck className="size-6" />
             </div>
             <h2 className="text-[16px] font-bold text-[var(--text-primary)]">
-              مدارک در انتظار تایید هویت پلتفرم (US1)
+              مدارک در انتظار تایید هویت پلتفرم
             </h2>
             <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
               اطلاعات حساب کاربری و کد ملی شما با موفقیت ثبت شد. حساب‌های مدیرعامل پس از تایید هویت توسط تیم پشتیبانی فعال می‌شوند.
@@ -341,7 +347,7 @@ function RegisterForm() {
               ثبت‌نام سریع با GitHub
             </Button>
 
-            <div className="relative my-6 text-center text-[12px] text-[var(--text-muted)]">
+            <div className="relative my-4 text-center text-[12px] text-[var(--text-muted)]">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t border-[var(--border)]" />
               </div>
@@ -358,7 +364,7 @@ function RegisterForm() {
             )}
 
             {/* Register Form */}
-            <form onSubmit={handleRegister} className="space-y-4">
+            <form onSubmit={handleRegister} noValidate className="space-y-3">
               <div>
                 <label htmlFor="reg-name" className="block text-[13px] font-medium text-[var(--text-primary)] mb-1">
                   نام و نام خانوادگی
@@ -441,8 +447,8 @@ function RegisterForm() {
                       dir="ltr"
                       value={inviteCode}
                       onChange={(e) => { setInviteCode(e.target.value.toUpperCase()); if (error) setError(""); }}
-                      placeholder="مثال: RADAR-185"
-                      className="pe-9 text-start font-mono uppercase bg-[var(--background)]"
+                      placeholder="کد دعوت سازمان (در صورت داشتن)"
+                      className="pe-9 text-start bg-[var(--background)]"
                     />
                   </div>
                   <p className="text-[11px] text-[var(--text-muted)] mt-1">

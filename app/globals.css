@@ -5,23 +5,19 @@
 /* ======================================================
    Theme-aware Logo Rules (Explicit fallback for all browsers)
    ====================================================== */
-html.dark .logo-light,
-.dark .logo-light {
+html.dark .logo-light {
   display: none !important;
 }
 
-html.dark .logo-dark,
-.dark .logo-dark {
+html.dark .logo-dark {
   display: block !important;
 }
 
-html:not(.dark) .logo-dark,
-:not(.dark) .logo-dark {
+html:not(.dark) .logo-dark {
   display: none !important;
 }
 
-html:not(.dark) .logo-light,
-:not(.dark) .logo-light {
+html:not(.dark) .logo-light {
   display: block !important;
 }
 

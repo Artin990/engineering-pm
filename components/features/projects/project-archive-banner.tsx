@@ -72,7 +72,7 @@ export function ProjectArchiveBanner({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold text-foreground">
-                پروژه تکمیل‌شده و ثبت در بورد بایگانی (US7)
+                پروژه تکمیل‌شده و ثبت در بورد بایگانی
               </h2>
               <Badge className="bg-emerald-600 text-white text-xs px-2">
                 تایید کارفرما
