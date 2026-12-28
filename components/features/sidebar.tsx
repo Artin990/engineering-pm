@@ -220,7 +220,7 @@ export function Sidebar() {
                 {item.active && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-3 -bottom-[11px] h-[2px] rounded-full bg-[#d6e4ff] shadow-[0_0_12px_rgba(143,176,244,0.85)]"
+                    className="absolute inset-x-3 -bottom-[11px] h-[2px] rounded-full bg-[var(--accent-pop)] shadow-[0_0_12px_rgba(45,212,191,0.85)]"
                   />
                 )}
               </Link>
@@ -290,7 +290,7 @@ export function Sidebar() {
         {currentKey && (
           <div className="border-t border-[var(--border-hairline)] bg-[#0d111a]/80 px-3.5 sm:px-5 lg:px-6 overflow-x-auto">
             <div className="flex items-center gap-1.5 py-2 min-w-max">
-              <span className="fd-chip me-2 border border-[#8fb0f4]/30 bg-[#8fb0f4]/12 px-2.5 py-0.5 text-[11px] font-mono font-bold text-[#b5ccf9]">
+              <span className="fd-chip me-2 border border-[var(--accent-pop-border)] bg-[var(--accent-pop-soft)] px-2.5 py-0.5 text-[11px] font-mono font-bold text-[var(--accent-pop)]">
                 {currentKey}
               </span>
               {projectLinks.map((item) => {
