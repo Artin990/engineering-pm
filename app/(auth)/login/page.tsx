@@ -408,21 +408,16 @@ function LoginForm() {
         </section>
 
         {/* Visual Atmosphere Panel (Nested rounded-[18px] inside p-2.5 outer frame) */}
-        <section
-          className="relative hidden flex-col justify-between overflow-hidden rounded-[18px] border border-white/[0.1] p-8 lg:col-span-5 lg:flex"
-          style={{
-            background:
-              "radial-gradient(75% 60% at 80% 18%, rgba(255, 224, 140, 0.85) 0%, rgba(226, 138, 18, 0.55) 28%, rgba(44, 22, 6, 0.35) 55%, transparent 78%), radial-gradient(80% 70% at 18% 92%, rgba(125, 156, 196, 0.3) 0%, transparent 65%), #090b0f",
-          }}
-        >
-          {/* Subtle vertical frosted glass slats */}
+        <section className="relative hidden flex-col justify-between overflow-hidden rounded-[18px] border border-white/[0.1] bg-[#07090d] p-8 lg:col-span-5 lg:flex">
+          <img
+            src="/images/fd-auth.webp"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 size-full object-cover object-center opacity-95"
+          />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 start-8 w-14 opacity-20"
-            style={{
-              background:
-                "repeating-linear-gradient(90deg, rgba(255,255,255,0.3) 0px, rgba(255,255,255,0.3) 2px, transparent 2px, transparent 6px)",
-            }}
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/50"
           />
 
           <div className="relative z-10 flex items-center justify-between">

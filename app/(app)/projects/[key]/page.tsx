@@ -37,8 +37,10 @@ import {
   getBurndownData,
 } from "@/components/features/__fixtures__/mock-data";
 import { useProjectStore } from "@/lib/project-store";
+import { useI18n } from "@/lib/i18n/context";
 import {
   PROJECT_STATUS_LABEL,
+  getProjectStatusLabel,
   MILESTONE_STATUS_LABEL,
   CYCLE_STATUS_LABEL,
   ISSUE_STATUS_LABEL,
@@ -122,6 +124,8 @@ function DashboardHeader({
   owner: Member | null;
   teamName: string | null;
 }) {
+  const { locale } = useI18n();
+  const isEn = locale === "en";
   return (
     <Card>
       <CardHeader>
@@ -132,7 +136,7 @@ function DashboardHeader({
               <Badge variant="outline" className="font-mono" dir="ltr">
                 {project.key}
               </Badge>
-              <Badge variant="secondary">{PROJECT_STATUS_LABEL[project.status]}</Badge>
+              <Badge variant="secondary">{getProjectStatusLabel(project.status, locale)}</Badge>
             </div>
             {project.description ? (
               <p className="text-[14px] text-[var(--text-muted)]">{project.description}</p>
@@ -142,23 +146,28 @@ function DashboardHeader({
                 <span className="flex items-center gap-[6px]">
                   <span
                     aria-hidden
-                    className="flex h-[24px] w-[24px] items-center justify-center rounded-full bg-[var(--primary)] text-[11px] font-medium text-white"
+                    className="flex h-[24px] w-[24px] items-center justify-center rounded-full bg-[var(--primary)] text-[11px] font-bold text-[#0b0d12]"
                   >
                     {owner.displayName.trim().charAt(0)}
                   </span>
                   {owner.displayName}
                 </span>
               ) : null}
-              {teamName ? <span>تیم: {teamName}</span> : null}
+              {teamName ? <span>{isEn ? `Team: ${teamName}` : `تیم: ${teamName}`}</span> : null}
               {project.targetDate ? (
                 <span className="flex items-center gap-[4px]">
                   <CalendarClock size={14} aria-hidden />
-                  مهلت: {faDate(project.targetDate)}
+                  {isEn ? `Target: ${project.targetDate}` : `مهلت: ${faDate(project.targetDate)}`}
                 </span>
               ) : null}
             </div>
           </div>
-          <ProgressRing value={project.progress} size={88} strokeWidth={9} label="پیشرفت کلی" />
+          <ProgressRing
+            value={project.progress}
+            size={88}
+            strokeWidth={9}
+            label={isEn ? "Progress" : "پیشرفت کلی"}
+          />
         </div>
       </CardHeader>
     </Card>

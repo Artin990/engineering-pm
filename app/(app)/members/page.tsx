@@ -43,8 +43,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { GithubIcon } from "@/components/ui/github-icon";
 import { useUserRole } from "@/lib/role-context";
+import { useI18n } from "@/lib/i18n/context";
 import { type Member } from "@/components/features/types";
-import { faNumber, toPersianDigits } from "@/lib/format";
+import { faNumber, formatLocaleNumber, toPersianDigits } from "@/lib/format";
 import { deleteUserAccountAction } from "@/app/actions/auth";
 import {
   getOrganizationInfo,
@@ -58,6 +59,8 @@ const INITIAL_ORG_MEMBERS: Member[] = [];
 
 export default function OrganizationMembersPage() {
   const { isAdmin, profile } = useUserRole();
+  const { locale, dir } = useI18n();
+  const isEn = locale === "en";
   const [members, setMembers] = useState<Member[]>(INITIAL_ORG_MEMBERS);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
@@ -382,87 +385,95 @@ export default function OrganizationMembersPage() {
   const formatCountdown = (sec: number) => {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
-    return `${toPersianDigits(String(m).padStart(2, "0"))}:${toPersianDigits(String(s).padStart(2, "0"))}`;
+    const raw = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    return isEn ? raw : toPersianDigits(raw);
   };
 
   if (!isAdmin) {
     return (
-      <section className="max-w-md mx-auto py-16 text-center space-y-4">
-        <div className="size-14 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto border border-amber-500/20">
+      <section dir={dir} className="max-w-md mx-auto py-16 text-center space-y-4">
+        <div className="size-14 rounded-2xl bg-amber-500/10 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/20">
           <Shield className="size-7" />
         </div>
         <h1 className="text-xl font-bold text-[var(--text-primary)]">
-          دسترسی محدود به مدیرعامل
+          {isEn ? "Admin Access Only" : "دسترسی محدود به مدیرعامل"}
         </h1>
         <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
-          مشاهده و مدیریت اعضای کل سازمان صرفاً در اختیار مدیرعامل است. شما می‌توانید از منوی پروژه‌ها به تسک‌ها و اعضای پروژه خود دسترسی داشته باشید.
+          {isEn
+            ? "Viewing and managing organization members is restricted to workspace administrators."
+            : "مشاهده و مدیریت اعضای کل سازمان صرفاً در اختیار مدیرعامل است. شما می‌توانید از منوی پروژه‌ها به تسک‌ها و اعضای پروژه خود دسترسی داشته باشید."}
         </p>
-        <Button asChild className="mt-4 shadow-sm">
-          <Link href="/projects">بازگشت به پروژه‌ها</Link>
+        <Button asChild className="mt-4">
+          <Link href="/projects">{isEn ? "Back to Projects" : "بازگشت به پروژه‌ها"}</Link>
         </Button>
       </section>
     );
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto pb-16">
+    <div dir={dir} className="space-y-6 max-w-[1480px] mx-auto pb-12">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-[var(--primary)]/10 flex items-center justify-center text-[var(--primary)] border border-[var(--primary)]/20">
               <Building2 className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              اعضای کل سازمان و زیرمجموعه
+            <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+              {isEn ? "Organization Members" : "اعضای کل سازمان و زیرمجموعه"}
             </h1>
           </div>
-          <p className="text-sm text-muted-foreground mt-1">
-            مدیریت متمرکز پرسنل، رهگیر کد زیرمجموعه‌گیری ۱۰ دقیقه‌ای و اعطای دسترسی به پروژه‌ها
+          <p className="text-sm text-[var(--text-muted)] mt-1">
+            {isEn
+              ? "Manage team members, 10-minute rotating invite codes, and workspace permissions"
+              : "مدیریت متمرکز پرسنل، رهگیر کد زیرمجموعه‌گیری ۱۰ دقیقه‌ای و اعطای دسترسی به پروژه‌ها"}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <Button onClick={handleOpenAdd} className="gap-1.5 shadow-sm">
+          <Button onClick={handleOpenAdd} className="gap-1.5">
             <UserPlus className="w-4 h-4" />
-            افزودن عضو دستی
+            {isEn ? "Add Member" : "افزودن عضو دستی"}
           </Button>
         </div>
       </div>
 
       {/* CEO Rotating 10-Min Referral Code Banner */}
-      <div className="rounded-2xl border border-[var(--primary)]/30 bg-gradient-to-r from-[var(--primary)]/10 via-[var(--surface-raised)] to-[var(--surface)] p-5 sm:p-6 shadow-sm">
+      <div className="fd-card border border-[var(--primary)]/25 p-5 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
             <div className="flex items-center gap-2 flex-wrap">
-              <Badge className="bg-[var(--primary)] text-white text-xs px-2.5 py-0.5 font-medium flex items-center gap-1">
+              <Badge className="bg-[#f5b841] text-[#0b0d12] text-xs px-2.5 py-0.5 font-bold flex items-center gap-1">
                 <Sparkles className="size-3" />
-                کد زیرمجموعه‌گیری رندوم (تغییر هر ۱۰ دقیقه)
+                {isEn ? "Rotating Invite Code (10 min)" : "کد زیرمجموعه‌گیری رندوم (تغییر هر ۱۰ دقیقه)"}
               </Badge>
               <span className="text-xs text-[var(--text-muted)] font-mono flex items-center gap-1">
-                <Clock className="size-3 text-amber-500" />
-                اعتبار کد فعال: <span className="font-bold text-amber-500 font-mono">{formatCountdown(remainingCodeSec)}</span>
+                <Clock className="size-3 text-[#f5b841]" />
+                {isEn ? "Expires in:" : "اعتبار کد فعال:"}{" "}
+                <span className="font-bold text-[#f5b841] font-mono">{formatCountdown(remainingCodeSec)}</span>
               </span>
             </div>
-            <h2 className="text-lg font-bold text-[var(--text-primary)]">
-              کد رندوم ورود زیرمجموعه برای کارفرما
+            <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+              {isEn ? "Organization Invite Code" : "کد رندوم ورود زیرمجموعه برای کارفرما"}
             </h2>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-              این کد امن هر ۱۰ دقیقه یکبار به صورت خودکار تغییر می‌کند. کد یا لینک زیر را در اختیار پرسنل قرار دهید تا با وارد کردن آن در فرم ثبت‌نام، بلافاصله به عنوان زیرمجموعه شما در این لیست ظاهر شوند.
+              {isEn
+                ? "This security code rotates automatically every 10 minutes. Share the code or direct link so new team members join your workspace immediately."
+                : "این کد امن هر ۱۰ دقیقه یکبار به صورت خودکار تغییر می‌کند. کد یا لینک زیر را در اختیار پرسنل قرار دهید تا با وارد کردن آن در فرم ثبت‌نام، بلافاصله به عنوان زیرمجموعه شما در این لیست ظاهر شوند."}
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
             {/* Code Box */}
-            <div className="flex items-center justify-between gap-3 bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 shadow-xs">
+            <div className="fd-inner flex items-center justify-between gap-3 px-4 py-2.5">
               <div className="text-start">
                 <span className="block text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
-                  کد فعال
+                  {isEn ? "Active Code" : "کد فعال"}
                 </span>
                 <span className="text-base sm:text-lg font-mono font-bold text-[var(--primary)] tracking-wider">
                   {activeInviteCode || (
-                    <span className="text-xs text-[var(--text-muted)] font-sans font-normal animate-pulse">
-                      در حال دریافت کد...
+                    <span className="text-xs text-[var(--text-muted)] font-normal animate-pulse">
+                      {isEn ? "Loading code..." : "در حال دریافت کد..."}
                     </span>
                   )}
                 </span>
@@ -473,15 +484,15 @@ export default function OrganizationMembersPage() {
                   variant="outline"
                   onClick={handleCopyCode}
                   disabled={!activeInviteCode}
-                  className="h-8 gap-1 text-xs border-[var(--border)] bg-[var(--background)]"
-                  title="کپی کد"
+                  className="h-8 gap-1 text-xs"
+                  title={isEn ? "Copy code" : "کپی کد"}
                 >
                   {copiedCode ? (
-                    <Check className="size-3.5 text-emerald-500" />
+                    <Check className="size-3.5 text-emerald-400" />
                   ) : (
                     <Copy className="size-3.5" />
                   )}
-                  {copiedCode ? "کپی شد" : "کپی"}
+                  {copiedCode ? (isEn ? "Copied" : "کپی شد") : isEn ? "Copy" : "کپی"}
                 </Button>
                 <Button
                   size="sm"
@@ -489,7 +500,7 @@ export default function OrganizationMembersPage() {
                   onClick={handleGenerateNewCode}
                   disabled={generatingCode}
                   className="h-8 w-8 p-0"
-                  title="تولید کد جدید"
+                  title={isEn ? "Generate new code" : "تولید کد جدید"}
                 >
                   <RefreshCw className={`size-3.5 text-[var(--primary)] ${generatingCode ? "animate-spin" : ""}`} />
                 </Button>
@@ -500,14 +511,16 @@ export default function OrganizationMembersPage() {
             <Button
               onClick={handleCopyInvite}
               disabled={!activeInviteCode}
-              className="gap-2 text-xs sm:text-sm h-11 px-4 shadow-sm"
+              className="gap-2 text-xs sm:text-sm h-11 px-4"
             >
-              {copiedLink ? (
-                <Check className="size-4 text-white" />
-              ) : (
-                <LinkIcon className="size-4" />
-              )}
-              {copiedLink ? "لینک کپی شد!" : "کپی لینک مستقیم دعوت"}
+              {copiedLink ? <Check className="size-4" /> : <LinkIcon className="size-4" />}
+              {copiedLink
+                ? isEn
+                  ? "Link Copied!"
+                  : "لینک کپی شد!"
+                : isEn
+                  ? "Copy Invite Link"
+                  : "کپی لینک مستقیم دعوت"}
             </Button>
           </div>
         </div>
@@ -515,49 +528,55 @@ export default function OrganizationMembersPage() {
 
       {/* Role Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="bg-card border-border/80 shadow-xs">
+        <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div className="space-y-1">
-              <span className="text-xs font-medium text-muted-foreground">مدیران و رهبران</span>
-              <div className="text-2xl font-bold">{faNumber(counts.admin)}</div>
-              <span className="text-[11px] text-amber-500 flex items-center gap-1">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
+                {isEn ? "Admins & Leads" : "مدیران و رهبران"}
+              </span>
+              <div className="text-2xl font-bold">{formatLocaleNumber(counts.admin, locale)}</div>
+              <span className="text-[11px] text-[#f5b841] flex items-center gap-1">
                 <Shield className="w-3 h-3" />
-                اختیارات مدیریتی کل سازمان
+                {isEn ? "Full workspace permissions" : "اختیارات مدیریتی کل سازمان"}
               </span>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500">
+            <div className="w-10 h-10 rounded-xl bg-[#f5b841]/10 flex items-center justify-center text-[#f5b841]">
               <Shield className="w-5 h-5" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-card border-border/80 shadow-xs">
+        <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div className="space-y-1">
-              <span className="text-xs font-medium text-muted-foreground">مهندسین و توسعه‌دهندگان</span>
-              <div className="text-2xl font-bold">{faNumber(counts.member)}</div>
-              <span className="text-[11px] text-blue-500 flex items-center gap-1">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
+                {isEn ? "Engineers & Members" : "مهندسین و توسعه‌دهندگان"}
+              </span>
+              <div className="text-2xl font-bold">{formatLocaleNumber(counts.member, locale)}</div>
+              <span className="text-[11px] text-[#9db0c7] flex items-center gap-1">
                 <User className="w-3 h-3" />
-                تیم فنی فعال
+                {isEn ? "Active engineering team" : "تیم فنی فعال"}
               </span>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
+            <div className="w-10 h-10 rounded-xl bg-[#9db0c7]/10 flex items-center justify-center text-[#9db0c7]">
               <User className="w-5 h-5" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-card border-border/80 shadow-xs">
+        <Card>
           <CardContent className="p-4 flex items-center justify-between">
             <div className="space-y-1">
-              <span className="text-xs font-medium text-muted-foreground">کارآموزان (Interns)</span>
-              <div className="text-2xl font-bold">{faNumber(counts.intern)}</div>
-              <span className="text-[11px] text-purple-500 flex items-center gap-1">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
+                {isEn ? "Interns" : "کارآموزان (Interns)"}
+              </span>
+              <div className="text-2xl font-bold">{formatLocaleNumber(counts.intern, locale)}</div>
+              <span className="text-[11px] text-emerald-400 flex items-center gap-1">
                 <GraduationCap className="w-3 h-3" />
-                آموزش و مانیتورینگ عملکرد
+                {isEn ? "Mentorship & onboarding" : "آموزش و مانیتورینگ عملکرد"}
               </span>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-500">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400">
               <GraduationCap className="w-5 h-5" />
             </div>
           </CardContent>
@@ -565,48 +584,54 @@ export default function OrganizationMembersPage() {
       </div>
 
       {/* Filter and Search Bar */}
-      <Card className="border-border/80 bg-card/60 shadow-xs">
+      <Card>
         <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
             <div className="relative flex-1 max-w-sm">
-              <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="جستجو بر اساس نام، ایمیل یا اکانت گیت‌هاب…"
-                className="pe-9 bg-background"
+                placeholder={
+                  isEn
+                    ? "Search by name, email, or GitHub…"
+                    : "جستجو بر اساس نام، ایمیل یا اکانت گیت‌هاب…"
+                }
+                className="pe-9"
               />
             </div>
             <Select value={roleFilter} onValueChange={setRoleFilter}>
-              <SelectTrigger className="w-36 bg-background">
-                <SelectValue placeholder="نقش" />
+              <SelectTrigger className="w-36 bg-[var(--bg-recessed)]">
+                <SelectValue placeholder={isEn ? "Role" : "نقش"} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">همه نقش‌ها</SelectItem>
-                <SelectItem value="admin">مدیر (Admin)</SelectItem>
-                <SelectItem value="member">مهندس (Member)</SelectItem>
-                <SelectItem value="intern">کارآموز (Intern)</SelectItem>
+                <SelectItem value="all">{isEn ? "All Roles" : "همه نقش‌ها"}</SelectItem>
+                <SelectItem value="admin">{isEn ? "Admin" : "مدیر (Admin)"}</SelectItem>
+                <SelectItem value="member">{isEn ? "Member" : "مهندس (Member)"}</SelectItem>
+                <SelectItem value="intern">{isEn ? "Intern" : "کارآموز (Intern)"}</SelectItem>
               </SelectContent>
             </Select>
           </div>
-          <span className="text-xs text-muted-foreground">
-            مجموع: {faNumber(filteredMembers.length)} از {faNumber(members.length)} عضو سازمان
+          <span className="text-xs text-[var(--text-muted)]">
+            {isEn
+              ? `Showing ${filteredMembers.length} of ${members.length} members`
+              : `مجموع: ${faNumber(filteredMembers.length)} از ${faNumber(members.length)} عضو سازمان`}
           </span>
         </CardContent>
       </Card>
 
       {/* Members Directory Table */}
-      <div className="rounded-xl border border-border/80 bg-card overflow-hidden shadow-xs">
+      <div className="fd-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-start text-xs sm:text-sm">
             <thead>
-              <tr className="border-b border-border bg-muted/40 text-muted-foreground font-medium">
-                <th className="py-3.5 px-4 text-start">نام و نام خانوادگی</th>
-                <th className="py-3.5 px-4 text-start">ایمیل سازمانی</th>
-                <th className="py-3.5 px-4 text-start">حساب GitHub</th>
-                <th className="py-3.5 px-4 text-start">سطح دسترسی و نقش</th>
-                <th className="py-3.5 px-4 text-start">تاریخ عضویت</th>
-                {isAdmin && <th className="py-3.5 px-4 text-center">عملیات مدیریت</th>}
+              <tr className="border-b border-[var(--border)] bg-white/[0.02] text-[var(--text-muted)] font-medium">
+                <th className="py-3.5 px-4 text-start">{isEn ? "Full Name" : "نام و نام خانوادگی"}</th>
+                <th className="py-3.5 px-4 text-start">{isEn ? "Email" : "ایمیل سازمانی"}</th>
+                <th className="py-3.5 px-4 text-start">{isEn ? "GitHub" : "حساب GitHub"}</th>
+                <th className="py-3.5 px-4 text-start">{isEn ? "Role" : "سطح دسترسی و نقش"}</th>
+                <th className="py-3.5 px-4 text-start">{isEn ? "Joined" : "تاریخ عضویت"}</th>
+                {isAdmin && <th className="py-3.5 px-4 text-center">{isEn ? "Actions" : "عملیات مدیریت"}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60">
@@ -660,7 +685,9 @@ export default function OrganizationMembersPage() {
                           <ExternalLink className="w-3 h-3 text-muted-foreground" />
                         </a>
                       ) : (
-                        <span className="text-xs text-muted-foreground">متصل نشده</span>
+                        <span className="text-xs text-[var(--text-muted)]">
+                          {isEn ? "Not linked" : "متصل نشده"}
+                        </span>
                       )}
                     </td>
 
@@ -677,16 +704,22 @@ export default function OrganizationMembersPage() {
                         className="text-xs"
                       >
                         {m.role === "admin"
-                          ? "مدیر ارشد (Admin)"
+                          ? isEn
+                            ? "Admin"
+                            : "مدیر ارشد (Admin)"
                           : m.role === "intern"
-                          ? "کارآموز (Intern)"
-                          : "مهندس تیم (Member)"}
+                            ? isEn
+                              ? "Intern"
+                              : "کارآموز (Intern)"
+                            : isEn
+                              ? "Member"
+                              : "مهندس تیم (Member)"}
                       </Badge>
                     </td>
 
                     {/* Date */}
-                    <td className="py-3.5 px-4 text-xs text-muted-foreground font-mono">
-                      {m.joinedAt || "۱۴۰۳/۰۴/۰۱"}
+                    <td className="py-3.5 px-4 text-xs text-[var(--text-muted)] font-mono">
+                      {m.joinedAt || (isEn ? "—" : "۱۴۰۳/۰۴/۰۱")}
                     </td>
 
                     {/* Actions */}
@@ -699,10 +732,12 @@ export default function OrganizationMembersPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="text-xs">
-                            <DropdownMenuLabel>عملیات پرسنلی</DropdownMenuLabel>
+                            <DropdownMenuLabel>
+                              {isEn ? "Member Actions" : "عملیات پرسنلی"}
+                            </DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => handleOpenEdit(m)}>
                               <Edit2 className="w-3.5 h-3.5 ms-1" />
-                              ویرایش مشخصات
+                              {isEn ? "Edit details" : "ویرایش مشخصات"}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem

@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -698,9 +699,19 @@ export default function ProjectsPage() {
           ====================================================== */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Card 1 (3 cols): Spotlight Beam Obsidian Card */}
-        <div className="fd-card-spotlight lg:col-span-3 p-5 flex flex-col justify-between min-h-[210px]">
+        <div className="fd-card-spotlight lg:col-span-3 p-5 flex flex-col justify-between min-h-[220px]">
+          <img
+            src="/images/fd-spotlight.webp"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 size-full object-cover object-center opacity-90"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/35"
+          />
           <div className="relative z-10 flex items-start justify-between">
-            <span className="text-[13px] font-medium text-white/85">
+            <span className="text-[13px] font-medium text-white/90 drop-shadow-xs">
               {locale === "fa" ? "پروژه‌های فعال" : "Active Projects"}
             </span>
             <button
@@ -716,14 +727,14 @@ export default function ProjectsPage() {
           </div>
 
           <div className="relative z-10">
-            <div className="text-[38px] font-light tracking-[-0.03em] text-white tabular-nums leading-none">
+            <div className="text-[38px] font-light tracking-[-0.03em] text-white tabular-nums leading-none drop-shadow-xs">
               {loading ? "—" : `${fmtNum(activeProjects.length)}`}
-              <span className="ms-1.5 text-[16px] font-normal text-white/65">
+              <span className="ms-1.5 text-[16px] font-normal text-white/75">
                 {locale === "fa" ? "پروژه" : "active"}
               </span>
             </div>
             {focusedProject && (
-              <p className="mt-2 truncate text-[11px] text-white/65">
+              <p className="mt-2 truncate text-[11px] text-white/75">
                 {focusedProject.key} · {focusedProject.name}
               </p>
             )}
@@ -731,15 +742,16 @@ export default function ProjectsPage() {
         </div>
 
         {/* Card 2 (4 cols): Rich Luminous Golden-Amber Atmosphere Card */}
-        <div className="fd-card-gold lg:col-span-4 p-5 flex flex-col justify-between min-h-[210px]">
-          {/* Subtle vertical frosted glass slat overlay matching reference mood */}
+        <div className="fd-card-gold lg:col-span-4 p-5 flex flex-col justify-between min-h-[220px]">
+          <img
+            src="/images/fd-gold.webp"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 size-full object-cover object-center scale-105"
+          />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 start-1/3 w-12 opacity-25"
-            style={{
-              background:
-                "repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0px, rgba(255,255,255,0.22) 2px, transparent 2px, transparent 6px)",
-            }}
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/45"
           />
 
           <div className="relative z-10 flex items-center justify-between">
@@ -749,10 +761,10 @@ export default function ProjectsPage() {
           </div>
 
           <div className="relative z-10 flex items-end justify-between gap-2">
-            <span className="text-[44px] font-light tracking-[-0.03em] text-white tabular-nums leading-none drop-shadow-xs">
+            <span className="text-[44px] font-light tracking-[-0.03em] text-white tabular-nums leading-none drop-shadow-sm">
               {loading ? "—" : `${fmtNum(avgProgress)}%`}
             </span>
-            <span className="text-[12px] font-medium text-white/90 tabular-nums">
+            <span className="text-[12px] font-medium text-white/90 tabular-nums drop-shadow-xs">
               {locale === "fa"
                 ? `${fmtNum(totalOpenTasks)} تسک باز`
                 : `${totalOpenTasks} open tasks`}

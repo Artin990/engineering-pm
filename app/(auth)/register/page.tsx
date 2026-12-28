@@ -537,13 +537,17 @@ function RegisterForm() {
         </section>
 
         {/* Visual Atmosphere Panel (Nested rounded-[18px] inside p-2.5 outer frame) */}
-        <section
-          className="relative hidden flex-col justify-between overflow-hidden rounded-[18px] border border-white/[0.1] p-8 lg:col-span-5 lg:flex"
-          style={{
-            background:
-              "radial-gradient(65% 58% at 88% 18%, rgba(255, 240, 196, 0.85) 0%, rgba(235, 152, 24, 0.45) 26%, rgba(56, 32, 6, 0.25) 50%, transparent 74%), radial-gradient(85% 65% at 22% 96%, rgba(125, 156, 196, 0.28) 0%, transparent 65%), #07090d",
-          }}
-        >
+        <section className="relative hidden flex-col justify-between overflow-hidden rounded-[18px] border border-white/[0.1] bg-[#07090d] p-8 lg:col-span-5 lg:flex">
+          <img
+            src="/images/fd-auth.webp"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 size-full object-cover object-center opacity-95"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/50"
+          />
           <div className="relative z-10 flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/35 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
               <ShieldCheck size={12} className="text-emerald-400" />

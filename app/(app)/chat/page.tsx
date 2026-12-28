@@ -19,7 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useUserRole } from "@/lib/role-context";
-import { faNumber, toPersianDigits } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/context";
+import { faNumber, formatLocaleNumber, toPersianDigits } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 
 export interface ChatReplyInfo {
@@ -46,6 +47,8 @@ const COMMON_EMOJIS = ["👍", "❤️", "🚀", "😂", "🔥", "👀", "👏",
 
 export default function ChatPage() {
   const { profile, isAdmin } = useUserRole();
+  const { locale, dir } = useI18n();
+  const isEn = locale === "en";
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -395,6 +398,12 @@ export default function ChatPage() {
   const formatMessageTime = (isoString: string) => {
     try {
       const date = new Date(isoString);
+      if (isEn) {
+        return date.toLocaleTimeString("en-US", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
       return toPersianDigits(
         date.toLocaleTimeString("fa-IR", {
           hour: "2-digit",
@@ -406,37 +415,48 @@ export default function ChatPage() {
     }
   };
 
-  const QUICK_PROMPTS = [
-    "✅ تسک آماده تست در سرور است.",
-    "🚀 پول‌ریکوئست جدید در گیت‌هاب ایجاد شد.",
-    "⚠️ با خطای سیستمی مواجه شدم، نیاز به بررسی دارم.",
-    "🤝 جلسه هماهنگی فنی را شروع کنیم؟",
-    "🎯 مایلستون این هفته تکمیل شد.",
-  ];
+  const QUICK_PROMPTS = isEn
+    ? [
+        "✅ Task is ready for staging QA.",
+        "🚀 Opened a new PR on GitHub.",
+        "⚠️ Hit a blocker — need a quick review.",
+        "🤝 Ready to start the sync call?",
+        "🎯 Weekly milestone completed.",
+      ]
+    : [
+        "✅ تسک آماده تست در سرور است.",
+        "🚀 پول‌ریکوئست جدید در گیت‌هاب ایجاد شد.",
+        "⚠️ با خطای سیستمی مواجه شدم، نیاز به بررسی دارم.",
+        "🤝 جلسه هماهنگی فنی را شروع کنیم؟",
+        "🎯 مایلستون این هفته تکمیل شد.",
+      ];
 
   return (
     <div
-      className="flex flex-col h-[calc(100vh-60px)] w-full bg-[var(--background)] overflow-hidden"
+      dir={dir}
+      className="fd-card flex flex-col h-[calc(100vh-110px)] max-w-[1480px] mx-auto w-full overflow-hidden"
       onClick={() => activeEmojiPickerMsgId && setActiveEmojiPickerMsgId(null)}
     >
       {/* 1. Full-bleed Top Bar Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 bg-[var(--surface)] border-b border-[var(--border)] px-4 sm:px-6 py-3 shrink-0 shadow-xs">
+      <header className="flex flex-wrap items-center justify-between gap-3 bg-[var(--surface)] border-b border-[var(--border)] px-4 sm:px-6 py-3.5 shrink-0">
         <div className="flex items-center gap-3">
           <div className="size-10 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center border border-[var(--primary)]/20 shrink-0">
             <MessageSquare className="size-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-                اتاق گفتگوی زنده مهندسی
+              <h1 className="text-base sm:text-lg font-semibold text-[var(--text-primary)]">
+                {isEn ? "Engineering Team Chat" : "اتاق گفتگوی زنده مهندسی"}
               </h1>
-              <span className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+              <span className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
                 <span className="size-2 rounded-full bg-emerald-500 animate-ping" />
-                متصل و ذخیره در دیتابیس
+                {isEn ? "Live · Synced" : "متصل و ذخیره در دیتابیس"}
               </span>
             </div>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              تبادل مستقیم پیام، ریپلای، ویرایش، حذف و ری‌اکشن بین کلیه اعضا و کارفرما
+              {isEn
+                ? "Real-time team messaging with replies, edits, and emoji reactions"
+                : "تبادل مستقیم پیام، ریپلای، ویرایش، حذف و ری‌اکشن بین کلیه اعضا و کارفرما"}
             </p>
           </div>
         </div>
@@ -448,7 +468,11 @@ export default function ChatPage() {
             className="text-xs py-1.5 px-3 bg-[var(--surface-raised)] border-[var(--border)] gap-1.5 font-mono"
           >
             <Layers className="size-3.5 text-[var(--primary)]" />
-            <span>ظرفیت: {faNumber(messages.length)} / {faNumber(100)} پیام</span>
+            <span>
+              {isEn
+                ? `${formatLocaleNumber(messages.length, locale)} / 100 msgs`
+                : `ظرفیت: ${faNumber(messages.length)} / ${faNumber(100)} پیام`}
+            </span>
           </Badge>
 
           {isAdmin && (
@@ -457,11 +481,11 @@ export default function ChatPage() {
               variant="outline"
               onClick={handleClearChat}
               disabled={clearing}
-              className="text-xs gap-1.5 border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-500/10"
-              title="پاک‌سازی کلیه پیام‌های تاریخچه"
+              className="text-xs gap-1.5 border-rose-500/30 text-rose-400 hover:bg-rose-500/10"
+              title={isEn ? "Clear all chat history" : "پاک‌سازی کلیه پیام‌های تاریخچه"}
             >
               <Trash2 className="size-3.5" />
-              پاک‌سازی گفتگو
+              {isEn ? "Clear Chat" : "پاک‌سازی گفتگو"}
             </Button>
           )}
         </div>
@@ -475,10 +499,12 @@ export default function ChatPage() {
               <MessageSquare className="size-8 text-[var(--text-muted)] stroke-1" />
             </div>
             <h3 className="text-base font-semibold text-[var(--text-primary)]">
-              هنوز پیامی در این گفتگو ارسال نشده است.
+              {isEn ? "No messages yet." : "هنوز پیامی در این گفتگو ارسال نشده است."}
             </h3>
             <p className="text-xs text-[var(--text-muted)] max-w-sm">
-              اولین پیام را بنویسید تا همکاران و کارفرما بلافاصله آن را دریافت کنند.
+              {isEn
+                ? "Send the first message to start collaborating with your team."
+                : "اولین پیام را بنویسید تا همکاران و کارفرما بلافاصله آن را دریافت کنند."}
             </p>
           </div>
         ) : (
@@ -498,12 +524,12 @@ export default function ChatPage() {
                 {/* Sender Name & Timestamp */}
                 <div className={`flex items-center gap-1.5 mb-1 px-1 text-[11px] ${isMe ? "flex-row" : "flex-row-reverse"}`}>
                   <span className="font-semibold text-[var(--text-primary)]">
-                    {isMe ? "شما" : m.senderName}
+                    {isMe ? (isEn ? "You" : "شما") : m.senderName}
                   </span>
                   {isSenderAdmin && (
-                    <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 text-[9px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+                    <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 text-[9px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
                       <Shield className="size-2.5" />
-                      مدیرعامل
+                      {isEn ? "Admin" : "مدیرعامل"}
                     </span>
                   )}
                   <span className="text-[10px] text-[var(--text-muted)] font-mono">
@@ -511,7 +537,7 @@ export default function ChatPage() {
                   </span>
                   {m.isEdited && (
                     <span className="text-[9px] text-[var(--text-muted)] italic">
-                      (ویرایش شده)
+                      {isEn ? "(edited)" : "(ویرایش شده)"}
                     </span>
                   )}
                 </div>
@@ -522,22 +548,22 @@ export default function ChatPage() {
                   <div
                     className={`relative rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed shadow-xs transition-shadow ${
                       isMe
-                        ? "bg-[var(--primary)] text-white rounded-br-xs"
+                        ? "bg-[#f5b841] text-[#0b0d12] font-medium rounded-br-xs"
                         : "bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-primary)] rounded-bl-xs"
                     }`}
                   >
                     {/* Replied Message Quote snippet */}
                     {m.replyTo && (
                       <div
-                        className={`mb-2 rounded-lg p-2 text-xs border-r-2 ${
+                        className={`mb-2 rounded-lg p-2 text-xs border-s-2 ${
                           isMe
-                            ? "bg-white/15 border-white/80 text-white/95"
+                            ? "bg-black/10 border-black/40 text-[#0b0d12]"
                             : "bg-[var(--surface)] border-[var(--primary)] text-[var(--text-secondary)]"
                         }`}
                       >
                         <div className="flex items-center gap-1 font-semibold text-[11px] mb-0.5 opacity-90">
                           <CornerDownLeft className="size-3" />
-                          <span>پاسخ به {m.replyTo.senderName}</span>
+                          <span>{isEn ? `Reply to ${m.replyTo.senderName}` : `پاسخ به ${m.replyTo.senderName}`}</span>
                         </div>
                         <p className="line-clamp-2 text-[11px] opacity-80 whitespace-pre-wrap">
                           {m.replyTo.message}
@@ -562,7 +588,7 @@ export default function ChatPage() {
                             onClick={() => setEditingMessage(null)}
                             className="h-7 text-xs px-2"
                           >
-                            انصراف
+                            {isEn ? "Cancel" : "انصراف"}
                           </Button>
                           <Button
                             size="sm"
@@ -571,22 +597,29 @@ export default function ChatPage() {
                             className="h-7 text-xs px-2.5 gap-1"
                           >
                             <Check className="size-3" />
-                            <span>{savingEdit ? "در حال ذخیره…" : "ذخیره ویرایش"}</span>
+                            <span>
+                              {savingEdit
+                                ? isEn
+                                  ? "Saving…"
+                                  : "در حال ذخیره…"
+                                : isEn
+                                  ? "Save"
+                                  : "ذخیره ویرایش"}
+                            </span>
                           </Button>
                         </div>
                       </div>
                     ) : (
-                      <p className="whitespace-pre-wrap break-words">{m.message}</p>
+                      <p className="whitespace-pre-wrap break-words" dir="auto">{m.message}</p>
                     )}
                   </div>
 
-                  {/* Inline Action Bar & Emoji Picker (Always clearly visible, never clipped) */}
+                  {/* Inline Action Bar & Emoji Picker */}
                   <div
                     className={`flex items-center gap-1 mt-1 px-1 transition-opacity ${
                       activeEmojiPickerMsgId === m.id ? "opacity-100" : "opacity-80 group-hover:opacity-100"
                     }`}
                   >
-                    {/* Emoji Reaction Trigger */}
                     <button
                       type="button"
                       onClick={(e) => {
@@ -595,25 +628,23 @@ export default function ChatPage() {
                           activeEmojiPickerMsgId === m.id ? null : m.id
                         );
                       }}
-                      className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-amber-500 hover:bg-[var(--surface-raised)] px-2 py-0.5 rounded-full transition-colors border border-transparent hover:border-[var(--border)]"
-                      title="افزودن واکنش"
+                      className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[#f5b841] hover:bg-[var(--surface-raised)] px-2 py-0.5 rounded-full transition-colors cursor-pointer"
+                      title={isEn ? "Add reaction" : "افزودن واکنش"}
                     >
                       <Smile className="size-3.5" />
-                      <span className="text-[10px]">واکنش</span>
+                      <span className="text-[10px]">{isEn ? "React" : "واکنش"}</span>
                     </button>
 
-                    {/* Reply Action */}
                     <button
                       type="button"
                       onClick={() => setReplyingTo(m)}
-                      className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-blue-500 hover:bg-[var(--surface-raised)] px-2 py-0.5 rounded-full transition-colors border border-transparent hover:border-[var(--border)]"
-                      title="پاسخ به پیام"
+                      className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[#9db0c7] hover:bg-[var(--surface-raised)] px-2 py-0.5 rounded-full transition-colors cursor-pointer"
+                      title={isEn ? "Reply" : "پاسخ به پیام"}
                     >
                       <Reply className="size-3.5" />
-                      <span className="text-[10px]">پاسخ</span>
+                      <span className="text-[10px]">{isEn ? "Reply" : "پاسخ"}</span>
                     </button>
 
-                    {/* Edit Action */}
                     {canModify && (
                       <button
                         type="button"
@@ -621,24 +652,23 @@ export default function ChatPage() {
                           setEditingMessage(m);
                           setEditText(m.message);
                         }}
-                        className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-emerald-500 hover:bg-[var(--surface-raised)] px-2 py-0.5 rounded-full transition-colors border border-transparent hover:border-[var(--border)]"
-                        title="ویرایش پیام"
+                        className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-emerald-400 hover:bg-[var(--surface-raised)] px-2 py-0.5 rounded-full transition-colors cursor-pointer"
+                        title={isEn ? "Edit message" : "ویرایش پیام"}
                       >
                         <Edit3 className="size-3.5" />
-                        <span className="text-[10px]">ویرایش</span>
+                        <span className="text-[10px]">{isEn ? "Edit" : "ویرایش"}</span>
                       </button>
                     )}
 
-                    {/* Delete Action */}
                     {canModify && (
                       <button
                         type="button"
                         onClick={() => handleDeleteSingleMessage(m.id)}
-                        className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-red-500 hover:bg-[var(--surface-raised)] px-2 py-0.5 rounded-full transition-colors border border-transparent hover:border-[var(--border)]"
-                        title="حذف پیام"
+                        className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-rose-400 hover:bg-[var(--surface-raised)] px-2 py-0.5 rounded-full transition-colors cursor-pointer"
+                        title={isEn ? "Delete message" : "حذف پیام"}
                       >
                         <Trash2 className="size-3.5" />
-                        <span className="text-[10px]">حذف</span>
+                        <span className="text-[10px]">{isEn ? "Delete" : "حذف"}</span>
                       </button>
                     )}
                   </div>
@@ -654,7 +684,7 @@ export default function ChatPage() {
                           key={emoji}
                           type="button"
                           onClick={() => handleToggleReaction(m.id, emoji)}
-                          className="size-8 flex items-center justify-center rounded-xl hover:bg-[var(--surface-raised)] hover:scale-125 transition-transform text-base"
+                          className="size-8 flex items-center justify-center rounded-xl hover:bg-[var(--surface-raised)] hover:scale-125 transition-transform text-base cursor-pointer"
                         >
                           {emoji}
                         </button>
@@ -675,15 +705,15 @@ export default function ChatPage() {
                               e.stopPropagation();
                               handleToggleReaction(m.id, emoji);
                             }}
-                            className={`flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full border transition-all ${
+                            className={`flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full border transition-all cursor-pointer ${
                               hasReacted
                                 ? "bg-[var(--primary)]/15 border-[var(--primary)]/40 text-[var(--primary)] font-bold shadow-xs scale-105"
                                 : "bg-[var(--surface)] border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--surface-raised)]"
                             }`}
-                            title={users.join("، ")}
+                            title={users.join(", ")}
                           >
                             <span>{emoji}</span>
-                            <span className="font-mono text-[10px]">{faNumber(users.length)}</span>
+                            <span className="font-mono text-[10px]">{formatLocaleNumber(users.length, locale)}</span>
                           </button>
                         );
                       })}
@@ -703,7 +733,7 @@ export default function ChatPage() {
         <div className="px-4 sm:px-6 py-2 border-b border-[var(--border)]/60 bg-[var(--surface-raised)]/40 overflow-x-auto flex items-center gap-2 no-scrollbar">
           <span className="text-[11px] text-[var(--text-muted)] font-medium shrink-0 flex items-center gap-1">
             <Sparkles className="size-3.5 text-[var(--primary)]" />
-            پیام‌های سریع:
+            {isEn ? "Quick replies:" : "پیام‌های سریع:"}
           </span>
           {QUICK_PROMPTS.map((p, idx) => (
             <button
@@ -725,15 +755,17 @@ export default function ChatPage() {
             <div className="flex items-center gap-2 min-w-0">
               <Reply className="size-4 text-[var(--primary)] shrink-0" />
               <div className="truncate">
-                <span className="font-semibold text-[var(--text-primary)]">در حال پاسخ به {replyingTo.senderName}: </span>
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {isEn ? `Replying to ${replyingTo.senderName}: ` : `در حال پاسخ به ${replyingTo.senderName}: `}
+                </span>
                 <span className="text-[var(--text-muted)] truncate">{replyingTo.message}</span>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setReplyingTo(null)}
-              className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)] transition-colors shrink-0"
-              title="انصراف از پاسخ"
+              className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)] transition-colors shrink-0 cursor-pointer"
+              title={isEn ? "Cancel reply" : "انصراف از پاسخ"}
             >
               <X className="size-4" />
             </button>
@@ -748,17 +780,25 @@ export default function ChatPage() {
           <Input
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
-            placeholder={replyingTo ? `پاسخ به ${replyingTo.senderName}…` : "پیام خود را برای کارفرما و تیم بنویسید…"}
-            className="flex-1 bg-[var(--surface-raised)] text-xs sm:text-sm h-12 px-4 rounded-xl border-[var(--border)]"
+            placeholder={
+              replyingTo
+                ? isEn
+                  ? `Reply to ${replyingTo.senderName}…`
+                  : `پاسخ به ${replyingTo.senderName}…`
+                : isEn
+                  ? "Write a message to your team…"
+                  : "پیام خود را برای کارفرما و تیم بنویسید…"
+            }
+            className="flex-1 bg-[var(--surface-raised)] text-xs sm:text-sm h-11 px-4 rounded-xl border-[var(--border)]"
             autoFocus
           />
           <Button
             type="submit"
             disabled={!inputMessage.trim() || sending}
-            className="h-12 px-6 gap-2 text-xs sm:text-sm shrink-0 rounded-xl shadow-sm"
+            className="h-11 px-5 gap-2 text-xs sm:text-sm shrink-0"
           >
-            <Send className="size-4 rotate-180" />
-            <span>ارسال</span>
+            <Send className={`size-4 ${dir === "rtl" ? "rotate-180" : ""}`} />
+            <span>{isEn ? "Send" : "ارسال"}</span>
           </Button>
         </form>
       </footer>

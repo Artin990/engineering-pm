@@ -40,7 +40,7 @@ import {
 
 export default function UserSettingsPage() {
   const { profile, isAdmin, isLoading, updateProfile, logout } = useUserRole();
-  const { t, locale, setLocale } = useI18n();
+  const { t, locale, dir, setLocale } = useI18n();
   const supabase = useMemo(() => createClient(), []);
 
   // Profile Form State
@@ -264,24 +264,32 @@ export default function UserSettingsPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 pb-16">
+    <div dir={dir} className="max-w-4xl mx-auto space-y-6 pb-16">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[var(--border)] pb-6">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-              تنظیمات حساب کاربری
+            <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+              {locale === "en" ? "Account Settings" : "تنظیمات حساب کاربری"}
             </h1>
             <Badge
               variant={isAdmin ? "default" : "secondary"}
               className="gap-1 text-xs"
             >
               <Shield className="size-3" />
-              {isAdmin ? "مدیرعامل (Admin)" : "کاربر عادی (Member)"}
+              {isAdmin
+                ? locale === "en"
+                  ? "Admin"
+                  : "مدیرعامل (Admin)"
+                : locale === "en"
+                  ? "Member"
+                  : "کاربر عادی (Member)"}
             </Badge>
           </div>
           <p className="text-sm text-[var(--text-muted)] mt-1">
-            مدیریت مشخصات شخصی، وضعیت سازمان و رمز عبور
+            {locale === "en"
+              ? "Manage your profile, organization membership, and password"
+              : "مدیریت مشخصات شخصی، وضعیت سازمان و رمز عبور"}
           </p>
         </div>
 
@@ -290,22 +298,24 @@ export default function UserSettingsPage() {
             variant="outline"
             size="sm"
             onClick={logout}
-            className="gap-1.5 text-xs text-[var(--text-muted)] hover:text-red-500 hover:border-red-500/30"
+            className="gap-1.5 text-xs text-[var(--text-muted)] hover:text-rose-400 hover:border-rose-500/30"
           >
-            خروج از حساب کاربری
+            {locale === "en" ? "Sign Out" : "خروج از حساب کاربری"}
           </Button>
         </div>
       </div>
 
       {/* Profile Information */}
-      <Card className="border-[var(--border)]">
+      <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <User className="size-4 text-[var(--primary)]" />
-            مشخصات فردی و پروفایل عمومی
+            {locale === "en" ? "Profile Information" : "مشخصات فردی و پروفایل عمومی"}
           </CardTitle>
           <CardDescription>
-            این اطلاعات در بورد پروژه‌ها، لیست اعضا و بخش نظرات برای همکاران نمایش داده می‌شود.
+            {locale === "en"
+              ? "Visible to your teammates across project boards, chat, and member lists."
+              : "این اطلاعات در بورد پروژه‌ها، لیست اعضا و بخش نظرات برای همکاران نمایش داده می‌شود."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -362,12 +372,12 @@ export default function UserSettingsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[var(--text-primary)]">
-                  نام و نام خانوادگی
+                  {locale === "en" ? "Full Name" : "نام و نام خانوادگی"}
                 </label>
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="مثال: علی رضایی"
+                  placeholder={locale === "en" ? "e.g. Alex Morgan" : "مثال: علی رضایی"}
                   className="bg-[var(--surface-raised)]"
                   required
                 />
@@ -375,12 +385,12 @@ export default function UserSettingsPage() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[var(--text-primary)]">
-                  عنوان شغلی / تخصصی
+                  {locale === "en" ? "Job Title / Role" : "عنوان شغلی / تخصصی"}
                 </label>
                 <Input
                   value={roleTitle}
                   onChange={(e) => setRoleTitle(e.target.value)}
-                  placeholder="مثال: Senior Frontend Engineer"
+                  placeholder="Senior Frontend Engineer"
                   className="bg-[var(--surface-raised)]"
                 />
               </div>
@@ -389,7 +399,7 @@ export default function UserSettingsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[var(--text-primary)] flex items-center justify-between">
-                  <span>ایمیل حساب (غیرقابل تغییر)</span>
+                  <span>{locale === "en" ? "Account Email (read-only)" : "ایمیل حساب (غیرقابل تغییر)"}</span>
                   <Mail className="size-3.5 text-[var(--text-muted)]" />
                 </label>
                 <Input
@@ -401,14 +411,14 @@ export default function UserSettingsPage() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[var(--text-primary)] flex items-center justify-between">
-                  <span>نام کاربری GitHub</span>
+                  <span>{locale === "en" ? "GitHub Username" : "نام کاربری GitHub"}</span>
                   {github && (
                     <button
                       type="button"
                       onClick={handleFetchGithubAvatar}
                       className="text-[10px] text-[var(--primary)] hover:underline cursor-pointer"
                     >
-                      دریافت خودکار آواتار
+                      {locale === "en" ? "Fetch avatar" : "دریافت خودکار آواتار"}
                     </button>
                   )}
                 </label>
@@ -416,7 +426,7 @@ export default function UserSettingsPage() {
                   <Input
                     value={github}
                     onChange={(e) => setGithub(e.target.value)}
-                    placeholder="reza-dev"
+                    placeholder="username"
                     className="bg-[var(--surface-raised)] font-mono text-xs pe-8"
                   />
                   <GithubIcon className="size-3.5 absolute end-2.5 top-3 text-[var(--text-muted)]" />
@@ -426,7 +436,7 @@ export default function UserSettingsPage() {
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-[var(--text-primary)]">
-                آدرس مستقیم تصویر آواتار (اختیاری)
+                {locale === "en" ? "Avatar Image URL (optional)" : "آدرس مستقیم تصویر آواتار (اختیاری)"}
               </label>
               <Input
                 value={avatarUrl}
@@ -434,18 +444,16 @@ export default function UserSettingsPage() {
                 placeholder="https://avatars.githubusercontent.com/u/..."
                 className="bg-[var(--surface-raised)] font-mono text-xs"
               />
-              <p className="text-[11px] text-[var(--text-muted)]">
-                می‌توانید یک لینک مستقیم تصویر قرار دهید یا با وارد کردن یوزرنیم گیت‌هاب دکمه دریافت آواتار را بزنید.
-              </p>
             </div>
 
             <div className="flex justify-end pt-2">
               <Button type="submit" disabled={profileSaving} className="gap-2">
                 {profileSaving ? (
-                  "در حال ذخیره..."
+                  locale === "en" ? "Saving..." : "در حال ذخیره..."
                 ) : (
                   <>
-                    <Save className="size-4" /> ذخیره تغییرات پروفایل
+                    <Save className="size-4" />{" "}
+                    {locale === "en" ? "Save Profile Changes" : "ذخیره تغییرات پروفایل"}
                   </>
                 )}
               </Button>

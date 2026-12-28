@@ -84,6 +84,6 @@ export const config = {
     /*
      * عدم اعمال میدلور روی فایل‌های استاتیک، تصاویر و مسیرهای API غیرضروری
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2)$|api/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff|woff2|ttf|otf|eot)$|api/).*)",
   ],
 };

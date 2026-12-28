@@ -1,13 +1,31 @@
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 
 /**
- * English geometric grotesk font (matches the crisp reference dashboard).
- * Paired with local Estedad static fonts loaded via @font-face in globals.css for Persian.
+ * English geometric grotesk font (Plus Jakarta Sans).
  */
 export const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700", "800"],
   variable: "--font-english",
+  display: "swap",
+});
+
+/**
+ * Persian Estedad static fonts bundled via next/font/local
+ * so they load from /_next/static/media with immutable caching and zero middleware latency.
+ */
+export const estedad = localFont({
+  src: [
+    { path: "../public/fonts/Estedad/Estedad-Light.ttf", weight: "300", style: "normal" },
+    { path: "../public/fonts/Estedad/Estedad-Regular.ttf", weight: "400", style: "normal" },
+    { path: "../public/fonts/Estedad/Estedad-Medium.ttf", weight: "500", style: "normal" },
+    { path: "../public/fonts/Estedad/Estedad-SemiBold.ttf", weight: "600", style: "normal" },
+    { path: "../public/fonts/Estedad/Estedad-Bold.ttf", weight: "700", style: "normal" },
+    { path: "../public/fonts/Estedad/Estedad-ExtraBold.ttf", weight: "800", style: "normal" },
+    { path: "../public/fonts/Estedad/Estedad-Black.ttf", weight: "900", style: "normal" },
+  ],
+  variable: "--font-estedad",
   display: "swap",
 });
 

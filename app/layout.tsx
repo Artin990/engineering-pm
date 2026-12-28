@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
 
-import { plusJakartaSans, jetbrainsMono } from "./fonts";
+import { plusJakartaSans, estedad, jetbrainsMono } from "./fonts";
 import "./globals.css";
 
 import { RoleProvider } from "@/lib/role-context";
@@ -25,7 +25,7 @@ export default function RootLayout({
     <html
       lang="fa"
       dir="rtl"
-      className={`dark ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+      className={`dark ${plusJakartaSans.variable} ${estedad.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body className="antialiased bg-[#050507] text-[#f6f7f9]">

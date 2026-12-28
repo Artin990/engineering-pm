@@ -377,6 +377,8 @@
 
 /* ======================================================
    Dual-Language Typography (Plus Jakarta Sans + Estedad)
+   - EN mode: Plus Jakarta Sans for Latin, Estedad fallback for any Persian text (chat, project titles)
+   - FA mode: Estedad for Persian, Plus Jakarta Sans for Latin
    ====================================================== */
 
 *,
@@ -391,7 +393,7 @@ html[lang="en"] button,
 html[lang="en"] input,
 html[lang="en"] select,
 html[lang="en"] textarea {
-  font-family: var(--font-english), "Plus Jakarta Sans", "Estedad", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-english), "Plus Jakarta Sans", var(--font-estedad), "Estedad", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 html[lang="fa"],
@@ -400,7 +402,7 @@ html[lang="fa"] button,
 html[lang="fa"] input,
 html[lang="fa"] select,
 html[lang="fa"] textarea {
-  font-family: "Estedad", var(--font-english), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-estedad), "Estedad", var(--font-english), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 body {
@@ -419,7 +421,7 @@ body {
 code,
 pre,
 kbd {
-  font-family: var(--font-mono-code), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace !important;
+  font-family: var(--font-mono-code), "JetBrains Mono", var(--font-estedad), "Estedad", ui-monospace, SFMono-Regular, monospace !important;
 }
 
 /* Direction-aware inputs */
@@ -491,8 +493,8 @@ select:focus-visible {
 }
 
 @theme {
-  --font-sans: var(--font-english), "Estedad", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: var(--font-mono-code), "JetBrains Mono", monospace;
+  --font-sans: var(--font-english), var(--font-estedad), "Estedad", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-mono-code), var(--font-estedad), "JetBrains Mono", monospace;
 
   --color-background: var(--background);
   --color-surface: var(--surface);
