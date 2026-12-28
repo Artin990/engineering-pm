@@ -42,7 +42,7 @@ export function FlowDeckLoader({
           style={{ animationDelay: "0ms" }}
         />
         <span
-          className={`fd-bar w-1 ${barH} rounded-full bg-[#f5b841]`}
+          className={`fd-bar w-1 ${barH} rounded-full bg-[#8fb0f4]`}
           style={{ animationDelay: "160ms" }}
         />
         <span

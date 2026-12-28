@@ -258,7 +258,7 @@ export default function ProjectSettingsPage({
                 }}
                 disabled={!isAdmin}
                 rows={2}
-                className={`fd-control w-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5b841] resize-none ${
+                className={`fd-control w-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] resize-none ${
                   !isAdmin ? "opacity-75 cursor-not-allowed" : ""
                 }`}
               />
@@ -267,7 +267,7 @@ export default function ProjectSettingsPage({
               <div className="flex items-center justify-between">
                 <span>{locale === "fa" ? "تاریخ هدف (سررسید پروژه)" : "Target Date"}</span>
                 {targetDate && (
-                  <span className="text-[12px] font-normal text-[#f5b841]">
+                  <span className="text-[12px] font-normal text-[#9bb6f0]">
                     {locale === "fa"
                       ? `تقویم شمسی: ${formatLocaleDate(targetDate, "fa")}`
                       : formatLocaleDate(targetDate, "en")}

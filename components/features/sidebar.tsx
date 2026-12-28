@@ -27,8 +27,9 @@ import { useI18n } from "@/lib/i18n/context";
 import { useTransitionStore } from "@/lib/transition-store";
 
 /**
- * Top Horizontal Navigation Bar matching the deep obsidian + golden-amber reference.
- * Sticky at top; mobile opens a smooth ease-in/out slide drawer.
+ * Top Horizontal Navigation Bar — Midnight Obsidian + Sapphire Ice aesthetic.
+ * Brand cube on start, centered pill navigation with crisp bottom active bar,
+ * notification bell (with coral dot) and circular avatar pill on end.
  */
 export function Sidebar() {
   const pathname = usePathname();
@@ -106,23 +107,33 @@ export function Sidebar() {
   const topLinks = [
     {
       href: "/projects",
-      label: locale === "fa" ? "نمای کلی" : "Overview",
+      label: locale === "fa" ? "خانه" : "Home",
       active: pathname === "/projects",
     },
     ...(isAdmin
       ? [
           {
             href: "/members",
-            label: locale === "fa" ? "اعضا" : "Members",
+            label: locale === "fa" ? "تیم" : "Team",
             active: pathname === "/members",
           },
         ]
       : []),
     {
       href: "/chat",
-      label: locale === "fa" ? "چت تیم" : "Chat",
+      label: locale === "fa" ? "پیام‌ها" : "Messages",
       active: pathname === "/chat",
       dot: chatUnreadCount > 0,
+    },
+    {
+      href: "/docs",
+      label: locale === "fa" ? "مستندات" : "Docs",
+      active: pathname.startsWith("/docs"),
+    },
+    {
+      href: "/settings",
+      label: locale === "fa" ? "تنظیمات" : "Settings",
+      active: pathname === "/settings",
     },
   ];
 
@@ -141,125 +152,123 @@ export function Sidebar() {
       ]
     : [];
 
+  const initials = (profile.name || "FD")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+
   return (
     <>
       {/* Main Top Horizontal Bar */}
-      <header className="sticky top-0 z-40 w-full border-b border-[var(--border-hairline)] bg-[var(--bg-shell)]/88 backdrop-blur-xl">
-        <div className="flex h-[68px] w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-9">
-          {/* Start: Logo + Horizontal Nav */}
-          <div className="flex items-center gap-6 lg:gap-10 min-w-0">
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setMobileOpen(true)}
-                aria-label={locale === "fa" ? "باز کردن منو" : "Open menu"}
-                className="lg:hidden flex size-9 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-primary)] cursor-pointer"
-              >
-                <Menu size={18} />
-              </button>
-
-              <Link
-                href="/projects"
-                aria-label="FlowDeck"
-                title="FlowDeck"
-                className="relative flex size-9 items-center justify-center rounded-xl transition-transform hover:scale-105"
-                style={{
-                  background:
-                    "radial-gradient(90% 90% at 30% 25%, rgba(245,184,65,0.28) 0%, rgba(12,14,19,0.95) 75%)",
-                  border: "1px solid rgba(245,184,65,0.28)",
-                }}
-              >
-                <img
-                  src="/flowdeck-mark.png"
-                  alt="FlowDeck"
-                  className="size-6 object-contain dark:invert-0 invert"
-                />
-              </Link>
-            </div>
-
-            <nav
-              aria-label={locale === "fa" ? "ناوبری اصلی" : "Main navigation"}
-              className="hidden lg:flex items-center gap-7"
+      <header className="sticky top-0 z-40 w-full border-b border-[var(--border-hairline)] bg-[#121622]/90 backdrop-blur-xl">
+        <div className="flex h-[60px] w-full items-center justify-between gap-3 px-3.5 sm:px-5 lg:px-6">
+          {/* Start: Mobile Menu + Brand Cube */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label={locale === "fa" ? "باز کردن منو" : "Open menu"}
+              className="lg:hidden fd-control flex size-9 items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-recessed)] text-[var(--text-primary)] cursor-pointer"
             >
-              {topLinks.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={item.active ? "page" : undefined}
-                  className={`relative py-2 text-[13px] font-medium transition-colors ${
-                    item.active
-                      ? "text-[var(--text-primary)] font-semibold"
-                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    {item.label}
-                    {item.dot && (
-                      <span className="size-1.5 rounded-full bg-[#f5b841]" />
-                    )}
-                  </span>
-                  {item.active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-0 -bottom-[2px] h-[2px] rounded-full bg-[var(--text-primary)] shadow-[0_0_10px_rgba(255,255,255,0.45)]"
-                    />
-                  )}
-                </Link>
-              ))}
-            </nav>
+              <Menu size={17} />
+            </button>
+
+            <Link
+              href="/projects"
+              aria-label="FlowDeck"
+              title="FlowDeck"
+              className="fd-control relative flex size-9 items-center justify-center transition-transform hover:scale-105"
+              style={{
+                background:
+                  "radial-gradient(95% 95% at 28% 22%, rgba(181,204,249,0.28) 0%, rgba(22,28,43,0.96) 72%)",
+                border: "1px solid rgba(181,204,249,0.22)",
+                boxShadow: "inset 0 1px 0 rgba(214,228,255,0.24)",
+              }}
+            >
+              <img
+                src="/flowdeck-mark.png"
+                alt="FlowDeck"
+                className="size-5 object-contain"
+              />
+            </Link>
           </div>
 
-          {/* End: Round Icon Buttons + User Profile Pill */}
+          {/* Center: Horizontal Navigation Tabs (Reference Image 1) */}
+          <nav
+            aria-label={locale === "fa" ? "ناوبری اصلی" : "Main navigation"}
+            className="hidden lg:flex items-center gap-1.5"
+          >
+            {topLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={item.active ? "page" : undefined}
+                className={`relative px-4 py-1.5 text-[13px] font-medium transition-all duration-200 fd-control ${
+                  item.active
+                    ? "bg-white/[0.08] text-[var(--text-primary)] font-semibold shadow-[inset_0_1px_0_rgba(214,228,255,0.12)]"
+                    : "text-[var(--text-muted)] hover:bg-white/[0.04] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  {item.label}
+                  {item.dot && (
+                    <span className="size-1.5 rounded-full bg-[#ef5d5d]" />
+                  )}
+                </span>
+                {item.active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-3 -bottom-[11px] h-[2px] rounded-full bg-[#d6e4ff] shadow-[0_0_12px_rgba(143,176,244,0.85)]"
+                  />
+                )}
+              </Link>
+            ))}
+          </nav>
+
+          {/* End: Language + Bell + Avatar Pill + Logout */}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => triggerRipple("lang", () => toggleLocale())}
               title={locale === "fa" ? "Switch to English" : "تغییر به فارسی"}
               aria-label="Toggle language"
-              className="flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-all duration-200 cursor-pointer"
+              className="fd-control flex h-8.5 items-center gap-1.5 border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2.5 text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-all duration-200 cursor-pointer"
             >
-              <Languages size={14} />
+              <Languages size={13} />
               <span>{locale === "fa" ? "EN" : "FA"}</span>
             </button>
 
-            {isAdmin && (
-              <Link
-                href="/members"
-                title={locale === "fa" ? "دعوت عضو جدید" : "Invite member"}
-                aria-label="Members"
-                className="hidden sm:flex size-9 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors"
-              >
-                <UserPlus size={15} />
-              </Link>
-            )}
-
             <Link
               href="/chat"
-              title={locale === "fa" ? "اعلان‌ها و چت" : "Notifications"}
+              title={locale === "fa" ? "اعلان‌ها و پیام‌ها" : "Notifications"}
               aria-label="Notifications"
-              className="relative flex size-9 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors"
+              className="relative flex size-8.5 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors"
             >
               <Bell size={15} />
               {chatUnreadCount > 0 && (
-                <span className="absolute end-2 top-2 size-1.5 rounded-full bg-[#f5b841]" />
+                <span className="absolute -end-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-[#ef5d5d] text-[9px] font-bold text-white shadow-[0_0_10px_rgba(239,93,93,0.65)]">
+                  {chatUnreadCount > 9 ? "9+" : chatUnreadCount}
+                </span>
               )}
             </Link>
 
             <Link
               href="/settings"
-              className="flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] py-1 ps-1 pe-3 hover:border-[var(--border-strong)] transition-colors"
+              className="flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] py-0.5 ps-0.5 pe-2.5 hover:border-[var(--border-strong)] transition-colors"
             >
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#f5b841] to-[#c96e0b] text-[#0c0e13] text-[11px] font-bold overflow-hidden">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-[#9bb6f0]/30 bg-gradient-to-br from-[#2a3858] to-[#172034] text-[#d6e4ff] text-[11px] font-bold overflow-hidden">
                 {profile.avatar && profile.avatar.startsWith("http") ? (
                   <img src={profile.avatar} alt={profile.name} className="size-full object-cover" />
                 ) : (
-                  profile.name?.charAt(0) || "ک"
+                  initials || "FD"
                 )}
               </span>
-              <span className="hidden md:inline max-w-[140px] truncate text-[12px] font-semibold text-[var(--text-primary)]">
+              <span className="hidden xl:inline max-w-[120px] truncate text-[12px] font-semibold text-[var(--text-primary)]">
                 {profile.name}
               </span>
-              <ChevronDown size={13} className="hidden md:inline text-[var(--text-muted)]" />
+              <ChevronDown size={13} className="text-[var(--text-muted)]" />
             </Link>
 
             <button
@@ -270,7 +279,7 @@ export function Sidebar() {
               }}
               title={t.nav.logout}
               aria-label={t.nav.logout}
-              className="hidden sm:flex size-9 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:border-rose-500/40 hover:text-rose-400 transition-colors cursor-pointer"
+              className="hidden sm:flex size-8.5 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] text-[var(--text-muted)] hover:border-rose-500/40 hover:text-rose-400 transition-colors cursor-pointer"
             >
               <LogOut size={14} />
             </button>
@@ -279,9 +288,9 @@ export function Sidebar() {
 
         {/* Project Sub-Nav Strip (only when inside /projects/[key]/*) */}
         {currentKey && (
-          <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-4 sm:px-6 lg:px-9 overflow-x-auto">
+          <div className="border-t border-[var(--border-hairline)] bg-[#0d111a]/80 px-3.5 sm:px-5 lg:px-6 overflow-x-auto">
             <div className="flex items-center gap-1.5 py-2 min-w-max">
-              <span className="me-2 rounded-full border border-[#f5b841]/30 bg-[#f5b841]/10 px-2.5 py-0.5 text-[11px] font-mono font-bold text-[#f5b841]">
+              <span className="fd-chip me-2 border border-[#8fb0f4]/30 bg-[#8fb0f4]/12 px-2.5 py-0.5 text-[11px] font-mono font-bold text-[#b5ccf9]">
                 {currentKey}
               </span>
               {projectLinks.map((item) => {
@@ -293,10 +302,10 @@ export function Sidebar() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                    className={`fd-control inline-flex items-center gap-1.5 px-3 py-1 text-[12px] font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? "bg-white text-[#0b0d12] font-semibold"
-                        : "text-[var(--text-muted)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
+                        ? "bg-[#8fb0f4]/18 text-[#e2ecff] border border-[#8fb0f4]/30 font-semibold"
+                        : "text-[var(--text-muted)] hover:bg-white/[0.05] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     <Icon size={13} />
@@ -324,7 +333,7 @@ export function Sidebar() {
         />
         <aside
           dir={dir}
-          className={`fixed inset-y-0 start-0 z-10 flex h-full w-[268px] flex-col border-e border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none overflow-y-auto ${
+          className={`fixed inset-y-0 start-0 z-10 flex h-full w-[268px] flex-col border-e border-[var(--border-hairline)] bg-[#0f131e] p-4 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none overflow-y-auto ${
             mobileOpen
               ? "translate-x-0"
               : dir === "rtl"
@@ -341,7 +350,7 @@ export function Sidebar() {
               <img
                 src="/flowdeck-mark.png"
                 alt="FlowDeck"
-                className="size-7 object-contain dark:invert-0 invert"
+                className="size-7 object-contain"
               />
               <span className="text-[15px] font-bold text-[var(--text-primary)]">
                 FlowDeck
@@ -363,27 +372,19 @@ export function Sidebar() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center justify-between px-3.5 py-2.5 text-[13px] font-medium transition-colors ${
+                className={`fd-control flex items-center justify-between px-3.5 py-2.5 text-[13px] font-medium transition-colors ${
                   item.active
-                    ? "rounded-full bg-white text-[#0b0d12] font-semibold"
-                    : "fd-control text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-primary)]"
+                    ? "bg-[#8fb0f4]/16 text-[#e8f0ff] border border-[#8fb0f4]/25 font-semibold"
+                    : "text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <span>{item.label}</span>
-                {item.dot && <span className="size-2 rounded-full bg-[#f5b841]" />}
+                {item.dot && <span className="size-2 rounded-full bg-[#ef5d5d]" />}
               </Link>
             ))}
           </nav>
 
           <div className="mt-auto border-t border-[var(--border-hairline)] pt-3 space-y-1">
-            <Link
-              href="/settings"
-              onClick={() => setMobileOpen(false)}
-              className="fd-control flex items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--text-secondary)] hover:bg-white/[0.05]"
-            >
-              <Settings size={15} />
-              <span>{t.nav.settings}</span>
-            </Link>
             <button
               type="button"
               onClick={async () => {

@@ -11,8 +11,22 @@
 }
 
 /* ======================================================
-   Estedad Static Web Font Declarations (Persian)
+   Estedad Static Web Font Declarations (Persian, 100-900)
    ====================================================== */
+@font-face {
+  font-family: "Estedad";
+  src: url("/fonts/Estedad/Estedad-Thin.ttf") format("truetype");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Estedad";
+  src: url("/fonts/Estedad/Estedad-ExtraLight.ttf") format("truetype");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
 @font-face {
   font-family: "Estedad";
   src: url("/fonts/Estedad/Estedad-Light.ttf") format("truetype");
@@ -64,47 +78,91 @@
 }
 
 /* ======================================================
-   FlowDeck — Deep Obsidian + Steel Mist + Golden Amber
-   Mathematically Nested Squircle Corner Radii
+   FlowDeck Design System — Three-Layer Token Architecture
+   Theme: Midnight Obsidian + Deep Sapphire Mist + Ice Periwinkle
+   Geometry: Concentric Squircle Radii (R_outer = R_inner + padding)
    ====================================================== */
 
 :root,
 .dark {
   color-scheme: dark;
-  --background: #050507;
-  --surface: #0d0f14;
-  --surface-raised: #161920;
-  --bg-shell: #050507;
-  --bg-canvas: #07080b;
-  --bg-card: #0c0e13;
-  --bg-recessed: #13161d;
-  --text-primary: #f6f7f9;
-  --text-secondary: #b7beca;
-  --text-emphasis: #e7eaf0;
-  --text-muted: #767f8e;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-hairline: rgba(255, 255, 255, 0.075);
-  --border-strong: rgba(255, 255, 255, 0.15);
-  --primary: #f5b841;
-  --primary-hover: #ffcb63;
-  --accent-gold: #f5b841;
-  --accent-steel: #9db0c7;
-  --focus-ring: #9db0c7;
 
-  /* Nested Corner Radii Math: R_outer = R_inner + padding/gap */
-  --r-shell: 28px;
-  --r-card: 22px;
-  --r-inner: 16px;
-  --r-control: 12px;
-  --r-chip: 9px;
-  --radius: 12px;
+  /* Layer 1: Primitive Palette */
+  --raw-void: #06080d;
+  --raw-obsidian: #0b0e16;
+  --raw-surface-1: #10141f;
+  --raw-surface-2: #161b28;
+  --raw-surface-3: #1d2435;
+  --raw-ice-200: #d6e4ff;
+  --raw-ice-300: #b5ccf9;
+  --raw-ice-400: #8fb0f4;
+  --raw-ice-500: #6b8fd9;
+  --raw-sapphire-700: #263f73;
+  --raw-sapphire-900: #14203b;
+  --raw-coral: #ef5d5d;
+  --raw-emerald: #4ade80;
 
-  --shadow-md: 0 18px 42px -18px rgba(0, 0, 0, 0.72);
+  /* Layer 2: Semantic Tokens */
+  --background: var(--raw-void);
+  --surface: var(--raw-surface-1);
+  --surface-raised: var(--raw-surface-2);
+  --bg-shell: var(--raw-void);
+  --bg-window: var(--raw-obsidian);
+  --bg-canvas: #090c13;
+  --bg-card: var(--raw-surface-1);
+  --bg-recessed: var(--raw-surface-2);
+  --bg-elevated: var(--raw-surface-3);
+
+  --text-primary: #f2f5fc;
+  --text-secondary: #a8b3c9;
+  --text-emphasis: #e2e8f6;
+  --text-muted: #6c778e;
+
+  --border: rgba(190, 210, 255, 0.09);
+  --border-hairline: rgba(190, 210, 255, 0.075);
+  --border-strong: rgba(190, 210, 255, 0.18);
+
+  --primary: var(--raw-ice-400);
+  --primary-hover: var(--raw-ice-300);
+  --accent-ice: var(--raw-ice-400);
+  --accent-steel: #8096bd;
+  --accent-coral: var(--raw-coral);
+  --focus-ring: var(--raw-ice-400);
+
+  /* Concentric Nested Corner Radii Math:
+     R_outer = R_inner + padding
+     chip (8px) + pad (4px)   = control (12px)
+     control (12px) + pad (10px) = card/panel (22px)
+     card (22px) + pad (10px) = shell/window (32px)
+     sheet (32px) - pad (20px) = inner input (12px) */
+  --space-control-pad: 4px;
+  --space-card-pad: 10px;
+  --space-shell-pad: 10px;
+
+  --r-chip: 8px;
+  --r-control: calc(var(--r-chip) + var(--space-control-pad));     /* 12px */
+  --r-inner: 16px;                                                 /* 22px - 6px or 28px - 12px */
+  --r-card: calc(var(--r-control) + var(--space-card-pad));        /* 22px */
+  --r-shell: calc(var(--r-card) + var(--space-shell-pad));         /* 32px */
+  --radius: var(--r-control);
+
+  /* Layer 3: Component Shadows & Ambient Glows */
+  --shadow-md: 0 20px 48px -20px rgba(0, 0, 0, 0.78);
+  --shadow-float: 0 28px 64px -18px rgba(4, 7, 15, 0.88), 0 0 0 1px rgba(180, 204, 255, 0.12);
+  --glow-sapphire: 0 0 40px -12px rgba(111, 144, 217, 0.35);
 }
 
 /* ======================================================
-   Signature Glowing Surfaces & Squircle Geometry
+   Ambient Midnight Backdrop & Squircle Geometry
    ====================================================== */
+
+.fd-ambient-backdrop {
+  background:
+    radial-gradient(52% 46% at 82% 14%, rgba(45, 78, 145, 0.28) 0%, rgba(20, 34, 68, 0.08) 48%, transparent 72%),
+    radial-gradient(48% 52% at 14% 86%, rgba(42, 54, 110, 0.22) 0%, transparent 70%),
+    radial-gradient(40% 35% at 50% 0%, rgba(143, 176, 244, 0.06) 0%, transparent 65%),
+    var(--bg-shell);
+}
 
 .fd-shell {
   border-radius: var(--r-shell);
@@ -112,14 +170,52 @@
 }
 
 .fd-card {
-  background-color: var(--bg-card);
+  background:
+    linear-gradient(155deg, rgba(162, 188, 240, 0.055) 0%, rgba(17, 22, 33, 0.96) 46%, #0f131d 100%);
   border: 1px solid var(--border-hairline);
   border-radius: var(--r-card);
   corner-shape: squircle;
+  box-shadow: inset 0 1px 0 rgba(214, 228, 255, 0.06);
+}
+
+.fd-panel {
+  background:
+    linear-gradient(180deg, rgba(152, 178, 232, 0.045) 0%, rgba(14, 18, 27, 0.98) 32%, #0e121b 100%);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--r-card);
+  corner-shape: squircle;
+  box-shadow: inset 0 1px 0 rgba(214, 228, 255, 0.06);
+}
+
+.fd-card-kpi {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  corner-shape: squircle;
+  border: 1px solid rgba(190, 210, 255, 0.09);
+  background:
+    radial-gradient(95% 85% at 18% 8%, rgba(155, 182, 240, 0.12) 0%, rgba(34, 46, 74, 0.08) 42%, transparent 72%),
+    linear-gradient(160deg, #151b28 0%, #10141f 62%, #0d111a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(214, 228, 255, 0.08),
+    0 14px 32px -20px rgba(0, 0, 0, 0.72);
+}
+
+.fd-card-floating {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  corner-shape: squircle;
+  border: 1px solid rgba(190, 210, 255, 0.15);
+  background:
+    radial-gradient(110% 90% at 88% 92%, rgba(130, 158, 225, 0.18) 0%, transparent 62%),
+    linear-gradient(165deg, rgba(28, 35, 52, 0.92) 0%, rgba(16, 20, 31, 0.96) 100%);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-float), inset 0 1px 0 rgba(214, 228, 255, 0.12);
 }
 
 .fd-inner {
-  background-color: rgba(255, 255, 255, 0.03);
+  background-color: rgba(255, 255, 255, 0.032);
   border: 1px solid var(--border-hairline);
   border-radius: var(--r-inner);
   corner-shape: squircle;
@@ -135,115 +231,100 @@
   corner-shape: squircle;
 }
 
-/* Card 1: Deep black with luminous corner beam (golden-white spotlight + cool steel rim) */
-.fd-card-spotlight {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-card);
+.fd-tile {
+  border-radius: var(--r-inner);
   corner-shape: squircle;
-  border: 1px solid rgba(173, 198, 224, 0.16);
+  border: 1px solid rgba(190, 210, 255, 0.09);
   background:
-    radial-gradient(65% 58% at 88% 18%, rgba(255, 240, 196, 0.92) 0%, rgba(235, 152, 24, 0.52) 24%, rgba(56, 32, 6, 0.25) 48%, transparent 72%),
-    radial-gradient(75% 75% at 15% 10%, rgba(145, 175, 212, 0.26) 0%, transparent 60%),
-    radial-gradient(85% 65% at 75% 100%, rgba(125, 156, 196, 0.28) 0%, transparent 65%),
-    #06070a;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    radial-gradient(85% 65% at 50% 0%, rgba(180, 204, 255, 0.1) 0%, transparent 72%),
+    linear-gradient(180deg, #191f2e 0%, #121723 100%);
+  box-shadow: inset 0 1px 0 rgba(214, 228, 255, 0.09);
+  transition: border-color 180ms ease, transform 180ms ease, background-color 180ms ease;
+}
+.fd-tile:hover {
+  border-color: rgba(180, 204, 255, 0.22);
+  transform: translateY(-1px);
 }
 
-/* Card 2: Rich luminous golden-amber atmospheric card */
-.fd-card-gold {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-card);
-  corner-shape: squircle;
-  border: 1px solid rgba(255, 212, 128, 0.26);
-  background:
-    radial-gradient(90% 85% at 62% 38%, rgba(255, 232, 140, 0.92) 0%, rgba(242, 158, 28, 0.85) 38%, rgba(138, 60, 8, 0.9) 74%, #2d1103 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 244, 200, 0.35),
-    0 20px 50px -24px rgba(245, 166, 35, 0.38);
-}
-
-/* Card 3: Deep black with steel-blue mist across top */
-.fd-card-steel {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-card);
-  corner-shape: squircle;
-  border: 1px solid rgba(173, 198, 224, 0.14);
-  background:
-    radial-gradient(95% 70% at 55% 0%, rgba(138, 168, 205, 0.24) 0%, rgba(72, 92, 118, 0.1) 48%, transparent 78%),
-    #07080c;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
-}
-
-/* Bottom Timeline Card */
-.fd-card-timeline {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-card);
-  corner-shape: squircle;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background:
-    radial-gradient(80% 60% at 50% 0%, rgba(255, 255, 255, 0.03) 0%, transparent 70%),
-    #0d0f13;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-
-/* Frosted white CTA pill */
+/* Primary Buttons */
 .fd-btn-white {
   border-radius: 9999px;
-  background: #ffffff;
-  color: #0b0d12;
+  background: #f4f7fd;
+  color: #090c13;
   font-weight: 700;
-  box-shadow: 0 8px 24px -10px rgba(255, 255, 255, 0.35);
+  box-shadow: 0 10px 26px -12px rgba(181, 204, 249, 0.45);
   transition: transform 150ms ease, background-color 150ms ease;
 }
 .fd-btn-white:hover {
-  background: #eceef2;
+  background: #ffffff;
 }
 .fd-btn-white:active {
   transform: scale(0.985);
 }
 
-/* Steel-slate gradient pill CTA (matches "Customize" button in reference) */
-.fd-btn-steel {
+/* Ice-Slate Gradient Pill CTA (matches reference desktop auth & secondary CTA) */
+.fd-btn-ice {
   border-radius: 9999px;
-  background: linear-gradient(180deg, #9eb0c6 0%, #5e6d80 100%);
-  color: #0b0d12;
-  font-weight: 700;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: linear-gradient(90deg, #323c52 0%, #4d5d7e 55%, #3a4763 100%);
+  color: #f4f7fd;
+  font-weight: 600;
+  border: 1px solid rgba(190, 210, 255, 0.2);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 10px 24px -12px rgba(140, 168, 200, 0.5);
-  transition: transform 150ms ease, filter 150ms ease;
+    inset 0 1px 0 rgba(214, 228, 255, 0.22),
+    0 12px 28px -12px rgba(107, 143, 217, 0.38);
+  transition: transform 150ms ease, filter 150ms ease, border-color 150ms ease;
 }
-.fd-btn-steel:hover {
-  filter: brightness(1.07);
+.fd-btn-ice:hover {
+  filter: brightness(1.1);
+  border-color: rgba(190, 210, 255, 0.32);
 }
-.fd-btn-steel:active {
+.fd-btn-ice:active {
   transform: scale(0.985);
 }
 
-/* Dark glass secondary pill */
+/* Dark glass action pill (matches "+ New Projects" in reference) */
 .fd-btn-glass {
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #e7eaf0;
+  border-radius: var(--r-control);
+  corner-shape: squircle;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.03) 100%);
+  border: 1px solid rgba(190, 210, 255, 0.13);
+  color: #e6ecf8;
   font-weight: 600;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  box-shadow: inset 0 1px 0 rgba(214, 228, 255, 0.08);
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
 .fd-btn-glass:hover {
-  background: rgba(255, 255, 255, 0.11);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(190, 210, 255, 0.11);
+  border-color: rgba(190, 210, 255, 0.24);
+}
+.fd-btn-glass:active {
+  transform: scale(0.985);
+}
+
+/* Mobile Auth Atmospheric Cobalt Mesh Header (matches reference mobile screen in dashboard palette) */
+.fd-mobile-mesh {
+  background:
+    radial-gradient(85% 75% at 78% 28%, rgba(65, 118, 235, 0.92) 0%, rgba(29, 64, 152, 0.65) 45%, transparent 78%),
+    radial-gradient(75% 70% at 22% 18%, rgba(135, 182, 248, 0.72) 0%, rgba(44, 102, 198, 0.35) 48%, transparent 76%),
+    radial-gradient(95% 65% at 50% 95%, #0c0f17 0%, rgba(12, 15, 23, 0.72) 45%, transparent 78%),
+    linear-gradient(180deg, #1b4ea8 0%, #102a63 58%, #0c0f17 100%);
+}
+
+/* Mobile Bottom Sheet with exact squircle top corners */
+.fd-mobile-sheet {
+  border-top-left-radius: 32px;
+  border-top-right-radius: 32px;
+  corner-shape: squircle;
+  background: linear-gradient(180deg, #111520 0%, #0b0e16 100%);
+  border-top: 1px solid rgba(190, 210, 255, 0.12);
+  box-shadow: 0 -20px 60px -15px rgba(0, 0, 0, 0.85);
 }
 
 /* Subtle horizontal entrance */
 @keyframes fdPageIn {
   0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.994);
+    transform: translateY(8px) scale(0.995);
   }
   100% {
     opacity: 1;
@@ -252,7 +333,7 @@
 }
 
 .fd-page-in {
-  animation: fdPageIn 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: fdPageIn 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* FlowDeck 3-bar equalizer loader */
@@ -299,7 +380,7 @@
   animation: fdCenterWave 700ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
-/* Global smooth element transitions (eliminates dry snapping on hover/focus/active) */
+/* Global smooth element transitions */
 .dark a,
 .dark button,
 .dark input,
@@ -308,20 +389,20 @@
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Harmonize legacy blue/indigo/purple surfaces across internal pages in dark mode */
+/* Harmonize legacy blue/indigo/purple surfaces across internal pages into our sapphire-ice palette */
 .dark .bg-blue-600,
 .dark .bg-indigo-600,
 .dark .bg-purple-600,
 .dark .bg-blue-500,
 .dark .bg-indigo-500,
 .dark .bg-purple-500 {
-  background-color: #f5b841 !important;
-  color: #0b0d12 !important;
+  background-color: #8fb0f4 !important;
+  color: #090c13 !important;
 }
 .dark .hover\:bg-blue-700:hover,
 .dark .hover\:bg-indigo-700:hover,
 .dark .hover\:bg-indigo-500:hover {
-  background-color: #ffca5f !important;
+  background-color: #b5ccf9 !important;
 }
 .dark .bg-blue-500\/10,
 .dark .bg-blue-500\/15,
@@ -332,7 +413,7 @@
 .dark .bg-purple-500\/10,
 .dark .bg-purple-500\/15,
 .dark .bg-purple-500\/20 {
-  background-color: rgba(157, 176, 199, 0.12) !important;
+  background-color: rgba(143, 176, 244, 0.12) !important;
 }
 .dark .border-blue-500\/20,
 .dark .border-blue-500\/30,
@@ -340,7 +421,7 @@
 .dark .border-indigo-500\/30,
 .dark .border-purple-500\/20,
 .dark .border-purple-500\/30 {
-  border-color: rgba(157, 176, 199, 0.28) !important;
+  border-color: rgba(143, 176, 244, 0.26) !important;
 }
 .dark .text-blue-400,
 .dark .text-blue-500,
@@ -351,18 +432,17 @@
 .dark .text-purple-400,
 .dark .text-purple-500,
 .dark .text-purple-600 {
-  color: #9db0c7 !important;
+  color: #9bb6f0 !important;
 }
 .dark .bg-indigo-950,
 .dark .bg-slate-900,
 .dark .bg-slate-800 {
-  background-color: #11141a !important;
+  background-color: #111621 !important;
 }
 .dark .border-slate-800,
 .dark .border-slate-700 {
-  border-color: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(190, 210, 255, 0.09) !important;
 }
-/* Soften harsh shadows & add subtle card elevation across internal pages */
 .dark [class*="bg-[var(--surface)]"] {
   border-color: var(--border-hairline);
 }
@@ -376,9 +456,7 @@
 }
 
 /* ======================================================
-   Dual-Language Typography (Plus Jakarta Sans + Estedad)
-   - EN mode: Plus Jakarta Sans for Latin, Estedad fallback for any Persian text (chat, project titles)
-   - FA mode: Estedad for Persian, Plus Jakarta Sans for Latin
+   Dual-Language Typography (Manrope + Estedad)
    ====================================================== */
 
 *,
@@ -393,7 +471,7 @@ html[lang="en"] button,
 html[lang="en"] input,
 html[lang="en"] select,
 html[lang="en"] textarea {
-  font-family: var(--font-english), "Plus Jakarta Sans", var(--font-estedad), "Estedad", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-english), "Manrope", var(--font-estedad), "Estedad", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 html[lang="fa"],
@@ -402,7 +480,7 @@ html[lang="fa"] button,
 html[lang="fa"] input,
 html[lang="fa"] select,
 html[lang="fa"] textarea {
-  font-family: var(--font-estedad), "Estedad", var(--font-english), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-estedad), "Estedad", var(--font-english), "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 body {
@@ -411,7 +489,7 @@ body {
   color: var(--text-primary);
   font-size: 14px;
   font-weight: 500;
-  line-height: 1.7;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.25s ease, color 0.25s ease;
@@ -453,18 +531,18 @@ html[dir="ltr"] select {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(190, 210, 255, 0.14);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(190, 210, 255, 0.26);
 }
 
-/* Focus ring (skip inputs/textareas/selects that handle their own ring cleanly) */
+/* Accessible focus ring */
 button:focus-visible,
 a:focus-visible,
 [role="button"]:focus-visible {
-  outline: 2px solid rgba(157, 176, 199, 0.7);
+  outline: 2px solid rgba(143, 176, 244, 0.78);
   outline-offset: 2px;
 }
 
@@ -474,7 +552,7 @@ select:focus-visible {
   outline: none;
 }
 
-/* Apply squircle smoothly to Tailwind rounded utilities */
+/* Apply concentric squircle smoothly to Tailwind rounded utilities */
 .rounded-3xl {
   border-radius: var(--r-shell);
   corner-shape: squircle;
@@ -489,6 +567,10 @@ select:focus-visible {
 }
 .rounded-lg {
   border-radius: var(--r-control);
+  corner-shape: squircle;
+}
+.rounded-md {
+  border-radius: var(--r-chip);
   corner-shape: squircle;
 }
 
@@ -508,7 +590,7 @@ select:focus-visible {
   --color-primary-hover: var(--primary-hover);
   --color-ring: var(--focus-ring);
 
-  --radius-sm: 9px;
+  --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 22px;

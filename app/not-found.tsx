@@ -8,7 +8,7 @@ export default function NotFound() {
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-36 -end-36 h-96 w-96 rounded-full opacity-30 blur-3xl"
-        style={{ background: "radial-gradient(circle, #f5b841 0%, transparent 70%)" }}
+        style={{ background: "radial-gradient(circle, #6b8fd9 0%, transparent 70%)" }}
       />
       <div
         aria-hidden="true"
@@ -17,7 +17,7 @@ export default function NotFound() {
       />
 
       <div className="fd-card relative z-10 max-w-md w-full p-8 text-center space-y-6 border border-[var(--border-hairline)]">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-[#f5b841]/30 bg-[#f5b841]/10">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-[#8fb0f4]/30 bg-[#8fb0f4]/12">
           <img
             src="/flowdeck-mark.png"
             alt="FlowDeck"

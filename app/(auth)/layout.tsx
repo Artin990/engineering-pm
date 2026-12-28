@@ -1,5 +1,5 @@
 /**
- * Auth layout — minimal centered layout for login/register/callback.
+ * Auth layout — full-bleed dark canvas supporting desktop split-screen & mobile bottom-sheet.
  */
 export default function AuthLayout({
   children,
@@ -7,7 +7,7 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--background)]">
+    <div className="min-h-screen w-full bg-[var(--bg-shell)]">
       {children}
     </div>
   );

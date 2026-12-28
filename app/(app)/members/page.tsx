@@ -443,14 +443,14 @@ export default function OrganizationMembersPage() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
             <div className="flex items-center gap-2 flex-wrap">
-              <Badge className="bg-[#f5b841] text-[#0b0d12] text-xs px-2.5 py-0.5 font-bold flex items-center gap-1">
+              <Badge className="bg-[#8fb0f4] text-[#090c13] text-xs px-2.5 py-0.5 font-bold flex items-center gap-1">
                 <Sparkles className="size-3" />
                 {isEn ? "Rotating Invite Code (10 min)" : "کد زیرمجموعه‌گیری رندوم (تغییر هر ۱۰ دقیقه)"}
               </Badge>
               <span className="text-xs text-[var(--text-muted)] font-mono flex items-center gap-1">
-                <Clock className="size-3 text-[#f5b841]" />
+                <Clock className="size-3 text-[#8fb0f4]" />
                 {isEn ? "Expires in:" : "اعتبار کد فعال:"}{" "}
-                <span className="font-bold text-[#f5b841] font-mono">{formatCountdown(remainingCodeSec)}</span>
+                <span className="font-bold text-[#9bb6f0] font-mono">{formatCountdown(remainingCodeSec)}</span>
               </span>
             </div>
             <h2 className="text-lg font-semibold text-[var(--text-primary)]">
@@ -535,12 +535,12 @@ export default function OrganizationMembersPage() {
                 {isEn ? "Admins & Leads" : "مدیران و رهبران"}
               </span>
               <div className="text-2xl font-bold">{formatLocaleNumber(counts.admin, locale)}</div>
-              <span className="text-[11px] text-[#f5b841] flex items-center gap-1">
+              <span className="text-[11px] text-[#9bb6f0] flex items-center gap-1">
                 <Shield className="w-3 h-3" />
                 {isEn ? "Full workspace permissions" : "اختیارات مدیریتی کل سازمان"}
               </span>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-[#f5b841]/10 flex items-center justify-center text-[#f5b841]">
+            <div className="w-10 h-10 rounded-xl bg-[#8fb0f4]/12 flex items-center justify-center text-[#9bb6f0]">
               <Shield className="w-5 h-5" />
             </div>
           </CardContent>
