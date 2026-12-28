@@ -14,21 +14,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { faDate, faNumber, faPercent } from "@/lib/format";
+import { formatLocaleDate, faNumber, faPercent } from "@/lib/format";
 import { useProjectStore } from "@/lib/project-store";
+import { useI18n } from "@/lib/i18n/context";
 import { JalaliDatePicker } from "@/components/ui/jalali-date-picker";
 import {
-  ISSUE_STATUS_LABEL,
-  MILESTONE_STATUS_LABEL,
+  getIssueStatusLabel,
+  getMilestoneStatusLabel,
   type Issue,
   type Milestone,
   type MilestoneStatus,
 } from "@/components/features/types";
 
 const STATUS_BADGE: Record<MilestoneStatus, string> = {
-  completed: "bg-emerald-500/10 text-emerald-600",
-  active: "bg-[var(--primary)]/10 text-[var(--primary)]",
-  planned: "bg-[var(--surface)] text-[var(--text-secondary)]",
+  completed: "bg-emerald-500/12 text-emerald-400 border-emerald-500/25",
+  active: "bg-[var(--accent-pop-soft)] text-[#f16001] border-[var(--accent-pop-border)]",
+  planned: "bg-white/[0.06] text-[var(--text-secondary)]",
 };
 
 function MilestoneCard({
@@ -36,21 +37,24 @@ function MilestoneCard({
   issues,
   expanded,
   onToggle,
+  locale,
 }: {
   milestone: Milestone;
   issues: Issue[];
   expanded: boolean;
   onToggle: () => void;
+  locale: "fa" | "en";
 }) {
+  const isEn = locale === "en";
   const done = issues.filter((i) => i.status === "done").length;
   const pct = issues.length ? done / issues.length : 0;
 
   return (
-    <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] transition-all">
+    <div className="fd-card transition-all">
       <button
         type="button"
         onClick={onToggle}
-        className="flex w-full flex-col gap-[12px] p-[20px] text-start"
+        className="flex w-full flex-col gap-3 p-5 text-start cursor-pointer"
       >
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -67,25 +71,29 @@ function MilestoneCard({
             variant="secondary"
             className={cn("shrink-0", STATUS_BADGE[milestone.status])}
           >
-            {MILESTONE_STATUS_LABEL[milestone.status]}
+            {getMilestoneStatusLabel(milestone.status, locale)}
           </Badge>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[var(--text-secondary)]">
-          <span>سررسید: {milestone.targetDate ? faDate(milestone.targetDate) : "—"}</span>
-          <span>{faNumber(issues.length)} ایشو</span>
-          <span>{faNumber(done)} انجام‌شده</span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-[var(--text-secondary)] tabular-nums">
+          <span>
+            {isEn ? "Due: " : "سررسید: "}
+            {milestone.targetDate ? formatLocaleDate(milestone.targetDate, locale) : "—"}
+          </span>
+          <span>{isEn ? `${issues.length} issues` : `${faNumber(issues.length)} ایشو`}</span>
+          <span>{isEn ? `${done} completed` : `${faNumber(done)} انجام‌شده`}</span>
         </div>
 
-        {/* Progress */}
         <div>
           <div className="flex items-center justify-between text-[12px] text-[var(--text-muted)]">
-            <span>پیشرفت</span>
-            <span>{faPercent(pct)}</span>
+            <span>{isEn ? "Progress" : "پیشرفت"}</span>
+            <span className="tabular-nums">
+              {isEn ? `${Math.round(pct * 100)}%` : faPercent(pct)}
+            </span>
           </div>
-          <div className="mt-[4px] h-[6px] w-full overflow-hidden rounded-full bg-[var(--border)]">
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#242424]">
             <div
-              className="h-full rounded-full bg-[var(--primary)] transition-[width_0.4s_ease-in-out]"
+              className="h-full rounded-full bg-gradient-to-r from-[#c10801] via-[#e85002] to-[#f16001] transition-[width] duration-300"
               style={{ width: `${Math.round(pct * 100)}%` }}
             />
           </div>
@@ -94,37 +102,42 @@ function MilestoneCard({
         <span className="inline-flex items-center gap-1 text-[12px] text-[var(--primary)] font-medium">
           {expanded ? (
             <>
-              بستن <ChevronUp size={14} />
+              {isEn ? "Hide" : "بستن"} <ChevronUp size={14} />
             </>
           ) : (
             <>
-              نمایش ایشوها ({faNumber(issues.length)}) <ChevronDown size={14} />
+              {isEn
+                ? `Show issues (${issues.length})`
+                : `نمایش ایشوها (${faNumber(issues.length)})`}{" "}
+              <ChevronDown size={14} />
             </>
           )}
         </span>
       </button>
 
       {expanded && (
-        <div className="border-t border-[var(--border)] p-[16px]">
+        <div className="border-t border-[var(--border-hairline)] p-4">
           {issues.length === 0 ? (
             <p className="text-[13px] text-[var(--text-muted)]">
-              هیچ ایشویی برای این مایلستون تعریف نشده است.
+              {isEn
+                ? "No issues linked to this milestone yet."
+                : "هیچ ایشویی برای این مایلستون تعریف نشده است."}
             </p>
           ) : (
-            <ul className="flex flex-col gap-[8px]">
+            <ul className="flex flex-col gap-2">
               {issues.map((i) => (
                 <li
                   key={i.id}
-                  className="flex items-center justify-between rounded-[8px] bg-[var(--background)] p-[10px] text-[13px]"
+                  className="fd-inner flex items-center justify-between p-2.5 text-[13px]"
                 >
-                  <div className="flex items-center gap-[8px]">
+                  <div className="flex items-center gap-2 min-w-0">
                     <span className="font-mono text-[11px] text-[var(--text-muted)]" dir="ltr">
                       {i.key}
                     </span>
-                    <span className="text-[var(--text-primary)]">{i.title}</span>
+                    <span className="truncate text-[var(--text-primary)]">{i.title}</span>
                   </div>
-                  <Badge variant="secondary" className="text-[10px]">
-                    {ISSUE_STATUS_LABEL[i.status]}
+                  <Badge variant="secondary" className="text-[10.5px] shrink-0">
+                    {getIssueStatusLabel(i.status, locale)}
                   </Badge>
                 </li>
               ))}
@@ -139,12 +152,13 @@ function MilestoneCard({
 export default function MilestonesPage() {
   const params = useParams<{ key?: string }>();
   const projectKey = (params?.key || "PM").toUpperCase();
+  const { locale, dir } = useI18n();
+  const isEn = locale === "en";
 
   const { milestones, issues, addMilestone } = useProjectStore();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
-  // Create form state
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [targetDate, setTargetDate] = useState("");
@@ -172,41 +186,45 @@ export default function MilestonesPage() {
   };
 
   return (
-    <div className="flex flex-col gap-[16px] p-[20px] max-w-6xl mx-auto">
-      <div className="flex items-center justify-between">
+    <div dir={dir} className="flex flex-col gap-5 pb-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[18px] font-bold text-[var(--text-primary)]">
-            مایلستون‌های پروژه {projectKey}
+          <h1 className="text-[20px] font-bold text-[var(--text-primary)]">
+            {isEn ? `Milestones — ${projectKey}` : `مایلستون‌های پروژه ${projectKey}`}
           </h1>
           <p className="mt-1 text-[13px] text-[var(--text-muted)]">
-            نقاط عطف و اهداف کلیدی تحویل پروژه
+            {isEn
+              ? "Key delivery checkpoints and project targets"
+              : "نقاط عطف و اهداف کلیدی تحویل پروژه"}
           </p>
         </div>
-        <Button onClick={() => setCreateOpen(true)} className="gap-1.5 shadow-sm">
+        <Button onClick={() => setCreateOpen(true)} className="gap-1.5">
           <Plus size={16} />
-          ساخت مایلستون
+          {isEn ? "New Milestone" : "ساخت مایلستون"}
         </Button>
       </div>
 
       {milestones.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-[40px] text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--background)] text-[var(--text-muted)]">
+        <div className="fd-card flex flex-col items-center gap-4 border-dashed p-12 text-center">
+          <span className="flex size-12 items-center justify-center rounded-full bg-white/[0.05] text-[var(--text-muted)]">
             <Inbox size={22} />
           </span>
           <div>
             <p className="font-semibold text-[var(--text-primary)]">
-              مایلستونی یافت نشد
+              {isEn ? "No milestones yet" : "مایلستونی یافت نشد"}
             </p>
-            <p className="mt-1 text-[14px] text-[var(--text-muted)]">
-              اولین مایلستون پروژه را بسازید.
+            <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+              {isEn
+                ? "Create your first project milestone to track key deliverables."
+                : "اولین مایلستون پروژه را بسازید."}
             </p>
           </div>
           <Button size="sm" onClick={() => setCreateOpen(true)}>
-            ساخت مایلستون جدید
+            {isEn ? "Create Milestone" : "ساخت مایلستون جدید"}
           </Button>
         </div>
       ) : (
-        <div className="grid gap-[12px] md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2">
           {milestones.map((m) => (
             <MilestoneCard
               key={m.id}
@@ -214,6 +232,7 @@ export default function MilestonesPage() {
               issues={issues.filter((i) => i.milestoneId === m.id)}
               expanded={expandedId === m.id}
               onToggle={() => setExpandedId((cur) => (cur === m.id ? null : m.id))}
+              locale={locale}
             />
           ))}
         </div>
@@ -222,22 +241,22 @@ export default function MilestonesPage() {
       {/* Create Milestone Modal */}
       {createOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
           onClick={() => setCreateOpen(false)}
         >
           <div
-            className="w-full max-w-[480px] rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-[24px] shadow-2xl"
+            className="fd-card w-full max-w-[480px] border-[var(--border-strong)] p-6 shadow-2xl fd-page-in"
             onClick={(e) => e.stopPropagation()}
-            dir="rtl"
+            dir={dir}
           >
-            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
               <h2 className="text-[17px] font-bold text-[var(--text-primary)]">
-                ساخت مایلستون جدید
+                {isEn ? "Create New Milestone" : "ساخت مایلستون جدید"}
               </h2>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="rounded-[8px] p-1 text-[var(--text-muted)] hover:bg-[var(--surface-raised)]"
+                className="fd-control p-1 text-[var(--text-muted)] hover:bg-white/[0.06] cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -245,64 +264,70 @@ export default function MilestonesPage() {
 
             <form onSubmit={handleCreateMilestone} className="mt-4 space-y-4">
               <div>
-                <label className="block text-[13px] font-medium text-[var(--text-primary)] mb-1">
-                  عنوان مایلستون <span className="text-red-500">*</span>
+                <label className="block text-[12.5px] font-medium text-[var(--text-secondary)] mb-1">
+                  {isEn ? "Milestone Title" : "عنوان مایلستون"}{" "}
+                  <span className="text-[var(--primary)]">*</span>
                 </label>
                 <Input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="مثال: انتشار نسخه بتا (Beta Launch)"
+                  placeholder={isEn ? "e.g. Public Beta Launch" : "مثال: انتشار نسخه بتا"}
                   autoFocus
                 />
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium text-[var(--text-primary)] mb-1">
-                  توضیحات
+                <label className="block text-[12.5px] font-medium text-[var(--text-secondary)] mb-1">
+                  {isEn ? "Description" : "توضیحات"}
                 </label>
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   rows={2}
-                  placeholder="شرح اهداف این نقطه عطف..."
-                  className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--background)] p-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] resize-none"
+                  placeholder={
+                    isEn ? "Key outcomes for this milestone..." : "اهداف کلیدی این مایلستون..."
+                  }
+                  className="fd-control w-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-2.5 text-[13px] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] resize-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
+                <JalaliDatePicker
+                  label={isEn ? "Target Date" : "تاریخ سررسید (شمسی)"}
+                  value={targetDate}
+                  onChange={setTargetDate}
+                  placeholder={isEn ? "Select date" : "انتخاب تاریخ"}
+                />
                 <div>
-                  <label className="block text-[13px] font-medium text-[var(--text-primary)] mb-1">
-                    وضعیت
+                  <label className="block text-[12.5px] font-medium text-[var(--text-secondary)] mb-1">
+                    {isEn ? "Status" : "وضعیت"}
                   </label>
                   <Select value={status} onValueChange={(v) => setStatus(v as MilestoneStatus)}>
                     <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="planned">برنامه‌ریزی‌شده</SelectItem>
-                      <SelectItem value="active">فعال</SelectItem>
-                      <SelectItem value="completed">تکمیل‌شده</SelectItem>
+                      <SelectItem value="planned">
+                        {getMilestoneStatusLabel("planned", locale)}
+                      </SelectItem>
+                      <SelectItem value="active">
+                        {getMilestoneStatusLabel("active", locale)}
+                      </SelectItem>
+                      <SelectItem value="completed">
+                        {getMilestoneStatusLabel("completed", locale)}
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-
-                <div>
-                  <JalaliDatePicker
-                    label="تاریخ سررسید (شمسی)"
-                    value={targetDate}
-                    onChange={setTargetDate}
-                    placeholder="۱۴۰۵/۰۲/۰۱"
-                  />
-                </div>
               </div>
 
-              <div className="mt-6 flex justify-end gap-2 border-t border-[var(--border)] pt-4">
+              <div className="mt-6 flex justify-end gap-2 border-t border-[var(--border-hairline)] pt-4">
                 <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
-                  انصراف
+                  {isEn ? "Cancel" : "انصراف"}
                 </Button>
                 <Button type="submit" className="gap-1.5" disabled={!title.trim()}>
                   <Plus size={16} />
-                  ایجاد مایلستون
+                  {isEn ? "Create Milestone" : "ایجاد مایلستون"}
                 </Button>
               </div>
             </form>

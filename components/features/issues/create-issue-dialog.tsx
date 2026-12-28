@@ -12,16 +12,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  CYCLE_STATUS_LABEL,
   ISSUE_PRIORITY_LABEL,
-  ISSUE_STATUS_LABEL,
   ISSUE_TYPE_LABEL,
+  getCycleStatusLabel,
+  getIssueStatusLabel,
   type Issue,
   type IssuePriority,
   type IssueStatus,
   type IssueType,
 } from "@/components/features/types";
 import { useProjectStore } from "@/lib/project-store";
+import { useI18n } from "@/lib/i18n/context";
 import { JalaliDatePicker } from "@/components/ui/jalali-date-picker";
 
 interface CreateIssueDialogProps {
@@ -31,12 +32,31 @@ interface CreateIssueDialogProps {
   onCreate: (newIssue: Issue) => void;
 }
 
+const TYPE_LABEL_EN: Record<IssueType, string> = {
+  task: "Task",
+  bug: "Bug",
+  feature: "Feature",
+  improvement: "Improvement",
+  chore: "Chore",
+  research: "Research",
+};
+
+const PRIORITY_LABEL_EN: Record<IssuePriority, string> = {
+  urgent: "Urgent",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  none: "None",
+};
+
 export function CreateIssueDialog({
   open,
   onClose,
   projectKey,
   onCreate,
 }: CreateIssueDialogProps) {
+  const { locale, dir } = useI18n();
+  const isEn = locale === "en";
   const { members, milestones, cycles, issues } = useProjectStore();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -75,21 +95,26 @@ export function CreateIssueDialog({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      setError("لطفاً عنوان ایشو را وارد کنید.");
+      setError(isEn ? "Please enter an issue title." : "لطفاً عنوان ایشو را وارد کنید.");
       return;
     }
 
     const assignedMember = members.find((m) => m.id === assigneeId) || null;
-    const randId = typeof crypto !== "undefined" && crypto.randomUUID
-      ? crypto.randomUUID()
-      : `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, "0")}`;
+    const randId =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, "0")}`;
 
-    const nextNum = issues && issues.length > 0
-      ? Math.max(...issues.map((i) => {
-          const m = i.key.match(/-(\d+)$/);
-          return m ? parseInt(m[1], 10) : 0;
-        }), 0) + 1
-      : 1;
+    const nextNum =
+      issues && issues.length > 0
+        ? Math.max(
+            ...issues.map((i) => {
+              const m = i.key.match(/-(\d+)$/);
+              return m ? parseInt(m[1], 10) : 0;
+            }),
+            0
+          ) + 1
+        : 1;
 
     const newIssue: Issue = {
       id: randId,
@@ -107,8 +132,8 @@ export function CreateIssueDialog({
       labels: [
         {
           id: `lbl-${type}`,
-          name: ISSUE_TYPE_LABEL[type],
-          color: type === "bug" ? "#ef4444" : type === "feature" ? "#3b82f6" : "#8b5cf6",
+          name: isEn ? TYPE_LABEL_EN[type] : ISSUE_TYPE_LABEL[type],
+          color: type === "bug" ? "#ef4444" : type === "feature" ? "#e85002" : "#a7a7a7",
         },
       ],
       createdAt: new Date().toISOString(),
@@ -122,37 +147,47 @@ export function CreateIssueDialog({
     onClose();
   };
 
+  const statusKeys: IssueStatus[] = [
+    "backlog",
+    "todo",
+    "in_progress",
+    "in_review",
+    "blocked",
+    "done",
+    "cancelled",
+  ];
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[620px] rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-[24px] shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="fd-card w-full max-w-[620px] border-[var(--border-strong)] p-6 shadow-2xl max-h-[90vh] overflow-y-auto fd-page-in"
         onClick={(e) => e.stopPropagation()}
-        dir="rtl"
+        dir={dir}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--border)] pb-[14px]">
+        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3.5">
           <div>
             <h2 className="text-[18px] font-bold text-[var(--text-primary)]">
-              ایجاد ایشوی جدید
+              {isEn ? "Create New Issue" : "ایجاد ایشوی جدید"}
             </h2>
-            <p className="text-[13px] text-[var(--text-muted)]">
-              پروژه {projectKey.toUpperCase()}
+            <p className="text-[12.5px] text-[var(--text-muted)]">
+              {isEn ? `Project ${projectKey.toUpperCase()}` : `پروژه ${projectKey.toUpperCase()}`}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-[8px] p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
+            className="fd-control p-1.5 text-[var(--text-muted)] hover:bg-white/[0.06] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X size={18} />
           </button>
         </div>
 
         {error && (
-          <div className="mt-4 flex items-center gap-2 rounded-[8px] bg-red-500/10 border border-red-500/20 p-3 text-[13px] text-red-500">
+          <div className="mt-4 fd-control flex items-center gap-2 bg-rose-500/10 border border-rose-500/25 p-3 text-[13px] text-rose-400">
             <AlertCircle size={16} />
             {error}
           </div>
@@ -160,10 +195,10 @@ export function CreateIssueDialog({
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          {/* Title */}
           <div>
-            <label className="block text-[13px] font-medium text-[var(--text-primary)] mb-1.5">
-              عنوان ایشو <span className="text-red-500">*</span>
+            <label className="block text-[12.5px] font-medium text-[var(--text-secondary)] mb-1.5">
+              {isEn ? "Issue Title" : "عنوان ایشو"}{" "}
+              <span className="text-[var(--primary)]">*</span>
             </label>
             <Input
               value={title}
@@ -171,40 +206,46 @@ export function CreateIssueDialog({
                 setTitle(e.target.value);
                 if (error) setError("");
               }}
-              placeholder="مثال: پیاده‌سازی احراز هویت دومرحله‌ای"
+              placeholder={
+                isEn
+                  ? "e.g. Implement two-factor authentication"
+                  : "مثال: پیاده‌سازی احراز هویت دومرحله‌ای"
+              }
               autoFocus
               className="w-full"
             />
           </div>
 
-          {/* Description */}
           <div>
-            <label className="block text-[13px] font-medium text-[var(--text-primary)] mb-1.5">
-              توضیحات و جزئیات
+            <label className="block text-[12.5px] font-medium text-[var(--text-secondary)] mb-1.5">
+              {isEn ? "Description & Details" : "توضیحات و جزئیات"}
             </label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
-              placeholder="توضیحاتی در مورد وظیفه، معیار پذیرش، یا گام‌های اجرا..."
-              className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--background)] p-3 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] resize-none"
+              placeholder={
+                isEn
+                  ? "Acceptance criteria, scope, or implementation notes..."
+                  : "توضیحاتی در مورد وظیفه، معیار پذیرش، یا گام‌های اجرا..."
+              }
+              className="fd-control w-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-3 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] resize-none"
             />
           </div>
 
-          {/* Type, Priority, Status Row */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="block text-[12px] font-medium text-[var(--text-muted)] mb-1">
-                نوع کار
+                {isEn ? "Type" : "نوع کار"}
               </label>
               <Select value={type} onValueChange={(v) => setType(v as IssueType)}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(ISSUE_TYPE_LABEL) as IssueType[]).map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {ISSUE_TYPE_LABEL[t]}
+                  {(Object.keys(ISSUE_TYPE_LABEL) as IssueType[]).map((tKey) => (
+                    <SelectItem key={tKey} value={tKey}>
+                      {isEn ? TYPE_LABEL_EN[tKey] : ISSUE_TYPE_LABEL[tKey]}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -213,16 +254,16 @@ export function CreateIssueDialog({
 
             <div>
               <label className="block text-[12px] font-medium text-[var(--text-muted)] mb-1">
-                اولویت
+                {isEn ? "Priority" : "اولویت"}
               </label>
               <Select value={priority} onValueChange={(v) => setPriority(v as IssuePriority)}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(ISSUE_PRIORITY_LABEL) as IssuePriority[]).map((p) => (
-                    <SelectItem key={p} value={p}>
-                      {ISSUE_PRIORITY_LABEL[p]}
+                  {(Object.keys(ISSUE_PRIORITY_LABEL) as IssuePriority[]).map((pKey) => (
+                    <SelectItem key={pKey} value={pKey}>
+                      {isEn ? PRIORITY_LABEL_EN[pKey] : ISSUE_PRIORITY_LABEL[pKey]}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -231,16 +272,16 @@ export function CreateIssueDialog({
 
             <div>
               <label className="block text-[12px] font-medium text-[var(--text-muted)] mb-1">
-                وضعیت اولیه
+                {isEn ? "Initial Status" : "وضعیت اولیه"}
               </label>
               <Select value={status} onValueChange={(v) => setStatus(v as IssueStatus)}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(ISSUE_STATUS_LABEL) as IssueStatus[]).map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {ISSUE_STATUS_LABEL[s]}
+                  {statusKeys.map((sKey) => (
+                    <SelectItem key={sKey} value={sKey}>
+                      {getIssueStatusLabel(sKey, locale)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -248,18 +289,17 @@ export function CreateIssueDialog({
             </div>
           </div>
 
-          {/* Assignee, Story Points, Due Date */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="block text-[12px] font-medium text-[var(--text-muted)] mb-1">
-                مسئول
+                {isEn ? "Assignee" : "مسئول"}
               </label>
               <Select value={assigneeId} onValueChange={setAssigneeId}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="انتخاب مسئول" />
+                  <SelectValue placeholder={isEn ? "Select assignee" : "انتخاب مسئول"} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">بدون مسئول</SelectItem>
+                  <SelectItem value="none">{isEn ? "Unassigned" : "بدون مسئول"}</SelectItem>
                   {members.map((m) => (
                     <SelectItem key={m.id} value={m.id}>
                       {m.displayName}
@@ -271,7 +311,7 @@ export function CreateIssueDialog({
 
             <div>
               <label className="block text-[12px] font-medium text-[var(--text-muted)] mb-1">
-                تخمین (Story Points)
+                {isEn ? "Story Points" : "تخمین (Story Points)"}
               </label>
               <Select value={estimate} onValueChange={setEstimate}>
                 <SelectTrigger className="w-full">
@@ -280,7 +320,7 @@ export function CreateIssueDialog({
                 <SelectContent>
                   {["1", "2", "3", "5", "8", "13", "21"].map((pt) => (
                     <SelectItem key={pt} value={pt}>
-                      {pt} امتیاز
+                      {isEn ? `${pt} pts` : `${pt} امتیاز`}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -289,26 +329,25 @@ export function CreateIssueDialog({
 
             <div>
               <JalaliDatePicker
-                label="تاریخ سررسید (شمسی)"
+                label={isEn ? "Due Date" : "تاریخ سررسید (شمسی)"}
                 value={dueDate}
                 onChange={setDueDate}
-                placeholder="۱۴۰۵/۰۱/۱۵"
+                placeholder={isEn ? "Select date" : "۱۴۰۵/۰۱/۱۵"}
               />
             </div>
           </div>
 
-          {/* Milestone & Cycle */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="block text-[12px] font-medium text-[var(--text-muted)] mb-1">
-                مایلستون
+                {isEn ? "Milestone" : "مایلستون"}
               </label>
               <Select value={milestoneId} onValueChange={setMilestoneId}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="بدون مایلستون" />
+                  <SelectValue placeholder={isEn ? "No milestone" : "بدون مایلستون"} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">بدون مایلستون</SelectItem>
+                  <SelectItem value="none">{isEn ? "No milestone" : "بدون مایلستون"}</SelectItem>
                   {milestones.map((ms) => (
                     <SelectItem key={ms.id} value={ms.id}>
                       {ms.title}
@@ -320,17 +359,17 @@ export function CreateIssueDialog({
 
             <div>
               <label className="block text-[12px] font-medium text-[var(--text-muted)] mb-1">
-                سایکل (اسپرینت)
+                {isEn ? "Cycle (Sprint)" : "سایکل (اسپرینت)"}
               </label>
               <Select value={cycleId} onValueChange={setCycleId}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="بدون سایکل" />
+                  <SelectValue placeholder={isEn ? "No cycle" : "بدون سایکل"} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">بدون سایکل</SelectItem>
+                  <SelectItem value="none">{isEn ? "No cycle" : "بدون سایکل"}</SelectItem>
                   {cycles.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
-                      {c.name} ({CYCLE_STATUS_LABEL[c.status] ?? c.status})
+                      {c.name} ({getCycleStatusLabel(c.status, locale)})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -338,14 +377,13 @@ export function CreateIssueDialog({
             </div>
           </div>
 
-          {/* Actions */}
-          <div className="mt-6 flex items-center justify-end gap-2 border-t border-[var(--border)] pt-4">
+          <div className="mt-6 flex items-center justify-end gap-2 border-t border-[var(--border-hairline)] pt-4">
             <Button type="button" variant="outline" onClick={onClose}>
-              انصراف
+              {isEn ? "Cancel" : "انصراف"}
             </Button>
             <Button type="submit" className="gap-1.5">
               <Plus size={16} />
-              ایجاد ایشو
+              {isEn ? "Create Issue" : "ایجاد ایشو"}
             </Button>
           </div>
         </form>

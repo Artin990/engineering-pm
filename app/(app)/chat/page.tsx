@@ -548,7 +548,7 @@ export default function ChatPage() {
                   <div
                     className={`relative rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed shadow-xs transition-shadow ${
                       isMe
-                        ? "bg-[#8fb0f4] text-[#090c13] font-medium rounded-br-xs"
+                        ? "bg-[#e85002] text-white font-medium rounded-br-xs"
                         : "bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-primary)] rounded-bl-xs"
                     }`}
                   >
@@ -628,7 +628,7 @@ export default function ChatPage() {
                           activeEmojiPickerMsgId === m.id ? null : m.id
                         );
                       }}
-                      className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[#b5ccf9] hover:bg-[var(--surface-raised)] px-2 py-0.5 rounded-full transition-colors cursor-pointer"
+                      className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[#f16001] hover:bg-[var(--surface-raised)] px-2 py-0.5 rounded-full transition-colors cursor-pointer"
                       title={isEn ? "Add reaction" : "افزودن واکنش"}
                     >
                       <Smile className="size-3.5" />

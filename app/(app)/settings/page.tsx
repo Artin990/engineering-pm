@@ -41,6 +41,7 @@ import {
 export default function UserSettingsPage() {
   const { profile, isAdmin, isLoading, updateProfile, logout } = useUserRole();
   const { t, locale, dir, setLocale } = useI18n();
+  const isEn = locale === "en";
   const supabase = useMemo(() => createClient(), []);
 
   // Profile Form State
@@ -97,12 +98,10 @@ export default function UserSettingsPage() {
     fetchOrg();
   }, []);
 
-  // Sync GitHub Avatar shortcut
   const handleFetchGithubAvatar = () => {
     if (!github.trim()) return;
     const cleanGh = github.trim().replace(/^@/, "");
-    const generatedUrl = `https://github.com/${cleanGh}.png`;
-    setAvatarUrl(generatedUrl);
+    setAvatarUrl(`https://github.com/${cleanGh}.png`);
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -116,13 +115,19 @@ export default function UserSettingsPage() {
         avatarUrl.trim() ||
         (github.trim()
           ? `https://github.com/${github.trim().replace(/^@/, "")}.png`
-          : name.charAt(0) || "ک");
+          : name.charAt(0) || "U");
 
       const res = await updateProfile({
-        name: name.trim() || "کاربر FlowDeck",
+        name: name.trim() || (isEn ? "FlowDeck User" : "کاربر FlowDeck"),
         roleTitle:
           roleTitle.trim() ||
-          (isAdmin ? "مدیرعامل و ادمین ارشد" : "توسعه‌دهنده / کاربر عادی"),
+          (isAdmin
+            ? isEn
+              ? "Admin & Workspace Lead"
+              : "مدیرعامل و ادمین ارشد"
+            : isEn
+              ? "Engineer / Member"
+              : "توسعه‌دهنده / کاربر عادی"),
         github: github.trim().replace(/^@/, "") || undefined,
         avatar: finalAvatar,
       });
@@ -131,11 +136,15 @@ export default function UserSettingsPage() {
         setProfileSuccess(true);
         setTimeout(() => setProfileSuccess(false), 3500);
       } else {
-        setProfileError(res.error || "خطا در ذخیره‌سازی اطلاعات");
+        setProfileError(res.error || (isEn ? "Failed to save profile." : "خطا در ذخیره‌سازی اطلاعات"));
       }
     } catch (err: unknown) {
       setProfileError(
-        err instanceof Error ? err.message : "خطای سیستمی در ذخیره اطلاعات"
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? "System error while saving profile."
+            : "خطای سیستمی در ذخیره اطلاعات"
       );
     } finally {
       setProfileSaving(false);
@@ -148,12 +157,20 @@ export default function UserSettingsPage() {
     setPasswordSuccess(false);
 
     if (newPassword.length < 6) {
-      setPasswordError("کلمه عبور جدید باید حداقل ۶ کاراکتر باشد.");
+      setPasswordError(
+        isEn
+          ? "New password must be at least 6 characters."
+          : "کلمه عبور جدید باید حداقل ۶ کاراکتر باشد."
+      );
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setPasswordError("تکرار کلمه عبور با کلمه عبور جدید یکسان نیست.");
+      setPasswordError(
+        isEn
+          ? "Password confirmation does not match."
+          : "تکرار کلمه عبور با کلمه عبور جدید یکسان نیست."
+      );
       return;
     }
 
@@ -164,7 +181,7 @@ export default function UserSettingsPage() {
       });
 
       if (error) {
-        setPasswordError(error.message || "خطا در تغییر رمز عبور");
+        setPasswordError(error.message || (isEn ? "Failed to update password." : "خطا در تغییر رمز عبور"));
       } else {
         setPasswordSuccess(true);
         setNewPassword("");
@@ -173,7 +190,11 @@ export default function UserSettingsPage() {
       }
     } catch (err: unknown) {
       setPasswordError(
-        err instanceof Error ? err.message : "خطای ارتباط با سرور"
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? "Network error while updating password."
+            : "خطای ارتباط با سرور"
       );
     } finally {
       setPasswordSaving(false);
@@ -192,20 +213,24 @@ export default function UserSettingsPage() {
       if (res.ok) {
         setOrgMessage({
           type: "success",
-          text: `با موفقیت به سازمان «${res.workspaceName || "جدید"}» (مدیرعامل: ${res.ownerName || "مدیر ارشد"}) پیوستید.`,
+          text: isEn
+            ? `Successfully joined "${res.workspaceName || "New Organization"}" (Lead: ${res.ownerName || "Admin"}).`
+            : `با موفقیت به سازمان «${res.workspaceName || "جدید"}» (مدیرعامل: ${res.ownerName || "مدیر ارشد"}) پیوستید.`,
         });
         setNewOrgCode("");
         await fetchOrg();
       } else {
         setOrgMessage({
           type: "error",
-          text: res.error || "کد زیرمجموعه‌گیری نامعتبر است.",
+          text: res.error || (isEn ? "Invalid organization invite code." : "کد زیرمجموعه‌گیری نامعتبر است."),
         });
       }
     } catch {
       setOrgMessage({
         type: "error",
-        text: "خطایی در برقراری ارتباط رخ داد. لطفاً مجدداً تلاش کنید.",
+        text: isEn
+          ? "Connection error. Please try again."
+          : "خطایی در برقراری ارتباط رخ داد. لطفاً مجدداً تلاش کنید.",
       });
     } finally {
       setIsJoiningOrg(false);
@@ -215,7 +240,9 @@ export default function UserSettingsPage() {
   const handleLeaveOrganization = async () => {
     if (
       !confirm(
-        "آیا از خروج از این سازمان اطمینان دارید؟ با خروج، پروژه‌ها و گفتگوهای این مجموعه از دسترس شما خارج می‌شود."
+        isEn
+          ? "Are you sure you want to leave this organization? You will lose access to its projects and team chat."
+          : "آیا از خروج از این سازمان اطمینان دارید؟ با خروج، پروژه‌ها و گفتگوهای این مجموعه از دسترس شما خارج می‌شود."
       )
     ) {
       return;
@@ -229,19 +256,21 @@ export default function UserSettingsPage() {
       if (res.ok) {
         setOrgMessage({
           type: "success",
-          text: "با موفقیت از مجموعه خارج شدید. اکنون می‌توانید با کد جدید به سازمان دیگری بپیوندید.",
+          text: isEn
+            ? "You have left the organization. You can now join another organization with an invite code."
+            : "با موفقیت از مجموعه خارج شدید. اکنون می‌توانید با کد جدید به سازمان دیگری بپیوندید.",
         });
         await fetchOrg();
       } else {
         setOrgMessage({
           type: "error",
-          text: res.error || "خطا در خروج از سازمان",
+          text: res.error || (isEn ? "Failed to leave organization." : "خطا در خروج از سازمان"),
         });
       }
     } catch {
       setOrgMessage({
         type: "error",
-        text: "خطای سیستمی در پردازش درخواست خروج.",
+        text: isEn ? "System error processing your request." : "خطای سیستمی در پردازش درخواست خروج.",
       });
     } finally {
       setIsLeavingOrg(false);
@@ -256,21 +285,22 @@ export default function UserSettingsPage() {
 
   if (isLoading) {
     return (
-      <div className="max-w-4xl mx-auto py-16 flex items-center justify-center gap-2 text-sm text-[var(--text-muted)]">
-        <Loader2 className="size-5 animate-spin text-[var(--primary)]" />
-        <span>در حال بارگذاری اطلاعات حساب…</span>
+      <div className="max-w-4xl mx-auto space-y-5 py-4 fd-page-in">
+        <div className="fd-skeleton h-14 w-64" />
+        <div className="fd-skeleton h-[260px] w-full rounded-2xl" />
+        <div className="fd-skeleton h-[180px] w-full rounded-2xl" />
       </div>
     );
   }
 
   return (
-    <div dir={dir} className="max-w-4xl mx-auto space-y-6 pb-16">
+    <div dir={dir} className="max-w-4xl mx-auto space-y-6 pb-16 fd-page-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[var(--border)] pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {locale === "en" ? "Account Settings" : "تنظیمات حساب کاربری"}
+              {isEn ? "Account Settings" : "تنظیمات حساب کاربری"}
             </h1>
             <Badge
               variant={isAdmin ? "default" : "secondary"}
@@ -278,31 +308,30 @@ export default function UserSettingsPage() {
             >
               <Shield className="size-3" />
               {isAdmin
-                ? locale === "en"
+                ? isEn
                   ? "Admin"
                   : "مدیرعامل (Admin)"
-                : locale === "en"
+                : isEn
                   ? "Member"
                   : "کاربر عادی (Member)"}
             </Badge>
           </div>
           <p className="text-sm text-[var(--text-muted)] mt-1">
-            {locale === "en"
-              ? "Manage your profile, organization membership, and password"
-              : "مدیریت مشخصات شخصی، وضعیت سازمان و رمز عبور"}
+            {isEn
+              ? "Manage your profile, organization membership, language, and password"
+              : "مدیریت مشخصات شخصی، وضعیت سازمان، زبان و رمز عبور"}
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={logout}
-            className="gap-1.5 text-xs text-[var(--text-muted)] hover:text-rose-400 hover:border-rose-500/30"
-          >
-            {locale === "en" ? "Sign Out" : "خروج از حساب کاربری"}
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={logout}
+          className="gap-1.5 text-xs text-[var(--text-secondary)] hover:text-rose-400 hover:border-rose-500/30"
+        >
+          <LogOut className="size-3.5" />
+          {isEn ? "Sign Out" : "خروج از حساب کاربری"}
+        </Button>
       </div>
 
       {/* Profile Information */}
@@ -310,10 +339,10 @@ export default function UserSettingsPage() {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <User className="size-4 text-[var(--primary)]" />
-            {locale === "en" ? "Profile Information" : "مشخصات فردی و پروفایل عمومی"}
+            {isEn ? "Profile Information" : "مشخصات فردی و پروفایل عمومی"}
           </CardTitle>
           <CardDescription>
-            {locale === "en"
+            {isEn
               ? "Visible to your teammates across project boards, chat, and member lists."
               : "این اطلاعات در بورد پروژه‌ها، لیست اعضا و بخش نظرات برای همکاران نمایش داده می‌شود."}
           </CardDescription>
@@ -321,21 +350,23 @@ export default function UserSettingsPage() {
         <CardContent>
           <form onSubmit={handleSaveProfile} className="space-y-6">
             {profileError && (
-              <div className="p-3 rounded-md bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs flex items-center gap-2">
+              <div className="fd-control p-3 bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
                 <AlertCircle className="size-4 shrink-0" />
                 {profileError}
               </div>
             )}
             {profileSuccess && (
-              <div className="p-3 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2">
+              <div className="fd-control p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center gap-2">
                 <CheckCircle2 className="size-4 shrink-0" />
-                اطلاعات حساب کاربری شما با موفقیت ذخیره و همگام گردید.
+                {isEn
+                  ? "Profile information saved and synced successfully."
+                  : "اطلاعات حساب کاربری شما با موفقیت ذخیره و همگام گردید."}
               </div>
             )}
 
             {/* Avatar & Display Preview */}
-            <div className="flex items-center gap-4 p-4 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)]">
-              <div className="relative size-16 shrink-0 rounded-full overflow-hidden bg-[var(--primary)]/10 border-2 border-[var(--border)] flex items-center justify-center text-xl font-bold text-[var(--primary)]">
+            <div className="fd-inner flex items-center gap-4 p-4">
+              <div className="relative size-16 shrink-0 rounded-full overflow-hidden bg-[var(--accent-pop-soft)] border-2 border-[var(--accent-pop-border)] flex items-center justify-center text-xl font-bold text-[var(--primary)]">
                 {effectiveAvatar ? (
                   <img
                     src={effectiveAvatar}
@@ -346,19 +377,19 @@ export default function UserSettingsPage() {
                     }}
                   />
                 ) : (
-                  name.charAt(0) || "ک"
+                  name.charAt(0) || "U"
                 )}
               </div>
               <div className="min-w-0 flex-1">
                 <h3 className="font-semibold text-sm text-[var(--text-primary)] truncate">
-                  {name || "کاربر FlowDeck"}
+                  {name || (isEn ? "FlowDeck User" : "کاربر FlowDeck")}
                 </h3>
                 <p className="text-xs text-[var(--text-muted)] font-mono truncate">
                   {profile.email}
                 </p>
                 <div className="flex items-center gap-2 mt-1">
                   <Badge variant="outline" className="text-[10px] py-0 px-2">
-                    {roleTitle || "توسعه‌دهنده"}
+                    {roleTitle || (isEn ? "Developer" : "توسعه‌دهنده")}
                   </Badge>
                   {github && (
                     <span className="text-[11px] text-[var(--text-muted)] flex items-center gap-1 font-mono">
@@ -372,26 +403,24 @@ export default function UserSettingsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[var(--text-primary)]">
-                  {locale === "en" ? "Full Name" : "نام و نام خانوادگی"}
+                  {isEn ? "Full Name" : "نام و نام خانوادگی"}
                 </label>
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder={locale === "en" ? "e.g. Alex Morgan" : "مثال: علی رضایی"}
-                  className="bg-[var(--surface-raised)]"
+                  placeholder={isEn ? "e.g. Alex Morgan" : "مثال: علی رضایی"}
                   required
                 />
               </div>
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[var(--text-primary)]">
-                  {locale === "en" ? "Job Title / Role" : "عنوان شغلی / تخصصی"}
+                  {isEn ? "Job Title / Role" : "عنوان شغلی / تخصصی"}
                 </label>
                 <Input
                   value={roleTitle}
                   onChange={(e) => setRoleTitle(e.target.value)}
                   placeholder="Senior Frontend Engineer"
-                  className="bg-[var(--surface-raised)]"
                 />
               </div>
             </div>
@@ -399,26 +428,27 @@ export default function UserSettingsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[var(--text-primary)] flex items-center justify-between">
-                  <span>{locale === "en" ? "Account Email (read-only)" : "ایمیل حساب (غیرقابل تغییر)"}</span>
+                  <span>{isEn ? "Account Email (read-only)" : "ایمیل حساب (غیرقابل تغییر)"}</span>
                   <Mail className="size-3.5 text-[var(--text-muted)]" />
                 </label>
                 <Input
                   value={profile.email}
                   disabled
-                  className="bg-[var(--surface-raised)] opacity-70 cursor-not-allowed font-mono text-xs"
+                  dir="ltr"
+                  className="opacity-70 cursor-not-allowed font-mono text-xs text-left"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[var(--text-primary)] flex items-center justify-between">
-                  <span>{locale === "en" ? "GitHub Username" : "نام کاربری GitHub"}</span>
+                  <span>{isEn ? "GitHub Username" : "نام کاربری GitHub"}</span>
                   {github && (
                     <button
                       type="button"
                       onClick={handleFetchGithubAvatar}
                       className="text-[10px] text-[var(--primary)] hover:underline cursor-pointer"
                     >
-                      {locale === "en" ? "Fetch avatar" : "دریافت خودکار آواتار"}
+                      {isEn ? "Fetch avatar" : "دریافت خودکار آواتار"}
                     </button>
                   )}
                 </label>
@@ -427,7 +457,8 @@ export default function UserSettingsPage() {
                     value={github}
                     onChange={(e) => setGithub(e.target.value)}
                     placeholder="username"
-                    className="bg-[var(--surface-raised)] font-mono text-xs pe-8"
+                    dir="ltr"
+                    className="font-mono text-xs pe-8 text-left"
                   />
                   <GithubIcon className="size-3.5 absolute end-2.5 top-3 text-[var(--text-muted)]" />
                 </div>
@@ -436,24 +467,25 @@ export default function UserSettingsPage() {
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-[var(--text-primary)]">
-                {locale === "en" ? "Avatar Image URL (optional)" : "آدرس مستقیم تصویر آواتار (اختیاری)"}
+                {isEn ? "Avatar Image URL (optional)" : "آدرس مستقیم تصویر آواتار (اختیاری)"}
               </label>
               <Input
                 value={avatarUrl}
                 onChange={(e) => setAvatarUrl(e.target.value)}
                 placeholder="https://avatars.githubusercontent.com/u/..."
-                className="bg-[var(--surface-raised)] font-mono text-xs"
+                dir="ltr"
+                className="font-mono text-xs text-left"
               />
             </div>
 
             <div className="flex justify-end pt-2">
               <Button type="submit" disabled={profileSaving} className="gap-2">
                 {profileSaving ? (
-                  locale === "en" ? "Saving..." : "در حال ذخیره..."
+                  isEn ? "Saving..." : "در حال ذخیره..."
                 ) : (
                   <>
                     <Save className="size-4" />{" "}
-                    {locale === "en" ? "Save Profile Changes" : "ذخیره تغییرات پروفایل"}
+                    {isEn ? "Save Profile Changes" : "ذخیره تغییرات پروفایل"}
                   </>
                 )}
               </Button>
@@ -463,25 +495,29 @@ export default function UserSettingsPage() {
       </Card>
 
       {/* Organization & Referral Code Section */}
-      <Card className="border-[var(--border)]">
+      <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Building2 className="size-4 text-[var(--primary)]" />
-            سازمان و زیرمجموعه
+            {isEn ? "Organization & Team Membership" : "سازمان و زیرمجموعه"}
           </CardTitle>
           <CardDescription>
             {isAdmin
-              ? "اطلاعات سازمان و کد زیرمجموعه‌گیری مدیرعامل جهت عضویت پرسنل تیم"
-              : "مدیریت عضویت در مجموعه، خروج از سازمان یا انتقال به سازمان جدید"}
+              ? isEn
+                ? "Your organization details and invite code for onboarding team members."
+                : "اطلاعات سازمان و کد زیرمجموعه‌گیری مدیرعامل جهت عضویت پرسنل تیم"
+              : isEn
+                ? "Manage your current organization membership or join a new workspace."
+                : "مدیریت عضویت در مجموعه، خروج از سازمان یا انتقال به سازمان جدید"}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {orgMessage && (
             <div
-              className={`p-3 rounded-md text-xs flex items-center gap-2 ${
+              className={`fd-control p-3 text-xs flex items-center gap-2 ${
                 orgMessage.type === "success"
-                  ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
-                  : "bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400"
+                  ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400"
+                  : "bg-red-500/10 border border-red-500/30 text-red-400"
               }`}
             >
               {orgMessage.type === "success" ? (
@@ -494,15 +530,16 @@ export default function UserSettingsPage() {
           )}
 
           {isAdmin ? (
-            /* CEO View */
-            <div className="rounded-xl bg-gradient-to-r from-[var(--primary)]/10 to-[var(--surface-raised)] p-5 border border-[var(--primary)]/20 space-y-4">
+            <div className="fd-inner bg-gradient-to-r from-[var(--accent-pop-soft)] to-transparent p-5 border-[var(--accent-pop-border)] space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <div className="text-xs text-[var(--text-muted)] font-medium">
-                    کد زیرمجموعه‌گیری اختصاصی شما (جهت ارائه به پرسنل):
+                    {isEn
+                      ? "Your organization invite code (share with team members):"
+                      : "کد زیرمجموعه‌گیری اختصاصی شما (جهت ارائه به پرسنل):"}
                   </div>
                   <div className="text-2xl font-mono font-bold text-[var(--primary)] tracking-wider mt-1">
-                    {orgInfo?.inviteCode || "در حال بارگذاری..."}
+                    {orgInfo?.inviteCode || (isEn ? "Loading..." : "در حال بارگذاری...")}
                   </div>
                 </div>
 
@@ -521,41 +558,50 @@ export default function UserSettingsPage() {
                         // ignore clipboard denial
                       }
                     }}
-                    className="gap-1.5 text-xs bg-[var(--background)]"
+                    className="gap-1.5 text-xs"
                   >
                     {copiedOrgCode ? (
                       <Check className="size-3.5 text-emerald-500" />
                     ) : (
                       <Copy className="size-3.5" />
                     )}
-                    {copiedOrgCode ? "کپی شد" : "کپی کد"}
+                    {copiedOrgCode
+                      ? isEn
+                        ? "Copied"
+                        : "کپی شد"
+                      : isEn
+                        ? "Copy Code"
+                        : "کپی کد"}
                   </Button>
                   <Button asChild size="sm" className="gap-1.5 text-xs">
                     <Link href="/members">
                       <Users className="size-3.5" />
-                      مشاهده اعضای زیرمجموعه
+                      {isEn ? "View Team Members" : "مشاهده اعضای زیرمجموعه"}
                     </Link>
                   </Button>
                 </div>
               </div>
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                پرسنل با وارد کردن این کد در هنگام ثبت‌نام، به طور مستقیم به این سازمان ملحق می‌شوند و پروژه‌ها، چت روم و تسک‌های مربوطه برای آن‌ها نمایش داده خواهد شد.
+                {isEn
+                  ? "Team members who enter this code during registration will automatically join your workspace with access to assigned projects and team chat."
+                  : "پرسنل با وارد کردن این کد در هنگام ثبت‌نام، به طور مستقیم به این سازمان ملحق می‌شوند و پروژه‌ها، چت روم و تسک‌های مربوطه برای آن‌ها نمایش داده خواهد شد."}
               </p>
             </div>
           ) : (
-            /* Regular Member View */
             <div className="space-y-5">
-              {/* Current Organization Details */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)]">
+              <div className="fd-inner flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4">
                 <div className="space-y-1">
-                  <div className="text-xs text-[var(--text-muted)]">مجموعه فعال شما:</div>
+                  <div className="text-xs text-[var(--text-muted)]">
+                    {isEn ? "Active Workspace:" : "مجموعه فعال شما:"}
+                  </div>
                   <div className="text-base font-bold text-[var(--text-primary)]">
-                    {orgInfo?.workspaceName || "سازمان مهندسی FlowDeck"}
+                    {orgInfo?.workspaceName ||
+                      (isEn ? "FlowDeck Engineering" : "سازمان مهندسی FlowDeck")}
                   </div>
                   <div className="text-xs text-[var(--text-secondary)]">
-                    مدیرعامل / رهبر سازمان:{" "}
+                    {isEn ? "Workspace Lead: " : "مدیرعامل / رهبر سازمان: "}
                     <span className="font-semibold text-[var(--text-primary)]">
-                      {orgInfo?.ownerName || "مدیر ارشد"}
+                      {orgInfo?.ownerName || (isEn ? "Admin" : "مدیر ارشد")}
                     </span>{" "}
                     {orgInfo?.ownerEmail && (
                       <span className="text-[var(--text-muted)] font-mono">
@@ -570,28 +616,29 @@ export default function UserSettingsPage() {
                   size="sm"
                   onClick={handleLeaveOrganization}
                   disabled={isLeavingOrg}
-                  className="shrink-0 gap-1.5 text-xs text-red-600 dark:text-red-400 hover:bg-red-500/10 hover:border-red-500/30"
+                  className="shrink-0 gap-1.5 text-xs text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/30"
                 >
                   {isLeavingOrg ? (
                     <Loader2 className="size-3.5 animate-spin" />
                   ) : (
                     <LogOut className="size-3.5" />
                   )}
-                  خروج از این مجموعه
+                  {isEn ? "Leave Organization" : "خروج از این مجموعه"}
                 </Button>
               </div>
 
-              {/* Join New Organization */}
               <form
                 onSubmit={handleJoinOrganization}
-                className="p-4 rounded-xl border border-dashed border-[var(--border)] space-y-3"
+                className="fd-inner border-dashed p-4 space-y-3"
               >
                 <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
                   <ArrowRightLeft className="size-4 text-[var(--primary)]" />
-                  پیوستن به مجموعه یا سازمان جدید
+                  {isEn ? "Join Another Organization" : "پیوستن به مجموعه یا سازمان جدید"}
                 </div>
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  اگر کد زیرمجموعه‌گیری جدیدی از کارفرما یا مدیرعامل دریافت کرده‌اید، آن را وارد کرده و تأیید نمایید:
+                  {isEn
+                    ? "If you received a new invite code from an admin, enter it below to switch workspaces:"
+                    : "اگر کد زیرمجموعه‌گیری جدیدی از کارفرما یا مدیرعامل دریافت کرده‌اید، آن را وارد کرده و تأیید نمایید:"}
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
@@ -601,8 +648,8 @@ export default function UserSettingsPage() {
                       dir="ltr"
                       value={newOrgCode}
                       onChange={(e) => setNewOrgCode(e.target.value.toUpperCase())}
-                      placeholder="کد دعوت سازمان"
-                      className="pe-9 font-mono uppercase bg-[var(--surface-raised)]"
+                      placeholder={isEn ? "ORGANIZATION INVITE CODE" : "کد دعوت سازمان"}
+                      className="pe-9 font-mono uppercase text-left"
                     />
                   </div>
                   <Button
@@ -615,7 +662,7 @@ export default function UserSettingsPage() {
                     ) : (
                       <Sparkles className="size-3.5" />
                     )}
-                    اعمال و پیوستن به سازمان
+                    {isEn ? "Join Organization" : "اعمال و پیوستن به سازمان"}
                   </Button>
                 </div>
               </form>
@@ -625,16 +672,16 @@ export default function UserSettingsPage() {
       </Card>
 
       {/* Language & Regional Settings */}
-      <Card className="border-[var(--border)]">
+      <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Languages className="size-4 text-[var(--primary)]" />
             {t.settings.languageTab}
           </CardTitle>
           <CardDescription>
-            {locale === "fa"
-              ? "زبان مورد نظر خود را برای نمایش کل سامانه انتخاب کنید."
-              : "Choose your preferred language for the application interface."}
+            {isEn
+              ? "Choose your preferred language for the application interface."
+              : "زبان مورد نظر خود را برای نمایش کل سامانه انتخاب کنید."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -642,17 +689,19 @@ export default function UserSettingsPage() {
             <button
               type="button"
               onClick={() => setLocale("fa")}
-              className={`flex items-center justify-between p-4 rounded-xl border transition-all text-start cursor-pointer ${
+              className={`fd-inner flex items-center justify-between p-4 transition-all text-start cursor-pointer ${
                 locale === "fa"
-                  ? "border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--text-primary)] ring-1 ring-[var(--primary)]"
-                  : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:border-[var(--primary)]/50"
+                  ? "border-[var(--accent-pop-border)] bg-[var(--accent-pop-soft)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
               }`}
             >
               <div className="flex items-center gap-3">
-                <span className="text-xl">🇮🇷</span>
+                <span className="fd-chip bg-white/10 px-2 py-1 text-xs font-bold">FA</span>
                 <div>
                   <div className="text-sm font-bold">فارسی (Persian)</div>
-                  <div className="text-xs text-[var(--text-muted)]">راست‌چین (RTL)</div>
+                  <div className="text-xs text-[var(--text-muted)]">
+                    {isEn ? "Right-to-Left (RTL)" : "راست‌چین (RTL)"}
+                  </div>
                 </div>
               </div>
               {locale === "fa" && <Check className="size-4 text-[var(--primary)]" />}
@@ -661,14 +710,14 @@ export default function UserSettingsPage() {
             <button
               type="button"
               onClick={() => setLocale("en")}
-              className={`flex items-center justify-between p-4 rounded-xl border transition-all text-start cursor-pointer ${
+              className={`fd-inner flex items-center justify-between p-4 transition-all text-start cursor-pointer ${
                 locale === "en"
-                  ? "border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--text-primary)] ring-1 ring-[var(--primary)]"
-                  : "border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:border-[var(--primary)]/50"
+                  ? "border-[var(--accent-pop-border)] bg-[var(--accent-pop-soft)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
               }`}
             >
               <div className="flex items-center gap-3">
-                <span className="text-xl">🌐</span>
+                <span className="fd-chip bg-white/10 px-2 py-1 text-xs font-bold">EN</span>
                 <div>
                   <div className="text-sm font-bold">English (US/UK)</div>
                   <div className="text-xs text-[var(--text-muted)]">Left-to-Right (LTR)</div>
@@ -681,55 +730,57 @@ export default function UserSettingsPage() {
       </Card>
 
       {/* Security & Password */}
-      <Card className="border-[var(--border)]">
+      <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <KeyRound className="size-4 text-[var(--primary)]" />
-            امنیت و تغییر کلمه عبور
+            {isEn ? "Security & Password" : "امنیت و تغییر کلمه عبور"}
           </CardTitle>
           <CardDescription>
-            جهت افزایش امنیت حساب خود، می‌توانید کلمه عبور جدید تعیین نمایید.
+            {isEn
+              ? "Update your password to keep your account secure."
+              : "جهت افزایش امنیت حساب خود، می‌توانید کلمه عبور جدید تعیین نمایید."}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleUpdatePassword} className="space-y-4">
             {passwordError && (
-              <div className="p-3 rounded-md bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs flex items-center gap-2">
+              <div className="fd-control p-3 bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
                 <AlertCircle className="size-4 shrink-0" />
                 {passwordError}
               </div>
             )}
             {passwordSuccess && (
-              <div className="p-3 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2">
+              <div className="fd-control p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center gap-2">
                 <CheckCircle2 className="size-4 shrink-0" />
-                رمز عبور شما با موفقیت تغییر یافت.
+                {isEn ? "Your password has been updated." : "رمز عبور شما با موفقیت تغییر یافت."}
               </div>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[var(--text-primary)]">
-                  کلمه عبور جدید
+                  {isEn ? "New Password" : "کلمه عبور جدید"}
                 </label>
                 <Input
                   type="password"
+                  dir="ltr"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="حداقل ۶ کاراکتر"
-                  className="bg-[var(--surface-raised)]"
+                  placeholder={isEn ? "At least 6 characters" : "حداقل ۶ کاراکتر"}
                 />
               </div>
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[var(--text-primary)]">
-                  تکرار کلمه عبور جدید
+                  {isEn ? "Confirm New Password" : "تکرار کلمه عبور جدید"}
                 </label>
                 <Input
                   type="password"
+                  dir="ltr"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="تکرار کلمه عبور"
-                  className="bg-[var(--surface-raised)]"
+                  placeholder={isEn ? "Repeat password" : "تکرار کلمه عبور"}
                 />
               </div>
             </div>
@@ -742,10 +793,11 @@ export default function UserSettingsPage() {
                 className="gap-2"
               >
                 {passwordSaving ? (
-                  "در حال بروزرسانی..."
+                  isEn ? "Updating..." : "در حال بروزرسانی..."
                 ) : (
                   <>
-                    <KeyRound className="size-4" /> بروزرسانی رمز عبور
+                    <KeyRound className="size-4" />{" "}
+                    {isEn ? "Update Password" : "بروزرسانی رمز عبور"}
                   </>
                 )}
               </Button>
@@ -755,24 +807,30 @@ export default function UserSettingsPage() {
       </Card>
 
       {/* Danger Zone: Delete Account */}
-      <Card className="border-red-500/30 bg-red-500/[0.02]">
+      <Card className="border-rose-500/30 bg-rose-500/[0.02]">
         <CardHeader>
-          <CardTitle className="text-base text-red-600 dark:text-red-400 flex items-center gap-2">
+          <CardTitle className="text-base text-rose-400 flex items-center gap-2">
             <Trash2 className="size-4" />
-            ناحیه خطرناک — حذف حساب کاربری
+            {isEn ? "Danger Zone — Delete Account" : "ناحیه خطرناک — حذف حساب کاربری"}
           </CardTitle>
           <CardDescription>
-            با حذف حساب، تمام اطلاعات کاربری، عضویت در پروژه‌ها و دسترسی‌های شما به طور برگشت‌ناپذیر از پایگاه‌داده حذف خواهند شد.
+            {isEn
+              ? "Deleting your account permanently removes your profile, project memberships, and access."
+              : "با حذف حساب، تمام اطلاعات کاربری، عضویت در پروژه‌ها و دسترسی‌های شما به طور برگشت‌ناپذیر از پایگاه‌داده حذف خواهند شد."}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 rounded-lg bg-red-500/5 border border-red-500/20">
+          <div className="fd-inner flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-rose-500/5 border-rose-500/20">
             <div>
-              <div className="text-sm font-semibold text-red-600 dark:text-red-400">
-                حذف دائمی حساب کاربری ({profile.email})
+              <div className="text-sm font-semibold text-rose-400">
+                {isEn
+                  ? `Permanently delete account (${profile.email})`
+                  : `حذف دائمی حساب کاربری (${profile.email})`}
               </div>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                پس از حذف، بلافاصله از سیستم خارج شده و اطلاعات شما قابل بازیابی نخواهد بود.
+                {isEn
+                  ? "You will be signed out immediately and your data cannot be recovered."
+                  : "پس از حذف، بلافاصله از سیستم خارج شده و اطلاعات شما قابل بازیابی نخواهد بود."}
               </p>
             </div>
             <Button
@@ -785,7 +843,7 @@ export default function UserSettingsPage() {
               className="shrink-0 gap-1.5"
             >
               <Trash2 size={14} />
-              حذف حساب کاربری من
+              {isEn ? "Delete My Account" : "حذف حساب کاربری من"}
             </Button>
           </div>
         </CardContent>
@@ -794,58 +852,78 @@ export default function UserSettingsPage() {
       {/* Delete Account Modal */}
       {deleteModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
           onClick={() => setDeleteModalOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-red-500/40 bg-[var(--surface)] p-6 shadow-2xl space-y-4"
+            className="fd-card w-full max-w-md border-rose-500/40 p-6 shadow-2xl space-y-4 fd-page-in"
             onClick={(e) => e.stopPropagation()}
+            dir={dir}
           >
-            <div className="flex items-center gap-3 text-red-600 dark:text-red-400">
-              <div className="p-2.5 rounded-full bg-red-500/10 border border-red-500/30">
+            <div className="flex items-center gap-3 text-rose-400">
+              <div className="p-2.5 rounded-full bg-rose-500/10 border border-rose-500/30">
                 <Trash2 className="size-6" />
               </div>
               <div>
                 <h3 className="font-bold text-base text-[var(--text-primary)]">
-                  تأیید نهایی حذف حساب کاربری
+                  {isEn ? "Confirm Account Deletion" : "تأیید نهایی حذف حساب کاربری"}
                 </h3>
-                <p className="text-xs text-[var(--text-muted)]">این عملیات غیرقابل بازگشت است</p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  {isEn ? "This action cannot be undone" : "این عملیات غیرقابل بازگشت است"}
+                </p>
               </div>
             </div>
 
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              آیا مطمئن هستید که می‌خواهید حساب کاربری{" "}
-              <strong className="text-[var(--text-primary)]">{profile.email}</strong> را به طور کامل از سیستم حذف کنید؟
+              {isEn ? (
+                <>
+                  Are you sure you want to permanently delete{" "}
+                  <strong className="text-[var(--text-primary)]">{profile.email}</strong>?
+                </>
+              ) : (
+                <>
+                  آیا مطمئن هستید که می‌خواهید حساب کاربری{" "}
+                  <strong className="text-[var(--text-primary)]">{profile.email}</strong> را به طور کامل از سیستم حذف کنید؟
+                </>
+              )}
             </p>
 
             {deleteError && (
-              <div className="p-2.5 rounded-md bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs">
+              <div className="fd-control p-2.5 bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs">
                 {deleteError}
               </div>
             )}
 
             <div className="space-y-2">
               <label className="text-xs font-medium text-[var(--text-primary)]">
-                جهت تأیید، کلمه <span className="font-bold text-red-500 font-mono">حذف</span> یا{" "}
-                <span className="font-bold text-red-500 font-mono">DELETE</span> را تایپ کنید:
+                {isEn ? (
+                  <>
+                    Type <span className="font-bold text-rose-400 font-mono">DELETE</span> to confirm:
+                  </>
+                ) : (
+                  <>
+                    جهت تأیید، کلمه <span className="font-bold text-rose-400 font-mono">حذف</span> یا{" "}
+                    <span className="font-bold text-rose-400 font-mono">DELETE</span> را تایپ کنید:
+                  </>
+                )}
               </label>
               <Input
                 value={deleteConfirmationText}
                 onChange={(e) => setDeleteConfirmationText(e.target.value)}
-                placeholder="حذف"
-                className="text-center font-bold border-red-500/40 focus-visible:ring-red-500"
+                placeholder={isEn ? "DELETE" : "حذف"}
+                className="text-center font-bold border-rose-500/40 focus-visible:ring-rose-500"
                 autoFocus
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-hairline)]">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setDeleteModalOpen(false)}
                 disabled={isDeletingAccount}
               >
-                انصراف
+                {isEn ? "Cancel" : "انصراف"}
               </Button>
               <Button
                 variant="destructive"
@@ -864,20 +942,31 @@ export default function UserSettingsPage() {
                       await logout();
                       window.location.href = "/login?deleted=true";
                     } else {
-                      setDeleteError(res.error || "خطا در حذف حساب کاربری");
+                      setDeleteError(
+                        res.error ||
+                          (isEn ? "Failed to delete account." : "خطا در حذف حساب کاربری")
+                      );
                       setIsDeletingAccount(false);
                     }
                   } catch (err: unknown) {
                     const message =
                       err instanceof Error
                         ? err.message
-                        : "خطای سیستمی در حذف اکانت";
+                        : isEn
+                          ? "System error deleting account."
+                          : "خطای سیستمی در حذف اکانت";
                     setDeleteError(message);
                     setIsDeletingAccount(false);
                   }
                 }}
               >
-                {isDeletingAccount ? "در حال حذف..." : "تأیید و حذف دائمی اکانت"}
+                {isDeletingAccount
+                  ? isEn
+                    ? "Deleting..."
+                    : "در حال حذف..."
+                  : isEn
+                    ? "Delete Permanently"
+                    : "تأیید و حذف دائمی اکانت"}
               </Button>
             </div>
           </div>

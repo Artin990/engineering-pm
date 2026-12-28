@@ -267,7 +267,7 @@ export default function ProjectSettingsPage({
               <div className="flex items-center justify-between">
                 <span>{locale === "fa" ? "تاریخ هدف (سررسید پروژه)" : "Target Date"}</span>
                 {targetDate && (
-                  <span className="text-[12px] font-normal text-[#9bb6f0]">
+                  <span className="text-[12px] font-normal text-[#f16001]">
                     {locale === "fa"
                       ? `تقویم شمسی: ${formatLocaleDate(targetDate, "fa")}`
                       : formatLocaleDate(targetDate, "en")}

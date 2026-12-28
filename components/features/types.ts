@@ -267,3 +267,48 @@ export function getProjectStatusLabel(status: ProjectStatus, locale: "fa" | "en"
 export function getProjectHealthLabel(health: ProjectHealth, locale: "fa" | "en"): string {
   return locale === "en" ? PROJECT_HEALTH_LABEL_EN[health] : PROJECT_HEALTH_LABEL[health];
 }
+
+export const ISSUE_STATUS_LABEL_EN: Record<IssueStatus, string> = {
+  backlog: "Backlog",
+  todo: "To Do",
+  in_progress: "In Progress",
+  in_review: "In Review",
+  blocked: "Blocked",
+  done: "Done",
+  cancelled: "Cancelled",
+};
+
+export const MILESTONE_STATUS_LABEL_EN: Record<MilestoneStatus, string> = {
+  planned: "Planned",
+  active: "Active",
+  completed: "Completed",
+};
+
+export const CYCLE_STATUS_LABEL_EN: Record<CycleStatus, string> = {
+  planned: "Planned",
+  active: "Active",
+  completed: "Completed",
+};
+
+export const PR_STATE_LABEL_EN: Record<PrState, string> = {
+  open: "Open",
+  closed: "Closed",
+  merged: "Merged",
+  draft: "Draft",
+};
+
+export function getIssueStatusLabel(status: IssueStatus, locale: "fa" | "en"): string {
+  return locale === "en" ? ISSUE_STATUS_LABEL_EN[status] : ISSUE_STATUS_LABEL[status];
+}
+
+export function getMilestoneStatusLabel(status: MilestoneStatus, locale: "fa" | "en"): string {
+  return locale === "en" ? MILESTONE_STATUS_LABEL_EN[status] : MILESTONE_STATUS_LABEL[status];
+}
+
+export function getCycleStatusLabel(status: CycleStatus, locale: "fa" | "en"): string {
+  return locale === "en" ? CYCLE_STATUS_LABEL_EN[status] : CYCLE_STATUS_LABEL[status];
+}
+
+export function getPrStateLabel(state: PrState, locale: "fa" | "en"): string {
+  return locale === "en" ? PR_STATE_LABEL_EN[state] : PR_STATE_LABEL[state];
+}

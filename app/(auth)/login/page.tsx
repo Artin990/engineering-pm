@@ -212,7 +212,7 @@ function LoginForm() {
       {/* ======================================================
           MOBILE LAYOUT (< lg): Atmospheric Cobalt Mesh + Dark Squircle Bottom Sheet
           ====================================================== */}
-      <div className="flex min-h-screen flex-col lg:hidden bg-[#0b0e16]">
+      <div className="flex min-h-screen flex-col lg:hidden bg-[#0a0a0a]">
         {/* Top Atmospheric Cobalt Mesh */}
         <div className="fd-mobile-mesh relative flex min-h-[30vh] flex-col justify-between px-5 pt-5 pb-12">
           <div className="flex items-center justify-between">
@@ -230,7 +230,7 @@ function LoginForm() {
         <section className="fd-mobile-sheet relative z-10 -mt-8 flex flex-1 flex-col px-5 pt-3.5 pb-8">
           <div aria-hidden="true" className="mx-auto mb-5 h-1 w-10 rounded-full bg-white/15" />
 
-          <div className="mx-auto mb-4 flex size-11 items-center justify-center fd-control border border-[var(--border-hairline)] bg-[#171d2c] text-[#c5d7fa]">
+          <div className="mx-auto mb-4 flex size-11 items-center justify-center fd-control border border-[var(--accent-pop-border)] bg-[var(--accent-pop-soft)] text-[#f16001]">
             <Mail size={18} />
           </div>
 
@@ -238,11 +238,11 @@ function LoginForm() {
             <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-white">
               {locale === "fa" ? (
                 <>
-                  ورود به <span className="text-[#9bb6f0]">FlowDeck</span>
+                  ورود به <span className="text-[#f16001]">FlowDeck</span>
                 </>
               ) : (
                 <>
-                  Sign in to <span className="text-[#9bb6f0]">FlowDeck</span>
+                  Sign in to <span className="text-[#f16001]">FlowDeck</span>
                 </>
               )}
             </h1>
@@ -272,7 +272,7 @@ function LoginForm() {
               }}
               placeholder={locale === "fa" ? "ایمیل (name@company.com)" : "Email address"}
               required
-              className="fd-control h-12 w-full border border-[var(--border-hairline)] bg-[#151a27] px-4 text-left text-[13.5px] font-medium text-white placeholder-[#68738a] transition-colors focus:border-[#8fb0f4]/70 focus:ring-2 focus:ring-[#8fb0f4]/20 focus:outline-none"
+              className="fd-control h-12 w-full border border-[var(--border-hairline)] bg-[#141414] px-4 text-left text-[13.5px] font-medium text-white placeholder-[#646464] transition-colors focus:border-[#e85002]/75 focus:ring-2 focus:ring-[#e85002]/25 focus:outline-none"
             />
 
             <div className="relative" dir="ltr">
@@ -287,7 +287,7 @@ function LoginForm() {
                 }}
                 placeholder={locale === "fa" ? "رمز عبور" : "Password"}
                 required
-                className="fd-control h-12 w-full border border-[var(--border-hairline)] bg-[#151a27] pl-4 pr-11 text-left text-[13.5px] font-medium text-white placeholder-[#68738a] transition-colors focus:border-[#8fb0f4]/70 focus:ring-2 focus:ring-[#8fb0f4]/20 focus:outline-none"
+                className="fd-control h-12 w-full border border-[var(--border-hairline)] bg-[#141414] pl-4 pr-11 text-left text-[13.5px] font-medium text-white placeholder-[#646464] transition-colors focus:border-[#e85002]/75 focus:ring-2 focus:ring-[#e85002]/25 focus:outline-none"
               />
               <button
                 type="button"
@@ -339,7 +339,7 @@ function LoginForm() {
             </button>
             <p className="text-[var(--text-muted)]">
               {t.auth.noAccount}{" "}
-              <Link href="/register" className="font-semibold text-[#b5ccf9] hover:text-white">
+              <Link href="/register" className="font-semibold text-[#f16001] hover:text-white">
                 {t.auth.createAccountLink}
               </Link>
             </p>
@@ -357,17 +357,17 @@ function LoginForm() {
         </div>
 
         <div className="grid w-full max-w-[1060px] grid-cols-12 items-center gap-12">
-          {/* Left Visual Showcase Card (Squircle R = 32px) */}
-          <section className="fd-shell relative col-span-5 flex min-h-[600px] flex-col justify-between overflow-hidden border border-[var(--border-hairline)] bg-[#0b101b] p-7 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.9)]">
+          {/* Left Visual Showcase Card (Squircle R = 32px, Branding Orange + Black Palette) */}
+          <section className="fd-shell relative col-span-5 flex min-h-[600px] flex-col justify-between overflow-hidden border border-[var(--border-hairline)] bg-[#000000] p-7 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.92)]">
             <img
-              src="/images/fd-auth-midnight.jpg"
+              src="/images/fd-auth-orange.jpg"
               alt=""
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 size-full object-cover object-center"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060911]/85 via-transparent to-[#060911]/45"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25"
             />
 
             {/* Top Brand Mark (matches "Gen [AI]" minimal badge) */}
@@ -400,8 +400,8 @@ function LoginForm() {
               {/* Back Button + Switch Auth Link Row */}
               <div className="mt-7 mb-5 flex items-center justify-between gap-3">
                 <Link
-                  href="/docs"
-                  aria-label={locale === "fa" ? "مستندات" : "Back to docs"}
+                  href="/register"
+                  aria-label={locale === "fa" ? "ساخت حساب" : "Create account"}
                   className="flex size-9 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-white/[0.08] text-[var(--text-primary)] hover:bg-white/[0.14] transition-colors"
                 >
                   <BackArrow size={15} />
@@ -444,7 +444,7 @@ function LoginForm() {
                     placeholder={locale === "fa" ? "ایمیل (name@company.com)" : "Email address"}
                     autoFocus
                     required
-                    className="fd-control h-[50px] w-full border border-[var(--border-hairline)] bg-[#141926]/90 px-4 text-left text-[13.5px] font-medium text-[var(--text-primary)] placeholder-[#667189] transition-all focus:border-[#8fb0f4]/70 focus:bg-[#171d2c] focus:ring-2 focus:ring-[#8fb0f4]/20 focus:outline-none"
+                    className="fd-control h-[50px] w-full border border-[var(--border-hairline)] bg-[#141414]/95 px-4 text-left text-[13.5px] font-medium text-[var(--text-primary)] placeholder-[#646464] transition-all focus:border-[#e85002]/75 focus:bg-[#1a1a1a] focus:ring-2 focus:ring-[#e85002]/25 focus:outline-none"
                   />
                 </div>
 
@@ -465,7 +465,7 @@ function LoginForm() {
                     }}
                     placeholder={locale === "fa" ? "رمز عبور" : "Password"}
                     required
-                    className="fd-control h-[50px] w-full border border-[var(--border-hairline)] bg-[#141926]/90 pl-4 pr-20 text-left text-[13.5px] font-medium text-[var(--text-primary)] placeholder-[#667189] transition-all focus:border-[#8fb0f4]/70 focus:bg-[#171d2c] focus:ring-2 focus:ring-[#8fb0f4]/20 focus:outline-none"
+                    className="fd-control h-[50px] w-full border border-[var(--border-hairline)] bg-[#141414]/95 pl-4 pr-20 text-left text-[13.5px] font-medium text-[var(--text-primary)] placeholder-[#646464] transition-all focus:border-[#e85002]/75 focus:bg-[#1a1a1a] focus:ring-2 focus:ring-[#e85002]/25 focus:outline-none"
                   />
                   <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
                     <button
@@ -485,7 +485,7 @@ function LoginForm() {
                       }}
                       title={locale === "fa" ? "فراموشی رمز عبور؟" : "Forgot password?"}
                       aria-label={locale === "fa" ? "فراموشی رمز عبور؟" : "Forgot password?"}
-                      className="p-1.5 text-[#6c778e] hover:text-[#b5ccf9] transition-colors cursor-pointer"
+                      className="p-1.5 text-[#646464] hover:text-[#f16001] transition-colors cursor-pointer"
                     >
                       <HelpCircle size={15} />
                     </button>
@@ -555,7 +555,7 @@ function LoginForm() {
               dir={dir}
             >
               <div className="mb-3 flex items-center gap-2 text-white">
-                <Lock className="size-4 text-[#9bb6f0]" />
+                <Lock className="size-4 text-[#f16001]" />
                 <h2 className="text-[16px] font-bold">
                   {locale === "fa" ? "بازیابی رمز عبور" : "Reset password"}
                 </h2>
@@ -600,7 +600,7 @@ function LoginForm() {
                     placeholder="name@company.com"
                     autoFocus
                     required
-                    className="fd-control h-11 w-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-3.5 text-left text-[13px] text-white placeholder-[#667189] focus:border-[#8fb0f4]/70 focus:ring-2 focus:ring-[#8fb0f4]/20 focus:outline-none"
+                    className="fd-control h-11 w-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-3.5 text-left text-[13px] text-white placeholder-[#646464] focus:border-[#e85002]/75 focus:ring-2 focus:ring-[#e85002]/25 focus:outline-none"
                   />
                   <div className="flex items-center gap-2 pt-1">
                     <button

@@ -15,7 +15,7 @@ import {
   Award,
   Layers,
   Calendar,
-  FileText,
+  Settings,
   MessageCircle,
   MoreVertical,
   MoreHorizontal,
@@ -670,11 +670,11 @@ export default function ProjectsPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={locale === "fa" ? "جستجو..." : "Search projects..."}
-                  className="fd-control h-8.5 w-full border border-[var(--border-hairline)] bg-[#141926] ps-8 pe-3 text-[12px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent-pop-border)] focus:outline-none"
+                  className="fd-control h-8.5 w-full border border-[var(--border-hairline)] bg-[#161616] ps-8 pe-3 text-[12px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent-pop-border)] focus:outline-none"
                 />
               </div>
 
-              <div className="fd-control grid grid-cols-3 gap-0.5 border border-[var(--border-hairline)] bg-[#0c1018] p-0.5 text-[11px]">
+              <div className="fd-control grid grid-cols-3 gap-0.5 border border-[var(--border-hairline)] bg-[#0b0b0b] p-0.5 text-[11px]">
                 {[
                   { key: "all", label: locale === "fa" ? "همه" : "All" },
                   { key: "active", label: locale === "fa" ? "فعال" : "Active" },
@@ -743,7 +743,7 @@ export default function ProjectsPage() {
                             <span
                               className={`fd-chip flex size-6 shrink-0 items-center justify-center text-[10.5px] font-mono font-bold tabular-nums transition-colors ${
                                 isSelected
-                                  ? "bg-[var(--accent-pop)] text-[#041311]"
+                                  ? "bg-[#e85002] text-white"
                                   : "bg-white/[0.06] text-[var(--text-muted)] group-hover:text-[var(--text-primary)]"
                               }`}
                             >
@@ -798,7 +798,7 @@ export default function ProjectsPage() {
                     href={`/projects/${p.key}/activity`}
                     className="fd-control flex items-center gap-2.5 p-1.5 -mx-1.5 hover:bg-white/[0.04] transition-colors"
                   >
-                    <span className="fd-control flex size-8 shrink-0 items-center justify-center border border-[var(--border-hairline)] bg-[#161c2a] text-[var(--text-secondary)]">
+                    <span className="fd-control flex size-8 shrink-0 items-center justify-center border border-[var(--border-hairline)] bg-[#1a1a1a] text-[var(--text-secondary)]">
                       <FolderKanban size={14} />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -833,19 +833,19 @@ export default function ProjectsPage() {
                 </span>
               </Link>
               <Link
-                href="/docs"
+                href="/settings"
                 className="fd-tile flex flex-col items-center justify-center gap-1.5 py-3 px-2 text-center"
               >
-                <FileText size={17} className="text-[#c5d7fa]" />
+                <Settings size={17} className="text-[#d9c3ab]" />
                 <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-                  {locale === "fa" ? "مستندات" : "Docs"}
+                  {locale === "fa" ? "تنظیمات" : "Settings"}
                 </span>
               </Link>
               <Link
                 href="/chat"
                 className="fd-tile flex flex-col items-center justify-center gap-1.5 py-3 px-2 text-center"
               >
-                <MessageCircle size={17} className="text-[#c5d7fa]" />
+                <MessageCircle size={17} className="text-[#d9c3ab]" />
                 <span className="text-[11px] font-medium text-[var(--text-secondary)]">
                   {locale === "fa" ? "چت" : "Chat"}
                 </span>
@@ -900,18 +900,18 @@ export default function ProjectsPage() {
           <div className="flex-1 min-h-0 lg:overflow-y-auto flex flex-col gap-4 pe-0.5">
             {/* 3 Top KPI Cards */}
             <section className="grid shrink-0 grid-cols-1 gap-4 md:grid-cols-3">
-              {/* KPI 1: Active Projects + Area Sparkline */}
-              <div className="fd-card-kpi p-4 sm:p-5 flex flex-col justify-between min-h-[164px]">
+              {/* KPI 1: Signature Branding Orange Hero Card (Active Projects + Sparkline) */}
+              <div className="fd-card-brand p-4 sm:p-5 flex flex-col justify-between min-h-[164px]">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-[12px] font-medium text-[var(--text-secondary)]">
+                    <p className="text-[12px] font-medium text-white/85">
                       {locale === "fa" ? "پروژه‌های فعال" : "Active Projects"}
                     </p>
-                    <p className="mt-1 text-[28px] font-semibold tracking-[-0.03em] text-[var(--text-primary)] tabular-nums leading-none">
+                    <p className="mt-1 text-[28px] font-bold tracking-[-0.03em] text-white tabular-nums leading-none">
                       {loading ? "—" : fmtNum(activeProjects.length)}
                     </p>
                   </div>
-                  <MoreVertical size={15} className="text-[var(--text-muted)]" />
+                  <MoreVertical size={15} className="text-white/75" />
                 </div>
 
                 <div className="mt-3">
@@ -922,8 +922,8 @@ export default function ProjectsPage() {
                   >
                     <defs>
                       <linearGradient id="fdSparkFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#9bb6f0" stopOpacity="0.34" />
-                        <stop offset="100%" stopColor="#9bb6f0" stopOpacity="0.0" />
+                        <stop offset="0%" stopColor="#ffffff" stopOpacity="0.4" />
+                        <stop offset="100%" stopColor="#ffffff" stopOpacity="0.0" />
                       </linearGradient>
                     </defs>
                     {sparkAreaPath && <path d={sparkAreaPath} fill="url(#fdSparkFill)" />}
@@ -931,13 +931,13 @@ export default function ProjectsPage() {
                       <path
                         d={sparkLinePath}
                         fill="none"
-                        stroke="#b5ccf9"
-                        strokeWidth="2"
+                        stroke="#ffffff"
+                        strokeWidth="2.2"
                         strokeLinecap="round"
                       />
                     )}
                   </svg>
-                  <div className="mt-1 flex items-center justify-between text-[10px] text-[var(--text-muted)] font-mono">
+                  <div className="mt-1 flex items-center justify-between text-[10px] text-white/80 font-mono">
                     {sparkPoints.slice(0, 6).map((pt, i) => (
                       <span key={`${pt.label}-${i}`} className="truncate max-w-[34px]">
                         {pt.label}
@@ -947,7 +947,7 @@ export default function ProjectsPage() {
                 </div>
               </div>
 
-              {/* KPI 2: Open / Completed Tasks + Vertical Bar Chart */}
+              {/* KPI 2: Open / Completed Tasks + Vertical Branding Orange Bar Chart */}
               <div className="fd-card-kpi p-4 sm:p-5 flex flex-col justify-between min-h-[164px]">
                 <div className="flex items-start justify-between">
                   <div>
@@ -968,7 +968,7 @@ export default function ProjectsPage() {
                         <div key={i} className="flex flex-1 flex-col items-center gap-1.5 h-full justify-end">
                           <div
                             style={{ height: `${h}%` }}
-                            className="w-full max-w-[14px] rounded-t-md bg-gradient-to-b from-[#b5ccf9]/30 to-[#4b6296]/15"
+                            className="w-full max-w-[14px] rounded-t-md bg-gradient-to-b from-white/20 to-white/5"
                           />
                         </div>
                       ))}
@@ -988,8 +988,8 @@ export default function ProjectsPage() {
                               style={{ height: `${bar.height}%` }}
                               className={`w-full max-w-[14px] rounded-t-md transition-all duration-300 ${
                                 idx === safeIndex
-                                  ? "bg-gradient-to-b from-[#5eead4] via-[#2dd4bf] to-[#0f766e] shadow-[0_0_16px_rgba(45,212,191,0.5)]"
-                                  : "bg-gradient-to-b from-[#b5ccf9]/85 to-[#5e78b0]/55 group-hover:from-[#d6e4ff]"
+                                  ? "bg-gradient-to-b from-[#d9c3ab] via-[#f16001] to-[#c10801] shadow-[0_0_16px_rgba(232,80,2,0.55)]"
+                                  : "bg-gradient-to-b from-[#646464]/80 to-[#262626]/60 group-hover:from-[#a7a7a7]"
                               }`}
                             />
                           </div>
@@ -1025,7 +1025,7 @@ export default function ProjectsPage() {
                         cy="40"
                         r={ringRadius}
                         fill="none"
-                        stroke="rgba(190, 210, 255, 0.12)"
+                        stroke="rgba(255, 255, 255, 0.1)"
                         strokeWidth="7"
                       />
                       <circle
@@ -1033,13 +1033,13 @@ export default function ProjectsPage() {
                         cy="40"
                         r={ringRadius}
                         fill="none"
-                        stroke="#2dd4bf"
+                        stroke="#e85002"
                         strokeWidth="7"
                         strokeLinecap="round"
                         strokeDasharray={ringCircumference}
                         strokeDashoffset={ringOffset}
                         className="transition-all duration-500"
-                        style={{ filter: "drop-shadow(0 0 8px rgba(45, 212, 191, 0.45))" }}
+                        style={{ filter: "drop-shadow(0 0 8px rgba(232, 80, 2, 0.5))" }}
                       />
                     </svg>
                     <span className="absolute text-[15px] font-semibold text-[var(--text-primary)] tabular-nums">
@@ -1101,14 +1101,14 @@ export default function ProjectsPage() {
                 </div>
 
                 {/* Segmented Glowing Progress Track */}
-                <div className="relative mt-3 h-2 w-full rounded-full bg-[#1b2233]">
+                <div className="relative mt-3 h-2 w-full rounded-full bg-[#222222]">
                   <div
                     style={{ width: `${Math.max(4, focusedPct)}%` }}
-                    className="relative h-full rounded-full bg-gradient-to-r from-[#5c7ec8] via-[#8fb0f4] to-[#2dd4bf] transition-all duration-500 shadow-[0_0_16px_rgba(45,212,191,0.5)]"
+                    className="relative h-full rounded-full bg-gradient-to-r from-[#c10801] via-[#e85002] to-[#f16001] transition-all duration-500 shadow-[0_0_16px_rgba(232,80,2,0.55)]"
                   >
                     <span
                       aria-hidden="true"
-                      className="absolute end-0 top-1/2 -translate-y-1/2 size-3 rounded-full bg-[#5eead4] ring-4 ring-[#2dd4bf]/30"
+                      className="absolute end-0 top-1/2 -translate-y-1/2 size-3 rounded-full bg-[#d9c3ab] ring-4 ring-[#e85002]/35"
                     />
                   </div>
                 </div>
@@ -1148,8 +1148,8 @@ export default function ProjectsPage() {
                       >
                         <defs>
                           <linearGradient id="fdMainAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#9bb6f0" stopOpacity="0.32" />
-                            <stop offset="100%" stopColor="#9bb6f0" stopOpacity="0.0" />
+                            <stop offset="0%" stopColor="#f16001" stopOpacity="0.34" />
+                            <stop offset="100%" stopColor="#c10801" stopOpacity="0.0" />
                           </linearGradient>
                         </defs>
                         {[20, 48, 76, 104].map((y) => (
@@ -1159,7 +1159,7 @@ export default function ProjectsPage() {
                             y1={y}
                             x2="380"
                             y2={y}
-                            stroke="rgba(190,210,255,0.06)"
+                            stroke="rgba(255,255,255,0.06)"
                             strokeWidth="1"
                           />
                         ))}
@@ -1170,10 +1170,10 @@ export default function ProjectsPage() {
                           <path
                             d={velocityLinePath}
                             fill="none"
-                            stroke="#b5ccf9"
+                            stroke="#f16001"
                             strokeWidth="2.2"
                             strokeLinecap="round"
-                            style={{ filter: "drop-shadow(0 0 8px rgba(143,176,244,0.4))" }}
+                            style={{ filter: "drop-shadow(0 0 8px rgba(232,80,2,0.5))" }}
                           />
                         )}
                       </svg>
@@ -1323,22 +1323,22 @@ export default function ProjectsPage() {
         createOpen &&
         createPortal(
           <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
             onClick={() => setCreateOpen(false)}
           >
             <div
-              className="fd-card w-full max-w-[500px] border border-[var(--border-strong)] p-6 shadow-2xl"
+              className="fd-card w-full max-w-[500px] border border-[var(--border-strong)] p-6 shadow-2xl fd-page-in"
               onClick={(e) => e.stopPropagation()}
-              dir="rtl"
+              dir={dir}
             >
               <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
                 <h2 className="text-[17px] font-bold text-[var(--text-primary)]">
-                  ایجاد پروژه جدید
+                  {locale === "fa" ? "ایجاد پروژه جدید" : "Create New Project"}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  aria-label="بستن"
+                  aria-label={locale === "fa" ? "بستن" : "Close"}
                   className="fd-control p-1.5 text-[var(--text-muted)] hover:bg-white/[0.06] cursor-pointer"
                 >
                   <X size={18} />
@@ -1355,7 +1355,8 @@ export default function ProjectsPage() {
               <form onSubmit={handleCreateProject} className="mt-4 space-y-4">
                 <div>
                   <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-                    نام پروژه <span className="text-[var(--accent-pop)]">*</span>
+                    {locale === "fa" ? "نام پروژه" : "Project Name"}{" "}
+                    <span className="text-[var(--accent-pop)]">*</span>
                   </label>
                   <Input
                     value={name}
@@ -1363,7 +1364,11 @@ export default function ProjectsPage() {
                       setName(e.target.value);
                       if (error) setError("");
                     }}
-                    placeholder="مثال: بازطراحی سامانه پرداخت"
+                    placeholder={
+                      locale === "fa"
+                        ? "مثال: بازطراحی سامانه پرداخت"
+                        : "e.g. Payment Gateway Redesign"
+                    }
                     autoFocus
                   />
                 </div>
@@ -1371,7 +1376,8 @@ export default function ProjectsPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-                      کلید پروژه (لاتین) <span className="text-[var(--accent-pop)]">*</span>
+                      {locale === "fa" ? "کلید پروژه (لاتین)" : "Project Key"}{" "}
+                      <span className="text-[var(--accent-pop)]">*</span>
                     </label>
                     <Input
                       value={key}
@@ -1379,44 +1385,49 @@ export default function ProjectsPage() {
                         setKey(e.target.value);
                         if (error) setError("");
                       }}
-                      placeholder="مثال: PAY"
+                      placeholder={locale === "fa" ? "مثال: PAY" : "e.g. PAY"}
                       className="uppercase font-mono text-start"
+                      dir="ltr"
                       maxLength={6}
                     />
                   </div>
                   <div>
                     <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-                      نام تیم
+                      {locale === "fa" ? "نام تیم" : "Team Name"}
                     </label>
                     <Input
                       value={teamName}
                       onChange={(e) => setTeamName(e.target.value)}
-                      placeholder="تیم مهندسی"
+                      placeholder={locale === "fa" ? "تیم مهندسی" : "Engineering Team"}
                     />
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-                    توضیحات
+                    {locale === "fa" ? "توضیحات" : "Description"}
                   </label>
                   <textarea
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     rows={2}
-                    placeholder="شرح مختصری از اهداف و دستاوردهای پروژه..."
+                    placeholder={
+                      locale === "fa"
+                        ? "شرح مختصری از اهداف و دستاوردهای پروژه..."
+                        : "Brief overview of project goals and deliverables..."
+                    }
                     className="fd-control w-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-2.5 text-[13px] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] resize-none"
                   />
                 </div>
 
                 <div>
                   <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-                    مخزن GitHub (اختیاری)
+                    {locale === "fa" ? "مخزن GitHub (اختیاری)" : "GitHub Repository (optional)"}
                   </label>
                   <Input
                     value={githubRepo}
                     onChange={(e) => setGithubRepo(e.target.value)}
-                    placeholder="مثال: Artin990/engineering-pm"
+                    placeholder="owner/repository"
                     className="font-mono text-start"
                     dir="ltr"
                   />
@@ -1424,10 +1435,14 @@ export default function ProjectsPage() {
 
                 <div>
                   <JalaliDatePicker
-                    label="تاریخ هدف و سررسید پروژه (شمسی)"
+                    label={
+                      locale === "fa"
+                        ? "تاریخ هدف و سررسید پروژه (شمسی)"
+                        : "Target Delivery Date"
+                    }
                     value={targetDate}
                     onChange={setTargetDate}
-                    placeholder="انتخاب تاریخ"
+                    placeholder={locale === "fa" ? "انتخاب تاریخ" : "Select date"}
                   />
                 </div>
 
@@ -1437,7 +1452,7 @@ export default function ProjectsPage() {
                     onClick={() => setCreateOpen(false)}
                     className="fd-btn-glass px-4 py-2 text-[12px] cursor-pointer"
                   >
-                    انصراف
+                    {locale === "fa" ? "انصراف" : "Cancel"}
                   </button>
                   <button
                     type="submit"
@@ -1445,7 +1460,13 @@ export default function ProjectsPage() {
                     className="fd-btn-pop inline-flex items-center gap-1.5 px-5 py-2 text-[12px] disabled:opacity-50 cursor-pointer"
                   >
                     <Plus size={15} />
-                    {saving ? "در حال ایجاد…" : "ایجاد پروژه"}
+                    {saving
+                      ? locale === "fa"
+                        ? "در حال ایجاد…"
+                        : "Creating…"
+                      : locale === "fa"
+                        ? "ایجاد پروژه"
+                        : "Create Project"}
                   </button>
                 </div>
               </form>
@@ -1459,19 +1480,21 @@ export default function ProjectsPage() {
         projectToDelete &&
         createPortal(
           <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
             onClick={() => !isDeleting && setProjectToDelete(null)}
           >
             <div
-              className="fd-card w-full max-w-[480px] border border-rose-500/35 p-6 shadow-2xl space-y-4"
+              className="fd-card w-full max-w-[480px] border border-rose-500/35 p-6 shadow-2xl space-y-4 fd-page-in"
               onClick={(e) => e.stopPropagation()}
-              dir="rtl"
+              dir={dir}
             >
               <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
                 <div className="flex items-center gap-2 text-rose-400">
                   <AlertCircle className="size-5" />
                   <h2 className="text-[16px] font-bold">
-                    حذف دائمی پروژه {projectToDelete.name}
+                    {locale === "fa"
+                      ? `حذف دائمی پروژه ${projectToDelete.name}`
+                      : `Delete Project ${projectToDelete.name}`}
                   </h2>
                 </div>
                 <button
@@ -1485,15 +1508,35 @@ export default function ProjectsPage() {
               </div>
 
               <div className="fd-inner bg-rose-500/10 border-rose-500/25 p-3.5 text-[12px] text-rose-300 space-y-1">
-                <p className="font-bold">⚠️ این عملیات غیرقابل بازگشت است!</p>
+                <p className="font-bold">
+                  {locale === "fa"
+                    ? "این عملیات غیرقابل بازگشت است!"
+                    : "This action cannot be undone!"}
+                </p>
                 <p>
-                  تمام تسک‌ها، چرخه‌ها و آمار مربوط به <strong>{projectToDelete.key}</strong> برای همیشه حذف خواهند شد.
+                  {locale === "fa" ? (
+                    <>
+                      تمام تسک‌ها، چرخه‌ها و آمار مربوط به <strong>{projectToDelete.key}</strong> برای همیشه حذف خواهند شد.
+                    </>
+                  ) : (
+                    <>
+                      All tasks, cycles, and analytics for <strong>{projectToDelete.key}</strong> will be permanently deleted.
+                    </>
+                  )}
                 </p>
               </div>
 
               <div className="space-y-2">
                 <label className="block text-[12px] font-medium text-[var(--text-secondary)]">
-                  جهت تأیید، کلید <code className="text-rose-400 font-bold">{projectToDelete.key}</code> یا عبارت <code className="text-rose-400 font-bold">حذف</code> را وارد کنید:
+                  {locale === "fa" ? (
+                    <>
+                      جهت تأیید، کلید <code className="text-rose-400 font-bold">{projectToDelete.key}</code> یا عبارت <code className="text-rose-400 font-bold">حذف</code> را وارد کنید:
+                    </>
+                  ) : (
+                    <>
+                      Type <code className="text-rose-400 font-bold">{projectToDelete.key}</code> or <code className="text-rose-400 font-bold">DELETE</code> to confirm:
+                    </>
+                  )}
                 </label>
                 <Input
                   value={deleteConfirmText}
@@ -1519,7 +1562,7 @@ export default function ProjectsPage() {
                   onClick={() => setProjectToDelete(null)}
                   className="fd-btn-glass px-4 py-2 text-[12px] cursor-pointer"
                 >
-                  انصراف
+                  {locale === "fa" ? "انصراف" : "Cancel"}
                 </button>
                 <Button
                   type="button"
@@ -1544,18 +1587,31 @@ export default function ProjectsPage() {
                         );
                         setProjectToDelete(null);
                       } else {
-                        setDeleteError(res.error || "خطا در حذف پروژه");
+                        setDeleteError(
+                          res.error ||
+                            (locale === "fa" ? "خطا در حذف پروژه" : "Failed to delete project")
+                        );
                       }
                     } catch (err: unknown) {
                       setDeleteError(
-                        err instanceof Error ? err.message : "خطای سیستمی در حذف پروژه"
+                        err instanceof Error
+                          ? err.message
+                          : locale === "fa"
+                            ? "خطای سیستمی در حذف پروژه"
+                            : "System error deleting project"
                       );
                     } finally {
                       setIsDeleting(false);
                     }
                   }}
                 >
-                  {isDeleting ? "در حال حذف..." : "تأیید و حذف دائمی"}
+                  {isDeleting
+                    ? locale === "fa"
+                      ? "در حال حذف..."
+                      : "Deleting..."
+                    : locale === "fa"
+                      ? "تأیید و حذف دائمی"
+                      : "Delete Permanently"}
                 </Button>
               </div>
             </div>
@@ -1568,19 +1624,19 @@ export default function ProjectsPage() {
         projectToComplete &&
         createPortal(
           <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
             onClick={() => !isCompleting && setProjectToComplete(null)}
           >
             <div
-              className="fd-card w-full max-w-[480px] border border-[var(--accent-pop-border)] p-6 shadow-2xl space-y-4"
+              className="fd-card w-full max-w-[480px] border border-[var(--accent-pop-border)] p-6 shadow-2xl space-y-4 fd-page-in"
               onClick={(e) => e.stopPropagation()}
-              dir="rtl"
+              dir={dir}
             >
               <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
                 <div className="flex items-center gap-2 text-[var(--accent-pop)]">
                   <Award className="size-5 shrink-0" />
                   <h2 className="text-[16px] font-bold text-[var(--text-primary)]">
-                    تایید اتمام و تکمیل پروژه
+                    {locale === "fa" ? "تایید اتمام و تکمیل پروژه" : "Confirm Project Completion"}
                   </h2>
                 </div>
                 <button
@@ -1593,16 +1649,30 @@ export default function ProjectsPage() {
               </div>
 
               <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
-                با تایید شما، پروژه{" "}
-                <span className="font-bold text-[var(--text-primary)]">
-                  «{projectToComplete.name}» ({projectToComplete.key})
-                </span>{" "}
-                به بخش <span className="text-[var(--accent-pop)] font-semibold">تکمیل‌شده‌ها</span> منتقل می‌شود.
+                {locale === "fa" ? (
+                  <>
+                    با تایید شما، پروژه{" "}
+                    <span className="font-bold text-[var(--text-primary)]">
+                      «{projectToComplete.name}» ({projectToComplete.key})
+                    </span>{" "}
+                    به بخش <span className="text-[var(--accent-pop)] font-semibold">تکمیل‌شده‌ها</span> منتقل می‌شود.
+                  </>
+                ) : (
+                  <>
+                    Confirming will move{" "}
+                    <span className="font-bold text-[var(--text-primary)]">
+                      {projectToComplete.name} ({projectToComplete.key})
+                    </span>{" "}
+                    to <span className="text-[var(--accent-pop)] font-semibold">Completed</span> projects.
+                  </>
+                )}
               </p>
 
               <div className="space-y-1.5">
                 <label className="text-[12px] font-semibold text-[var(--text-secondary)]">
-                  درصد موفقیت و رضایت کارفرما:
+                  {locale === "fa"
+                    ? "درصد موفقیت و رضایت کارفرما:"
+                    : "Completion / Success Rate (%):"}
                 </label>
                 <Input
                   type="number"
@@ -1633,7 +1703,7 @@ export default function ProjectsPage() {
                   onClick={() => setProjectToComplete(null)}
                   className="fd-btn-glass px-4 py-2 text-[12px] cursor-pointer"
                 >
-                  انصراف
+                  {locale === "fa" ? "انصراف" : "Cancel"}
                 </button>
                 <button
                   type="button"
@@ -1642,7 +1712,13 @@ export default function ProjectsPage() {
                   className="fd-btn-pop inline-flex items-center gap-1.5 px-5 py-2 text-[12px] cursor-pointer"
                 >
                   <CheckCircle2 className="size-4" />
-                  {isCompleting ? "در حال ثبت..." : "تایید نهایی"}
+                  {isCompleting
+                    ? locale === "fa"
+                      ? "در حال ثبت..."
+                      : "Saving..."
+                    : locale === "fa"
+                      ? "تایید نهایی"
+                      : "Confirm"}
                 </button>
               </div>
             </div>

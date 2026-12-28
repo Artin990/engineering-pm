@@ -12,7 +12,7 @@ export default function ProjectLayout({
 
   return (
     <ProjectStoreProvider projectKey={key}>
-      <div className="w-full max-w-[1480px] mx-auto fd-page-in">{children}</div>
+      <div className="w-full">{children}</div>
     </ProjectStoreProvider>
   );
 }

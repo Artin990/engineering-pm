@@ -223,13 +223,13 @@ function RegisterForm() {
   const BackArrow = dir === "rtl" ? ArrowRight : ArrowLeft;
 
   const inputCls =
-    "fd-control h-[46px] w-full border border-[var(--border-hairline)] bg-[#141926]/90 px-4 text-[13px] font-medium text-[var(--text-primary)] placeholder-[#667189] transition-all focus:border-[#8fb0f4]/70 focus:bg-[#171d2c] focus:ring-2 focus:ring-[#8fb0f4]/20 focus:outline-none";
+    "fd-control h-[46px] w-full border border-[var(--border-hairline)] bg-[#141414]/95 px-4 text-[13px] font-medium text-[var(--text-primary)] placeholder-[#646464] transition-all focus:border-[#e85002]/75 focus:bg-[#1a1a1a] focus:ring-2 focus:ring-[#e85002]/25 focus:outline-none";
 
   const renderStatusCard = () => {
     if (isCeoPendingVerification) {
       return (
         <div className="space-y-4 text-center py-4">
-          <div className="mx-auto flex size-12 items-center justify-center fd-control border border-[#8fb0f4]/30 bg-[#8fb0f4]/15 text-[#c5d7fa]">
+          <div className="mx-auto flex size-12 items-center justify-center fd-control border border-[var(--accent-pop-border)] bg-[var(--accent-pop-soft)] text-[#f16001]">
             <ShieldCheck className="size-6" />
           </div>
           <h2 className="text-[20px] font-semibold text-white">
@@ -262,11 +262,11 @@ function RegisterForm() {
           <h2 className="text-[22px] font-semibold text-white">
             {locale === "fa" ? (
               <>
-                ایمیل خود را <span className="text-[#9bb6f0]">بررسی کنید</span>
+                ایمیل خود را <span className="text-[#f16001]">بررسی کنید</span>
               </>
             ) : (
               <>
-                Check your <span className="text-[#9bb6f0]">email</span>
+                Check your <span className="text-[#f16001]">email</span>
               </>
             )}
           </h2>
@@ -294,7 +294,7 @@ function RegisterForm() {
 
   const renderFormFields = (isMobile = false) => (
     <>
-      <div className="mb-3.5 fd-control flex border border-[var(--border-hairline)] bg-[#121723] p-1">
+      <div className="mb-3.5 fd-control flex border border-[var(--border-hairline)] bg-[#111111] p-1">
         <button
           type="button"
           onClick={() => {
@@ -303,7 +303,7 @@ function RegisterForm() {
           }}
           className={`fd-chip flex-1 py-1.5 text-[11.5px] font-semibold transition-all cursor-pointer ${
             !isCeo
-              ? "bg-[#8fb0f4]/18 text-[#e8f0ff] border border-[#8fb0f4]/30"
+              ? "bg-[#e85002] text-white"
               : "text-[var(--text-muted)] hover:text-white"
           }`}
         >
@@ -317,7 +317,7 @@ function RegisterForm() {
           }}
           className={`fd-chip flex-1 py-1.5 text-[11.5px] font-semibold transition-all cursor-pointer ${
             isCeo
-              ? "bg-[#8fb0f4]/18 text-[#e8f0ff] border border-[#8fb0f4]/30"
+              ? "bg-[#e85002] text-white"
               : "text-[var(--text-muted)] hover:text-white"
           }`}
         >
@@ -489,7 +489,7 @@ function RegisterForm() {
       {/* ======================================================
           MOBILE LAYOUT (< lg): Atmospheric Cobalt Mesh + Dark Squircle Bottom Sheet
           ====================================================== */}
-      <div className="flex min-h-screen flex-col lg:hidden bg-[#0b0e16]">
+      <div className="flex min-h-screen flex-col lg:hidden bg-[#0a0a0a]">
         <div className="fd-mobile-mesh relative flex min-h-[24vh] flex-col justify-between px-5 pt-5 pb-12">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -509,7 +509,7 @@ function RegisterForm() {
             renderStatusCard()
           ) : (
             <>
-              <div className="mx-auto mb-3 flex size-11 items-center justify-center fd-control border border-[var(--border-hairline)] bg-[#171d2c] text-[#c5d7fa]">
+              <div className="mx-auto mb-3 flex size-11 items-center justify-center fd-control border border-[var(--accent-pop-border)] bg-[var(--accent-pop-soft)] text-[#f16001]">
                 <UserPlus size={18} />
               </div>
               <div className="mb-5 text-center">
@@ -523,7 +523,7 @@ function RegisterForm() {
               {renderFormFields(true)}
               <p className="mt-5 text-center text-[12.5px] text-[var(--text-muted)]">
                 {locale === "fa" ? "حساب کاربری دارید؟" : "Already have an account?"}{" "}
-                <Link href="/login" className="font-semibold text-[#b5ccf9] hover:text-white">
+                <Link href="/login" className="font-semibold text-[#f16001] hover:text-white">
                   {locale === "fa" ? "ورود" : "Log in"}
                 </Link>
               </p>
@@ -542,16 +542,16 @@ function RegisterForm() {
 
         <div className="grid w-full max-w-[1060px] grid-cols-12 items-center gap-12">
           {/* Left Visual Showcase Card */}
-          <section className="fd-shell relative col-span-5 flex min-h-[620px] flex-col justify-between overflow-hidden border border-[var(--border-hairline)] bg-[#0b101b] p-7 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.9)]">
+          <section className="fd-shell relative col-span-5 flex min-h-[620px] flex-col justify-between overflow-hidden border border-[var(--border-hairline)] bg-[#000000] p-7 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.92)]">
             <img
-              src="/images/fd-auth-midnight.jpg"
+              src="/images/fd-auth-orange.jpg"
               alt=""
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 size-full object-cover object-center"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060911]/85 via-transparent to-[#060911]/45"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25"
             />
 
             <div className="relative z-10 flex items-center gap-2">

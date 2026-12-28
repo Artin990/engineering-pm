@@ -27,9 +27,8 @@ import { useI18n } from "@/lib/i18n/context";
 import { useTransitionStore } from "@/lib/transition-store";
 
 /**
- * Top Horizontal Navigation Bar — Midnight Obsidian + Sapphire Ice aesthetic.
- * Brand cube on start, centered pill navigation with crisp bottom active bar,
- * notification bell (with coral dot) and circular avatar pill on end.
+ * Top Horizontal Navigation Bar — Carbon Black + Branding Orange (#E85002).
+ * Docs link is intentionally omitted from user navigation.
  */
 export function Sidebar() {
   const pathname = usePathname();
@@ -126,11 +125,6 @@ export function Sidebar() {
       dot: chatUnreadCount > 0,
     },
     {
-      href: "/docs",
-      label: locale === "fa" ? "مستندات" : "Docs",
-      active: pathname.startsWith("/docs"),
-    },
-    {
       href: "/settings",
       label: locale === "fa" ? "تنظیمات" : "Settings",
       active: pathname === "/settings",
@@ -162,9 +156,9 @@ export function Sidebar() {
   return (
     <>
       {/* Main Top Horizontal Bar */}
-      <header className="sticky top-0 z-40 w-full border-b border-[var(--border-hairline)] bg-[#121622]/90 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 w-full border-b border-[var(--border-hairline)] bg-[#0b0b0b]/92 backdrop-blur-xl">
         <div className="flex h-[60px] w-full items-center justify-between gap-3 px-3.5 sm:px-5 lg:px-6">
-          {/* Start: Mobile Menu + Brand Cube */}
+          {/* Start: Mobile Menu + Brand Mark */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -181,21 +175,20 @@ export function Sidebar() {
               title="FlowDeck"
               className="fd-control relative flex size-9 items-center justify-center transition-transform hover:scale-105"
               style={{
-                background:
-                  "radial-gradient(95% 95% at 28% 22%, rgba(181,204,249,0.28) 0%, rgba(22,28,43,0.96) 72%)",
-                border: "1px solid rgba(181,204,249,0.22)",
-                boxShadow: "inset 0 1px 0 rgba(214,228,255,0.24)",
+                background: "linear-gradient(135deg, #f16001 0%, #e85002 58%, #c10801 100%)",
+                border: "1px solid rgba(255, 200, 160, 0.32)",
+                boxShadow: "0 8px 20px -8px rgba(232, 80, 2, 0.65)",
               }}
             >
               <img
                 src="/flowdeck-mark.png"
                 alt="FlowDeck"
-                className="size-5 object-contain"
+                className="size-5 object-contain brightness-0 invert"
               />
             </Link>
           </div>
 
-          {/* Center: Horizontal Navigation Tabs (Reference Image 1) */}
+          {/* Center: Horizontal Navigation Tabs */}
           <nav
             aria-label={locale === "fa" ? "ناوبری اصلی" : "Main navigation"}
             className="hidden lg:flex items-center gap-1.5"
@@ -204,23 +197,24 @@ export function Sidebar() {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={true}
                 aria-current={item.active ? "page" : undefined}
                 className={`relative px-4 py-1.5 text-[13px] font-medium transition-all duration-200 fd-control ${
                   item.active
-                    ? "bg-white/[0.08] text-[var(--text-primary)] font-semibold shadow-[inset_0_1px_0_rgba(214,228,255,0.12)]"
+                    ? "bg-white/[0.08] text-[var(--text-primary)] font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
                     : "text-[var(--text-muted)] hover:bg-white/[0.04] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <span className="inline-flex items-center gap-1.5">
                   {item.label}
                   {item.dot && (
-                    <span className="size-1.5 rounded-full bg-[#ef5d5d]" />
+                    <span className="size-1.5 rounded-full bg-[#e85002]" />
                   )}
                 </span>
                 {item.active && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-3 -bottom-[11px] h-[2px] rounded-full bg-[var(--accent-pop)] shadow-[0_0_12px_rgba(45,212,191,0.85)]"
+                    className="absolute inset-x-3 -bottom-[11px] h-[2px] rounded-full bg-[#e85002] shadow-[0_0_12px_rgba(232,80,2,0.85)]"
                   />
                 )}
               </Link>
@@ -248,7 +242,7 @@ export function Sidebar() {
             >
               <Bell size={15} />
               {chatUnreadCount > 0 && (
-                <span className="absolute -end-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-[#ef5d5d] text-[9px] font-bold text-white shadow-[0_0_10px_rgba(239,93,93,0.65)]">
+                <span className="absolute -end-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-[#e85002] text-[9px] font-bold text-white shadow-[0_0_10px_rgba(232,80,2,0.75)]">
                   {chatUnreadCount > 9 ? "9+" : chatUnreadCount}
                 </span>
               )}
@@ -258,7 +252,7 @@ export function Sidebar() {
               href="/settings"
               className="flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] py-0.5 ps-0.5 pe-2.5 hover:border-[var(--border-strong)] transition-colors"
             >
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-[#9bb6f0]/30 bg-gradient-to-br from-[#2a3858] to-[#172034] text-[#d6e4ff] text-[11px] font-bold overflow-hidden">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-[#e85002]/40 bg-gradient-to-br from-[#e85002] to-[#c10801] text-white text-[11px] font-bold overflow-hidden">
                 {profile.avatar && profile.avatar.startsWith("http") ? (
                   <img src={profile.avatar} alt={profile.name} className="size-full object-cover" />
                 ) : (
@@ -288,9 +282,9 @@ export function Sidebar() {
 
         {/* Project Sub-Nav Strip (only when inside /projects/[key]/*) */}
         {currentKey && (
-          <div className="border-t border-[var(--border-hairline)] bg-[#0d111a]/80 px-3.5 sm:px-5 lg:px-6 overflow-x-auto">
+          <div className="border-t border-[var(--border-hairline)] bg-[#080808]/95 px-3.5 sm:px-5 lg:px-6 overflow-x-auto">
             <div className="flex items-center gap-1.5 py-2 min-w-max">
-              <span className="fd-chip me-2 border border-[var(--accent-pop-border)] bg-[var(--accent-pop-soft)] px-2.5 py-0.5 text-[11px] font-mono font-bold text-[var(--accent-pop)]">
+              <span className="fd-chip me-2 border border-[var(--accent-pop-border)] bg-[var(--accent-pop-soft)] px-2.5 py-0.5 text-[11px] font-mono font-bold text-[#f16001]">
                 {currentKey}
               </span>
               {projectLinks.map((item) => {
@@ -302,10 +296,11 @@ export function Sidebar() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`fd-control inline-flex items-center gap-1.5 px-3 py-1 text-[12px] font-medium transition-colors whitespace-nowrap ${
+                    prefetch={true}
+                    className={`fd-control inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium transition-all duration-200 whitespace-nowrap ${
                       active
-                        ? "bg-[#8fb0f4]/18 text-[#e2ecff] border border-[#8fb0f4]/30 font-semibold"
-                        : "text-[var(--text-muted)] hover:bg-white/[0.05] hover:text-[var(--text-primary)]"
+                        ? "bg-[#e85002] text-white font-semibold shadow-[0_6px_16px_-6px_rgba(232,80,2,0.7)]"
+                        : "text-[var(--text-muted)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     <Icon size={13} />
@@ -326,14 +321,14 @@ export function Sidebar() {
         }`}
       >
         <div
-          className={`fixed inset-0 bg-black/75 backdrop-blur-xs transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          className={`fixed inset-0 bg-black/80 backdrop-blur-xs transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
             mobileOpen ? "opacity-100" : "opacity-0"
           }`}
           onClick={() => setMobileOpen(false)}
         />
         <aside
           dir={dir}
-          className={`fixed inset-y-0 start-0 z-10 flex h-full w-[268px] flex-col border-e border-[var(--border-hairline)] bg-[#0f131e] p-4 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none overflow-y-auto ${
+          className={`fixed inset-y-0 start-0 z-10 flex h-full w-[268px] flex-col border-e border-[var(--border-hairline)] bg-[#0d0d0d] p-4 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none overflow-y-auto ${
             mobileOpen
               ? "translate-x-0"
               : dir === "rtl"
@@ -347,11 +342,18 @@ export function Sidebar() {
               onClick={() => setMobileOpen(false)}
               className="flex items-center gap-2.5"
             >
-              <img
-                src="/flowdeck-mark.png"
-                alt="FlowDeck"
-                className="size-7 object-contain"
-              />
+              <span
+                className="fd-chip flex size-8 items-center justify-center"
+                style={{
+                  background: "linear-gradient(135deg, #f16001 0%, #e85002 58%, #c10801 100%)",
+                }}
+              >
+                <img
+                  src="/flowdeck-mark.png"
+                  alt="FlowDeck"
+                  className="size-4.5 object-contain brightness-0 invert"
+                />
+              </span>
               <span className="text-[15px] font-bold text-[var(--text-primary)]">
                 FlowDeck
               </span>
@@ -374,12 +376,12 @@ export function Sidebar() {
                 onClick={() => setMobileOpen(false)}
                 className={`fd-control flex items-center justify-between px-3.5 py-2.5 text-[13px] font-medium transition-colors ${
                   item.active
-                    ? "bg-[#8fb0f4]/16 text-[#e8f0ff] border border-[#8fb0f4]/25 font-semibold"
+                    ? "bg-[#e85002] text-white font-semibold"
                     : "text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <span>{item.label}</span>
-                {item.dot && <span className="size-2 rounded-full bg-[#ef5d5d]" />}
+                {item.dot && <span className="size-2 rounded-full bg-white" />}
               </Link>
             ))}
           </nav>

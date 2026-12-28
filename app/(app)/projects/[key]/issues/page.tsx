@@ -26,9 +26,10 @@ import { cn } from "@/lib/utils";
 import { faNumber } from "@/lib/format";
 import { useUserRole } from "@/lib/role-context";
 import { useProjectStore } from "@/lib/project-store";
+import { useI18n } from "@/lib/i18n/context";
 import {
   ISSUE_PRIORITY_LABEL,
-  ISSUE_STATUS_LABEL,
+  getIssueStatusLabel,
   type Issue,
   type IssuePriority,
   type IssueStatus,
@@ -64,7 +65,30 @@ export default function IssuesPage() {
   const projectKey = (params?.key || "PM").toUpperCase();
 
   const { isAdmin, profile } = useUserRole();
+  const { locale, dir } = useI18n();
+  const isEn = locale === "en";
   const { issues, addIssue, updateIssue, deleteIssue } = useProjectStore();
+
+  const sortLabels: Record<SortField, string> = isEn
+    ? {
+        updatedAt: "Last Updated",
+        priority: "Priority",
+        estimate: "Estimate",
+        dueDate: "Due Date",
+      }
+    : SORT_LABELS;
+
+  const priorityLabel = (p: IssuePriority) => {
+    if (!isEn) return ISSUE_PRIORITY_LABEL[p];
+    const map: Record<IssuePriority, string> = {
+      urgent: "Urgent",
+      high: "High",
+      medium: "Medium",
+      low: "Low",
+      none: "None",
+    };
+    return map[p];
+  };
 
   const [view, setView] = useState("board");
   const [scopeFilter, setScopeFilter] = useState<"all" | "my">("all");
@@ -243,117 +267,121 @@ export default function IssuesPage() {
   }, [filtered, sortField]);
 
   return (
-    <div className="flex flex-col gap-[16px] p-[20px] max-w-full">
+    <div dir={dir} className="flex flex-col gap-4 pb-8 max-w-full">
       {/* Page header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[20px] font-bold text-[var(--text-primary)]">
-            ایشوها و بورد کاری — {projectKey}
+            {isEn ? `Issues & Board — ${projectKey}` : `ایشوها و بورد کاری — ${projectKey}`}
           </h1>
           <p className="mt-1 text-[13px] text-[var(--text-muted)]">
             {isAdmin
-              ? "مدیریت و کنترل تسک‌ها، بازبینی کارهای آماده و تعیین وضعیت نهایی توسط کارفرما"
-              : `نمای وظایف برای ${profile.name} (انتقال تسک‌ها تا ستون در حال بازبینی جهت بررسی و تأیید نهایی کارفرما)`}
+              ? isEn
+                ? "Manage tasks, review completed work, and set final issue statuses"
+                : "مدیریت و کنترل تسک‌ها، بازبینی کارهای آماده و تعیین وضعیت نهایی توسط کارفرما"
+              : isEn
+                ? `Task view for ${profile.name} (move tasks to In Review for final approval)`
+                : `نمای وظایف برای ${profile.name} (انتقال تسک‌ها تا ستون در حال بازبینی جهت بررسی و تأیید نهایی کارفرما)`}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Member Blocker / Request Dialog Button */}
           <Button
             variant="outline"
             onClick={() => setRequestModalOpen(true)}
-            className="gap-1.5 border-amber-500/30 text-amber-500 hover:bg-amber-500/10"
+            className="gap-1.5 border-[var(--accent-pop-border)] text-[#f16001] hover:bg-[var(--accent-pop-soft)]"
           >
             <AlertCircle size={15} />
-            ثبت گزارش مانع / درخواست
+            {isEn ? "Report Blocker / Request" : "ثبت گزارش مانع / درخواست"}
           </Button>
 
-          <Button onClick={() => setCreateOpen(true)} className="gap-1.5 shadow-sm">
+          <Button onClick={() => setCreateOpen(true)} className="gap-1.5">
             <Plus size={16} />
-            ساخت ایشو جدید
+            {isEn ? "New Issue" : "ساخت ایشو جدید"}
           </Button>
         </div>
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-[10px] rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-3">
-        {/* Scope Selector: All Tasks vs My Tasks */}
-        <div className="flex items-center gap-1 rounded-[8px] bg-[var(--surface-raised)] p-1 border border-[var(--border)]">
+      <div className="fd-card flex flex-wrap items-center justify-between gap-3 p-3">
+        <div className="fd-control flex items-center gap-1 bg-[#0b0b0b] p-1 border border-[var(--border-hairline)]">
           <button
             type="button"
             onClick={() => setScopeFilter("all")}
-            className={`px-3 py-1 text-[12px] font-medium rounded-[6px] transition-colors ${
+            className={`fd-chip px-3 py-1 text-[12px] font-medium transition-colors cursor-pointer ${
               scopeFilter === "all"
-                ? "bg-[var(--primary)] text-white font-bold shadow-xs"
+                ? "bg-[#e85002] text-white font-bold"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
-            همه تسک‌ها
+            {isEn ? "All Tasks" : "همه تسک‌ها"}
           </button>
           <button
             type="button"
             onClick={() => setScopeFilter("my")}
-            className={`px-3 py-1 text-[12px] font-medium rounded-[6px] transition-colors flex items-center gap-1.5 ${
+            className={`fd-chip px-3 py-1 text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
               scopeFilter === "my"
-                ? "bg-[var(--primary)] text-white font-bold shadow-xs"
+                ? "bg-[#e85002] text-white font-bold"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
             <UserCheck size={13} />
-            تسک‌های من
+            {isEn ? "My Tasks" : "تسک‌های من"}
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-[10px] flex-1 justify-end">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 justify-end">
           <div className="relative min-w-[200px] max-w-sm flex-1">
             <Search
-              size={16}
-              className="pointer-events-none absolute end-[12px] top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+              size={15}
+              className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
             />
             <Input
               ref={searchRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="جست‌وجو در عنوان یا کلید ایشو… (Ctrl+K)"
-              className="pe-9 bg-[var(--background)]"
-              dir="rtl"
+              placeholder={
+                isEn ? "Search title or issue key… (Ctrl+K)" : "جست‌وجو در عنوان یا کلید ایشو… (Ctrl+K)"
+              }
+              className="pe-9"
+              dir={dir}
             />
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[150px] bg-[var(--background)]">
-              <SelectValue placeholder="وضعیت" />
+            <SelectTrigger className="w-[150px]">
+              <SelectValue placeholder={isEn ? "Status" : "وضعیت"} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">همه وضعیت‌ها</SelectItem>
+              <SelectItem value="all">{isEn ? "All Statuses" : "همه وضعیت‌ها"}</SelectItem>
               {ALL_STATUSES.map((s) => (
                 <SelectItem key={s} value={s}>
-                  {ISSUE_STATUS_LABEL[s]}
+                  {getIssueStatusLabel(s, locale)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-            <SelectTrigger className="w-[140px] bg-[var(--background)]">
-              <SelectValue placeholder="اولویت" />
+            <SelectTrigger className="w-[140px]">
+              <SelectValue placeholder={isEn ? "Priority" : "اولویت"} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">همه اولویت‌ها</SelectItem>
+              <SelectItem value="all">{isEn ? "All Priorities" : "همه اولویت‌ها"}</SelectItem>
               {PRIORITY_ORDER.map((p) => (
                 <SelectItem key={p} value={p}>
-                  {ISSUE_PRIORITY_LABEL[p]}
+                  {priorityLabel(p)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="bg-[var(--background)] gap-1.5">
+              <Button variant="outline" className="gap-1.5">
                 <SortAsc size={15} />
-                مرتب‌سازی: {SORT_LABELS[sortField]}
+                {isEn ? `Sort: ${sortLabels[sortField]}` : `مرتب‌سازی: ${sortLabels[sortField]}`}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              <DropdownMenuLabel>مرتب‌سازی بر اساس</DropdownMenuLabel>
+              <DropdownMenuLabel>{isEn ? "Sort by" : "مرتب‌سازی بر اساس"}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               {(Object.keys(SORT_LABELS) as SortField[]).map((f) => (
                 <DropdownMenuItem
@@ -361,7 +389,7 @@ export default function IssuesPage() {
                   onClick={() => setSortField(f)}
                   className={cn(sortField === f && "bg-[var(--surface)] font-semibold")}
                 >
-                  {SORT_LABELS[f]}
+                  {sortLabels[f]}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -373,14 +401,18 @@ export default function IssuesPage() {
       <Tabs value={view} onValueChange={setView}>
         <div className="flex items-center justify-between">
           <TabsList>
-            <TabsTrigger value="board">بورد کانبان</TabsTrigger>
-            <TabsTrigger value="list">لیست جدولی</TabsTrigger>
+            <TabsTrigger value="board">{isEn ? "Kanban Board" : "بورد کانبان"}</TabsTrigger>
+            <TabsTrigger value="list">{isEn ? "Table List" : "لیست جدولی"}</TabsTrigger>
           </TabsList>
           {issues !== null && (
-            <span className="text-[13px] text-[var(--text-muted)] font-medium">
+            <span className="text-[13px] text-[var(--text-muted)] font-medium tabular-nums">
               {filtered.length === 0
-                ? "نتیجه‌ای یافت نشد"
-                : `${faNumber(sorted.length)} ایشو یافت شد`}
+                ? isEn
+                  ? "No results found"
+                  : "نتیجه‌ای یافت نشد"
+                : isEn
+                  ? `${sorted.length} issues`
+                  : `${faNumber(sorted.length)} ایشو یافت شد`}
             </span>
           )}
         </div>
@@ -434,25 +466,25 @@ export default function IssuesPage() {
       {/* Request / Blocker Modal */}
       {requestModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
           onClick={() => setRequestModalOpen(false)}
         >
           <div
-            className="w-full max-w-[460px] rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-[24px] shadow-2xl"
+            className="fd-card w-full max-w-[460px] border-[var(--border-strong)] p-6 shadow-2xl fd-page-in"
             onClick={(e) => e.stopPropagation()}
-            dir="rtl"
+            dir={dir}
           >
-            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
               <div className="flex items-center gap-2">
-                <AlertCircle className="size-5 text-amber-500" />
-                <h2 className="text-[17px] font-bold text-[var(--text-primary)]">
-                  ثبت گزارش مانع یا درخواست پشتیبانی
+                <AlertCircle className="size-5 text-[#f16001]" />
+                <h2 className="text-[16px] font-bold text-[var(--text-primary)]">
+                  {isEn ? "Report Blocker or Support Request" : "ثبت گزارش مانع یا درخواست پشتیبانی"}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setRequestModalOpen(false)}
-                className="rounded-[8px] p-1 text-[var(--text-muted)] hover:bg-[var(--surface-raised)]"
+                className="fd-control p-1 text-[var(--text-muted)] hover:bg-white/[0.06] cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -464,17 +496,21 @@ export default function IssuesPage() {
                   <Check size={24} />
                 </div>
                 <h3 className="text-[16px] font-bold text-[var(--text-primary)]">
-                  درخواست شما با موفقیت به مدیر پروژه ارسال شد
+                  {isEn
+                    ? "Your request was sent to the project lead"
+                    : "درخواست شما با موفقیت به مدیر پروژه ارسال شد"}
                 </h3>
                 <p className="text-[12px] text-[var(--text-muted)]">
-                  اطلاع‌رسانی بلادرنگ برای ادمین و اعضای تیم ثبت گردید.
+                  {isEn
+                    ? "Live notification recorded for the admin and team."
+                    : "اطلاع‌رسانی بلادرنگ برای ادمین و اعضای تیم ثبت گردید."}
                 </p>
               </div>
             ) : (
               <form onSubmit={handleRequestSubmit} className="mt-4 space-y-4">
                 <div>
-                  <label className="block text-[13px] font-medium text-[var(--text-primary)] mb-1">
-                    نوع درخواست
+                  <label className="block text-[12.5px] font-medium text-[var(--text-secondary)] mb-1">
+                    {isEn ? "Request Type" : "نوع درخواست"}
                   </label>
                   <Select
                     value={requestType}
@@ -484,33 +520,48 @@ export default function IssuesPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="blocker">مسدودکننده فنی (Blocker — کار من متوقف شده)</SelectItem>
-                      <SelectItem value="help">درخواست کمک / راهنمایی معماری</SelectItem>
-                      <SelectItem value="review">درخواست بازبینی سریع PR / کد</SelectItem>
+                      <SelectItem value="blocker">
+                        {isEn
+                          ? "Technical Blocker (work is blocked)"
+                          : "مسدودکننده فنی (Blocker — کار من متوقف شده)"}
+                      </SelectItem>
+                      <SelectItem value="help">
+                        {isEn
+                          ? "Architecture / Technical Help"
+                          : "درخواست کمک / راهنمایی معماری"}
+                      </SelectItem>
+                      <SelectItem value="review">
+                        {isEn ? "Fast PR / Code Review" : "درخواست بازبینی سریع PR / کد"}
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div>
-                  <label className="block text-[13px] font-medium text-[var(--text-primary)] mb-1">
-                    شرح درخواست یا مانع <span className="text-red-500">*</span>
+                  <label className="block text-[12.5px] font-medium text-[var(--text-secondary)] mb-1">
+                    {isEn ? "Details" : "شرح درخواست یا مانع"}{" "}
+                    <span className="text-[var(--primary)]">*</span>
                   </label>
                   <textarea
                     rows={4}
                     value={requestText}
                     onChange={(e) => setRequestText(e.target.value)}
-                    placeholder="توضیح دهید چه عاملی مانع پیشرفت شما شده است یا به چه کمکی نیاز دارید..."
-                    className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--background)] p-3 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] resize-none"
+                    placeholder={
+                      isEn
+                        ? "Describe what is blocking your progress or what help you need..."
+                        : "توضیح دهید چه عاملی مانع پیشرفت شما شده است یا به چه کمکی نیاز دارید..."
+                    }
+                    className="fd-control w-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-3 text-[13px] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] resize-none"
                     autoFocus
                   />
                 </div>
 
-                <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-4">
+                <div className="flex justify-end gap-2 border-t border-[var(--border-hairline)] pt-4">
                   <Button type="button" variant="outline" onClick={() => setRequestModalOpen(false)}>
-                    انصراف
+                    {isEn ? "Cancel" : "انصراف"}
                   </Button>
                   <Button type="submit" disabled={!requestText.trim()}>
-                    ارسال به مدیر پروژه
+                    {isEn ? "Send to Project Lead" : "ارسال به مدیر پروژه"}
                   </Button>
                 </div>
               </form>

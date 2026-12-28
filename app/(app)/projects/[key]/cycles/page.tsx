@@ -14,9 +14,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useProjectStore } from "@/lib/project-store";
-import { CYCLE_STATUS_LABEL, type Cycle, type CycleStatus } from "@/components/features/types";
+import { useI18n } from "@/lib/i18n/context";
+import {
+  getCycleStatusLabel,
+  type Cycle,
+  type CycleStatus,
+} from "@/components/features/types";
 import { JalaliDatePicker } from "@/components/ui/jalali-date-picker";
-import { faDate, faNumber, faPercent } from "@/lib/format";
+import { formatLocaleDate, faNumber, faPercent } from "@/lib/format";
 
 export default function CyclesPage({
   params,
@@ -24,10 +29,11 @@ export default function CyclesPage({
   params: Promise<{ key: string }>;
 }) {
   const { key } = use(params);
+  const { locale, dir } = useI18n();
+  const isEn = locale === "en";
   const { cycles, addCycle } = useProjectStore();
   const [createOpen, setCreateOpen] = useState(false);
 
-  // Form state
   const [name, setName] = useState("");
   const [goal, setGoal] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -60,44 +66,48 @@ export default function CyclesPage({
   };
 
   return (
-    <section aria-label="سایکل‌ها" className="space-y-[20px] max-w-5xl mx-auto">
+    <section dir={dir} aria-label={isEn ? "Cycles" : "سایکل‌ها"} className="space-y-5 pb-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[20px] font-bold text-[var(--text-primary)]">
-            سایکل‌ها (اسپرینت‌ها) — {key}
+            {isEn ? `Cycles (Sprints) — ${key}` : `سایکل‌ها (اسپرینت‌ها) — ${key}`}
           </h1>
           <p className="text-[13px] text-[var(--text-muted)] mt-1">
-            برنامه‌ریزی دوره‌ای، اهداف اسپرینت و محاسبه پیشرفت وزنی
+            {isEn
+              ? "Iterative sprint planning, goals, and weighted progress tracking"
+              : "برنامه‌ریزی دوره‌ای، اهداف اسپرینت و محاسبه پیشرفت وزنی"}
           </p>
         </div>
-        <Button onClick={() => setCreateOpen(true)} className="gap-1.5 shadow-sm">
+        <Button onClick={() => setCreateOpen(true)} className="gap-1.5">
           <Plus size={16} />
-          سایکل جدید
+          {isEn ? "New Cycle" : "سایکل جدید"}
         </Button>
       </header>
 
       {cycles.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--border)] bg-[var(--surface)] p-[48px] text-center">
-          <Layers className="size-12 text-[var(--text-muted)] mb-3" />
+        <div className="fd-card flex flex-col items-center justify-center border-dashed p-12 text-center">
+          <Layers className="size-11 text-[var(--text-muted)] mb-3 opacity-60" />
           <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
-            هنوز سایکلی برای این پروژه تعریف نشده است
+            {isEn ? "No cycles defined yet" : "هنوز سایکلی برای این پروژه تعریف نشده است"}
           </h3>
           <p className="text-[13px] text-[var(--text-muted)] mt-1 max-w-sm">
-            می‌توانید اولین سایکل یا اسپرینت خود را برای برنامه‌ریزی و ارزیابی پیشرفت بسازید.
+            {isEn
+              ? "Create your first sprint cycle to plan deliverables and track velocity."
+              : "می‌توانید اولین سایکل یا اسپرینت خود را برای برنامه‌ریزی و ارزیابی پیشرفت بسازید."}
           </p>
           <div className="mt-4">
             <Button size="sm" onClick={() => setCreateOpen(true)} className="gap-1.5">
               <Plus size={15} />
-              ایجاد اولین سایکل
+              {isEn ? "Create First Cycle" : "ایجاد اولین سایکل"}
             </Button>
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-[16px] lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {cycles.map((cycle) => (
-            <Card key={cycle.id} className="border-[var(--border)] bg-[var(--surface)] shadow-xs">
+            <Card key={cycle.id}>
               <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <CardTitle className="flex items-center gap-2 text-[16px]">
                     <Rocket size={16} className="text-[var(--primary)]" />
                     {cycle.name}
@@ -112,45 +122,50 @@ export default function CyclesPage({
                     }
                     className="text-[11px]"
                   >
-                    {CYCLE_STATUS_LABEL[cycle.status]}
+                    {getCycleStatusLabel(cycle.status, locale)}
                   </Badge>
                 </div>
-                <p className="text-[13px] text-[var(--text-muted)] mt-1">
-                  {faDate(cycle.startDate)} تا {faDate(cycle.endDate)}
+                <p className="text-[12.5px] text-[var(--text-muted)] mt-1">
+                  {formatLocaleDate(cycle.startDate, locale)} {isEn ? "to" : "تا"}{" "}
+                  {formatLocaleDate(cycle.endDate, locale)}
                 </p>
                 {cycle.goal && (
-                  <p className="text-[13px] text-[var(--text-secondary)] mt-1 bg-[var(--surface-raised)] p-2 rounded-[8px]">
-                    🎯 <strong>هدف:</strong> {cycle.goal}
+                  <p className="fd-inner text-[12.5px] text-[var(--text-secondary)] mt-2 p-2.5">
+                    <strong>{isEn ? "Goal:" : "هدف:"}</strong> {cycle.goal}
                   </p>
                 )}
               </CardHeader>
-              <CardContent className="space-y-[12px]">
+              <CardContent className="space-y-3">
                 <div>
-                  <div className="mb-[5px] flex items-center justify-between text-[13px]">
-                    <span>پیشرفت وزنی اسپرینت</span>
-                    <span className="font-semibold">
-                      {faPercent(cycle.progress ?? 0)}
+                  <div className="mb-1.5 flex items-center justify-between text-[12.5px]">
+                    <span className="text-[var(--text-muted)]">
+                      {isEn ? "Weighted Progress" : "پیشرفت وزنی اسپرینت"}
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {isEn
+                        ? `${Math.round((cycle.progress ?? 0) * 100)}%`
+                        : faPercent(cycle.progress ?? 0)}
                     </span>
                   </div>
-                  <div className="h-[8px] w-full overflow-hidden rounded-full bg-[var(--surface-raised)]">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#222222]">
                     <div
-                      className="h-full rounded-full bg-[var(--primary)] transition-[width_0.4s_ease-in-out]"
-                      style={{ width: `${Math.min(100, Math.max(0, (cycle.progress ?? 0) * 100))}%` }}
-                      role="progressbar"
-                      aria-valuenow={Math.round((cycle.progress ?? 0) * 100)}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
+                      className="h-full rounded-full bg-gradient-to-r from-[#c10801] via-[#e85002] to-[#f16001] transition-[width] duration-300"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, (cycle.progress ?? 0) * 100))}%`,
+                      }}
                     />
                   </div>
                 </div>
-                <div className="flex items-center justify-between text-[13px] text-[var(--text-muted)] border-t border-[var(--border)] pt-2.5">
+                <div className="flex items-center justify-between text-[12.5px] text-[var(--text-muted)] border-t border-[var(--border-hairline)] pt-2.5 tabular-nums">
                   <span>
-                    استوری‌پوینت: {faNumber(cycle.doneEstimate ?? 0)} از{" "}
-                    {faNumber(cycle.totalEstimate ?? 0)}
+                    {isEn
+                      ? `Points: ${cycle.doneEstimate ?? 0} of ${cycle.totalEstimate ?? 0}`
+                      : `استوری‌پوینت: ${faNumber(cycle.doneEstimate ?? 0)} از ${faNumber(cycle.totalEstimate ?? 0)}`}
                   </span>
                   <span>
-                    {faNumber(Math.max(0, (cycle.totalEstimate ?? 0) - (cycle.doneEstimate ?? 0)))}{" "}
-                    باقی‌مانده
+                    {isEn
+                      ? `${Math.max(0, (cycle.totalEstimate ?? 0) - (cycle.doneEstimate ?? 0))} remaining`
+                      : `${faNumber(Math.max(0, (cycle.totalEstimate ?? 0) - (cycle.doneEstimate ?? 0)))} باقی‌مانده`}
                   </span>
                 </div>
               </CardContent>
@@ -162,22 +177,22 @@ export default function CyclesPage({
       {/* Create Cycle Modal */}
       {createOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
           onClick={() => setCreateOpen(false)}
         >
           <div
-            className="w-full max-w-[480px] rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-[24px] shadow-2xl"
+            className="fd-card w-full max-w-[480px] border-[var(--border-strong)] p-6 shadow-2xl fd-page-in"
             onClick={(e) => e.stopPropagation()}
-            dir="rtl"
+            dir={dir}
           >
-            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
               <h2 className="text-[17px] font-bold text-[var(--text-primary)]">
-                ساخت سایکل جدید
+                {isEn ? "Create New Cycle" : "ساخت سایکل جدید"}
               </h2>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="rounded-[8px] p-1 text-[var(--text-muted)] hover:bg-[var(--surface-raised)]"
+                className="fd-control p-1 text-[var(--text-muted)] hover:bg-white/[0.06] cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -185,68 +200,73 @@ export default function CyclesPage({
 
             <form onSubmit={handleCreateCycle} className="mt-4 space-y-4">
               <div>
-                <label className="block text-[13px] font-medium text-[var(--text-primary)] mb-1">
-                  نام اسپرینت / سایکل <span className="text-red-500">*</span>
+                <label className="block text-[12.5px] font-medium text-[var(--text-secondary)] mb-1">
+                  {isEn ? "Cycle / Sprint Name" : "نام اسپرینت / سایکل"}{" "}
+                  <span className="text-[var(--primary)]">*</span>
                 </label>
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="مثال: اسپرینت ۳"
+                  placeholder={isEn ? "e.g. Sprint 3" : "مثال: اسپرینت ۳"}
                   autoFocus
                 />
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium text-[var(--text-primary)] mb-1">
-                  هدف اصلی سایکل
+                <label className="block text-[12.5px] font-medium text-[var(--text-secondary)] mb-1">
+                  {isEn ? "Cycle Goal" : "هدف اصلی سایکل"}
                 </label>
                 <textarea
                   value={goal}
                   onChange={(e) => setGoal(e.target.value)}
                   rows={2}
-                  placeholder="مثال: تحویل ماژول پرداخت و تست‌های نهایی"
-                  className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--background)] p-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] resize-none"
+                  placeholder={
+                    isEn
+                      ? "e.g. Deliver payment module and finalize QA"
+                      : "مثال: تحویل ماژول پرداخت و تست‌های نهایی"
+                  }
+                  className="fd-control w-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-2.5 text-[13px] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] resize-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <JalaliDatePicker
-                  label="تاریخ شروع (شمسی)"
+                  label={isEn ? "Start Date" : "تاریخ شروع (شمسی)"}
                   value={startDate}
                   onChange={setStartDate}
-                  placeholder="۱۴۰۵/۰۱/۰۱"
+                  placeholder={isEn ? "Select date" : "۱۴۰۵/۰۱/۰۱"}
                 />
                 <JalaliDatePicker
-                  label="تاریخ پایان (شمسی)"
+                  label={isEn ? "End Date" : "تاریخ پایان (شمسی)"}
                   value={endDate}
                   onChange={setEndDate}
-                  placeholder="۱۴۰۵/۰۱/۱۵"
+                  placeholder={isEn ? "Select date" : "۱۴۰۵/۰۱/۱۵"}
                 />
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium text-[var(--text-primary)] mb-1">
-                  وضعیت اولیه
+                <label className="block text-[12.5px] font-medium text-[var(--text-secondary)] mb-1">
+                  {isEn ? "Initial Status" : "وضعیت اولیه"}
                 </label>
                 <Select value={status} onValueChange={(v) => setStatus(v as CycleStatus)}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="planned">برنامه‌ریزی‌شده</SelectItem>
-                    <SelectItem value="active">فعال</SelectItem>
-                    <SelectItem value="completed">پایان‌یافته</SelectItem>
+                    <SelectItem value="planned">{getCycleStatusLabel("planned", locale)}</SelectItem>
+                    <SelectItem value="active">{getCycleStatusLabel("active", locale)}</SelectItem>
+                    <SelectItem value="completed">{getCycleStatusLabel("completed", locale)}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="mt-6 flex justify-end gap-2 border-t border-[var(--border)] pt-4">
+              <div className="mt-6 flex justify-end gap-2 border-t border-[var(--border-hairline)] pt-4">
                 <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
-                  انصراف
+                  {isEn ? "Cancel" : "انصراف"}
                 </Button>
                 <Button type="submit" className="gap-1.5" disabled={!name.trim()}>
                   <Plus size={16} />
-                  ایجاد سایکل
+                  {isEn ? "Create Cycle" : "ایجاد سایکل"}
                 </Button>
               </div>
             </form>
